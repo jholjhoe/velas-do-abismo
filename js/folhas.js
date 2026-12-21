@@ -8,7 +8,7 @@ const Folhas = {cache:{}, retratos:{}, icones:{}, CEL:192};
 // Recebe uma imagem carregada e devolve um canvas limpo (4×4 quadros de CEL px).
 // Uma folha mais alta que larga (proporção 4×6) é a folha de 4 direções (FOLHA.dir4).
 Folhas.processar = function (img, tipo = '') {
-  const C = Folhas.CEL, F = {cols:FOLHA.cols, linhas:!tipo && img.naturalHeight / img.naturalWidth > 1.25 ? FOLHA.dir4.linhas : FOLHA.linhas}, out = document.createElement('canvas'); out.width = C * F.cols; out.height = C * F.linhas;
+  const C = Folhas.CEL, F = {cols:FOLHA.cols, linhas:(!tipo || tipo === 'forma') && img.naturalHeight / img.naturalWidth > 1.25 ? FOLHA.dir4.linhas : FOLHA.linhas}, out = document.createElement('canvas'); out.width = C * F.cols; out.height = C * F.linhas;
   const o = out.getContext('2d'), cw = img.naturalWidth / F.cols, ch = img.naturalHeight / F.linhas, borda = Math.max(3, Math.round(Math.min(cw, ch) * .02));
   const tmp = document.createElement('canvas'); tmp.width = tmp.height = C; const t = tmp.getContext('2d', {willReadFrequently:true});
   for (let r = 0; r < F.linhas; r++) for (let c = 0; c < F.cols; c++) {
@@ -37,7 +37,7 @@ Folhas.processar = function (img, tipo = '') {
 // Folha pronta de um personagem (a enviada no navegador vem primeiro; depois a de dados.js).
 Folhas.de = function (id, tipo = '') {
   const ck = id + ':' + tipo; if (ck in Folhas.cache) return Folhas.cache[ck];
-  const enviada = Salvar.folhaCarregar(id, tipo), src = enviada || (tipo === 'esp' ? PID[id].especial : tipo === 'esp2' ? PID[id].especial2 : PID[id].folha);
+  const enviada = Salvar.folhaCarregar(id, tipo), src = enviada || (tipo === 'esp' ? PID[id].especial : tipo === 'esp2' ? PID[id].especial2 : tipo === 'forma' ? PID[id].forma : PID[id].folha);
   if (!src) return Folhas.cache[ck] = null;
   Folhas.cache[ck] = null;
   const im = new Image(); im.onload = () => { Folhas.cache[ck] = enviada ? im : Folhas.processar(im, tipo); if (!tipo) delete Folhas.retratos[id]; if (typeof aoMudarFolha === 'function') aoMudarFolha(id); }; im.src = src;
@@ -50,7 +50,7 @@ Folhas.icone = function (id, tipo) {
   const f = Folhas.de(id, tipo); if (!f) return null;
   const C = Folhas.CEL, t = document.createElement('canvas'); t.width = C * 4; t.height = C * 4; const g = t.getContext('2d', {willReadFrequently:true}); g.drawImage(f, 0, 0);
   const d = g.getImageData(0, 0, C * 4, C * 4).data; let mel = null;
-  for (let i = 0; i < 16; i++) { const ox = (i & 3) * C, oy = (i >> 2) * C; let n = 0, x0 = C, x1 = -1, y0 = C, y1 = -1;
+  for (let i = 0; i < (tipo === 'forma' ? 4 : 16); i++) { const ox = (i & 3) * C, oy = (i >> 2) * C; let n = 0, x0 = C, x1 = -1, y0 = C, y1 = -1;
     for (let y = 0; y < C; y += 2) for (let x = 0; x < C; x += 2) if (d[((oy + y) * C * 4 + ox + x) * 4 + 3] > 60) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (n && (!mel || n > mel.n)) mel = {n, ox, oy, x0, x1, y0, y1}; }
   if (!mel) return null;
@@ -91,7 +91,9 @@ const espDur = () => 16 / FOLHA.fps.especial * 1000;
 Folhas.tocando = function (t, caido) { if (caido) return ''; const ag = Date.now(), a = ag - (t.espT || 0) < espDur() && Folhas.de(t.id, 'esp') ? t.espT : -1, b = ag - (t.esp2T || 0) < espDur() && Folhas.de(t.id, 'esp2') ? t.esp2T : -1; return b < 0 && a < 0 ? '' : b >= a ? 'esp2' : 'esp'; };
 Folhas.desenhar = function (g, f, t, sx, sy, caido) {
   const C = Folhas.CEL, h = FOLHA.altura * 1.25, agora = Date.now(), qual = Folhas.tocando(t, caido), esp = qual && Folhas.de(t.id, qual), t0 = qual === 'esp2' ? t.esp2T : t.espT;
-  let lin, col, vira = true; if (esp) { const i = Math.min(15, Math.floor((agora - t0) / 1000 * FOLHA.fps.especial)); lin = i >> 2; col = i & 3; f = esp; } else [lin, col, vira] = Folhas.quadro(t, agora, caido, f);
+  const forma = t.buff > 0 && Folhas.de(t.id, 'forma'); if (forma && !esp) f = forma;
+  const trans = forma && !caido && agora - (t.formaT || 0) < BUFF.transforma * 1000;
+  let lin, col, vira = true; if (trans) { lin = 0; col = Math.min(3, Math.floor((agora - t.formaT) / (BUFF.transforma * 250))); vira = false; } else if (esp) { const i = Math.min(15, Math.floor((agora - t0) / 1000 * FOLHA.fps.especial)); lin = i >> 2; col = i & 3; f = esp; } else [lin, col, vira] = Folhas.quadro(t, agora, caido, f);
   g.save(); g.translate(sx, sy + 8); if (vira && t.dir < 0) g.scale(-1, 1);
   if (Date.now() - (t.dorT || 0) < 120) g.filter = 'brightness(2.2)';
   g.drawImage(f, col * C, lin * C, C, C, -h / 2, -h, h, h); g.restore();

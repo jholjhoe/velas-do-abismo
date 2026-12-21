@@ -77,6 +77,8 @@ function processarEventos() {
       if (e.lado === 'ini') { const alvo = Ilha.ents.find(o => Math.abs(o.x - e.x) < .01 && Math.abs(o.y - e.y) < .01); if (alvo) alvo._dor = .15; } }
     if (e.t === 'cura') { const p = px(Ilha.lider); Efeitos.texto(p.x, p.y - 30, '+' + fmt(e.q), '#7dff9a'); }
     if (e.t === 'caiu') { const t = Ilha.trip.find(t => t.id === e.id); if (t) { const p = px(t); Efeitos.texto(p.x, p.y - 30, 'Caiu!', '#ff8a8a', true); } }
+    if (e.t === 'buff') { const p = px(e); Efeitos.lista.push({poder:'eco', P:{anim:'onda', cor:'#ffffff', cor2:'#ff9a8a'}, a:{x:p.x - 50, y:p.y}, b:{x:p.x + 50, y:p.y}, t:0, dur:.8, skill:true, seed:3}); Efeitos.texto(p.x, p.y - 70, PID[e.id].buff || 'Forma!', '#7dffb0', true); diario(`${PID[e.id].nome} ativou ${PID[e.id].buff || 'a forma'}.`); }
+    if (e.t === 'buffFim') diario(`${PID[e.id].nome} voltou ao normal.`);
     if (e.t === 'troca') { const p = px(Ilha.lider); Efeitos.lista.push({poder:'eco', P:{anim:'onda', cor:'#ffd166', cor2:'#fff'}, a:{x:p.x - 30, y:p.y}, b:{x:p.x + 30, y:p.y}, t:0, dur:.5, skill:false, seed:1}); Efeitos.texto(p.x, p.y - 50, PID[e.id].nome, '#ffd166'); }
   }
 }
@@ -137,19 +139,19 @@ function desenharTime() {
 }
 function usarHab(n = 1) { const S = Motor.S; if (!S) return; const e = Ilha.usarHabilidade(S, n); if (e) aviso(e, true); }
 const habSig = {};
-function botaoHab() { botaoHabN(1); botaoHabN(2); }
+function botaoHab() { botaoHabN(1); botaoHabN(2); botaoHabN(3); }
 function botaoHabN(n) {
-  const L = Ilha.lider, sx = n === 2 ? '2' : '', b = $('btHab' + sx); if (!b) return; const S = Motor.S;
+  const L = Ilha.lider, sx = n > 1 ? '' + n : '', b = $('btHab' + sx); if (!b) return; const S = Motor.S;
   if (!L || S.viagem) { b.hidden = true; return; } b.hidden = false;
-  const sk = n === 2 ? L.sk2 : L.sk, max = n === 2 ? L.sk2Max : L.skMax, ped = n === 2 ? Ilha.pedido2 : Ilha.pedido;
-  const p = PID[L.id], pronto = sk <= 0, pct = pronto ? 100 : Math.round((1 - sk / max) * 100), sig = L.id + ':' + pct + ':' + (ped > 0);
-  const ic = Folhas.icone(L.id, n === 2 ? 'esp2' : 'esp'), icK = L.id + ':' + (ic ? ic.length : 0);
+  const sk = n === 3 ? L.sk3 : n === 2 ? L.sk2 : L.sk, max = n === 3 ? L.sk3Max : n === 2 ? L.sk2Max : L.skMax, ped = n === 3 ? 0 : n === 2 ? Ilha.pedido2 : Ilha.pedido, ativa = n === 3 && L.buff > 0;
+  const p = PID[L.id], pronto = sk <= 0, pct = ativa ? Math.round(L.buff / BUFF.dura * 100) : pronto ? 100 : Math.round((1 - sk / max) * 100), sig = L.id + ':' + pct + ':' + (ped > 0) + ativa;
+  const ic = Folhas.icone(L.id, n === 3 ? 'forma' : n === 2 ? 'esp2' : 'esp'), icK = L.id + ':' + (ic ? ic.length : 0);
   if (b.dataset.ic !== icK) { b.dataset.ic = icK; $('habIc' + sx).innerHTML = ic ? `<img src="${ic}" alt="">` : Arte.iconePoder(poderChave(p), 40); b.classList.toggle('com-img', !!ic); habSig[n] = ''; }
   if (sig === habSig[n]) return; habSig[n] = sig;
   if (b.dataset.id !== L.id) { b.dataset.id = L.id; b.style.setProperty('--hc', n === 2 ? (poderDe(p).cor2 || poderDe(p).cor) : poderDe(p).cor);
-    const nome = n === 2 ? (p.hab2 || 'Segunda habilidade') : 'Habilidade especial'; b.title = nome + (n === 2 ? ' (tecla E)' : ' (tecla Q)'); b.setAttribute('aria-label', 'Usar ' + b.title); }
-  b.style.setProperty('--p', pct + '%'); b.classList.toggle('pronto', pronto); b.classList.toggle('pedido', ped > 0);
-  $('habTxt' + sx).textContent = ped > 0 ? '…' : pronto ? '' : Math.ceil(sk) + '';
+    const nome = n === 3 ? (p.buff || 'Forma') : n === 2 ? (p.hab2 || 'Segunda habilidade') : 'Habilidade especial'; b.title = nome + (n === 3 ? ' (tecla R)' : n === 2 ? ' (tecla E)' : ' (tecla Q)'); b.setAttribute('aria-label', 'Usar ' + b.title); }
+  b.style.setProperty('--p', pct + '%'); b.classList.toggle('ativa', ativa); b.classList.toggle('pronto', pronto && !ativa); b.classList.toggle('pedido', ped > 0);
+  $('habTxt' + sx).textContent = ativa ? Math.ceil(L.buff) + '' : ped > 0 ? '…' : pronto ? '' : Math.ceil(sk) + '';
 }
 function desenharLog() { $('log').innerHTML = LOG.map(l => `<p class="${l.cls}">${esc(l.txt)}</p>`).join('') || '<p class="ds">A tripulação está pronta.</p>'; }
 
@@ -193,7 +195,8 @@ let folhaPrevT = null, folhaTipo = '';
 function previaFolha() {
   clearInterval(folhaPrevT); const id = fichaId, C = Folhas.CEL; let k = 0;
   folhaPrevT = setInterval(() => {
-    const a = $('folhaPrev'), b = $('espPrev'), b2 = $('esp2Prev'); if (!a && !b && !b2) { clearInterval(folhaPrevT); return; }
+    const a = $('folhaPrev'), b = $('espPrev'), b2 = $('esp2Prev'), b3 = $('formaPrev'); if (!a && !b && !b2 && !b3) { clearInterval(folhaPrevT); return; }
+    const fm = b3 && Folhas.de(id, 'forma'); if (fm) { const g5 = b3.getContext('2d'), lin = Math.floor(k / 8) % Folhas.linhas(fm); g5.clearRect(0, 0, 160, 160); g5.drawImage(fm, (k % 4) * C, lin * C, C, C, 0, 0, 160, 160); }
     const f = Folhas.de(id), e = Folhas.de(id, 'esp'), e2 = Folhas.de(id, 'esp2');
     if (b2 && e2) { const g4 = b2.getContext('2d'), i = k % 20; g4.clearRect(0, 0, 160, 160); g4.drawImage(e2, (Math.min(i, 15) & 3) * C, (Math.min(i, 15) >> 2) * C, C, C, 0, 0, 160, 160); }
     if (a && f) { const g2 = a.getContext('2d'), lin = Math.floor(k / 8) % Folhas.linhas(f), col = k % 4; g2.clearRect(0, 0, 160, 160); g2.drawImage(f, col * C, lin * C, C, C, 0, 0, 160, 160); }
@@ -241,6 +244,10 @@ function desenharFicha() {
       ${Folhas.de(p.id, 'esp') ? `<canvas id="espPrev" width="160" height="160" class="folha-prev" aria-label="Prévia da habilidade especial"></canvas>` : '<p class="ds">Sem animação própria: a habilidade usa o efeito do poder.</p>'}
       <p class="ds">Folha 4×4 com 16 quadros, tocados em ordem (linha por linha) quando ${esc(p.nome)} usa a habilidade especial. O efeito do poder continua por cima, no alvo.</p>
       <div class="acoes"><button class="bt sec pq" data-a="folhaEnviar" data-v="esp">Enviar animação da habilidade</button>${Salvar.folhaCarregar(p.id, 'esp') ? '<button class="bt perigo pq" data-a="folhaTirar" data-v="esp">Remover animação</button>' : ''}</div>
+      <h3>Forma / buff${p.buff ? ': ' + esc(p.buff) : ''} (tecla R)</h3>
+      ${Folhas.de(p.id, 'forma') ? `<canvas id="formaPrev" width="160" height="160" class="folha-prev" aria-label="Prévia da forma"></canvas>` : '<p class="ds">Sem sprite própria: a forma só muda os números.</p>'}
+      <p class="ds">Por ${BUFF.dura} s: ataque ×${BUFF.atk}, ataques ${BUFF.vel}× mais rápidos, anda ${BUFF.anda}× mais rápido. Recarga de ${BUFF.recarga} s. Envie uma folha no mesmo formato da sprite do mapa (4×4 ou 4×6): ela substitui a sprite enquanto a forma dura, e a linha 1 toca como transformação ao ativar. O nome fica no campo <code>buff</code> em dados.js.</p>
+      <div class="acoes"><button class="bt sec pq" data-a="folhaEnviar" data-v="forma">Enviar sprite da forma</button>${Salvar.folhaCarregar(p.id, 'forma') ? '<button class="bt perigo pq" data-a="folhaTirar" data-v="forma">Remover sprite da forma</button>' : ''}</div>
       <h3>Segunda habilidade${p.hab2 ? ': ' + esc(p.hab2) : ''} (tecla E)</h3>
       ${Folhas.de(p.id, 'esp2') ? `<canvas id="esp2Prev" width="160" height="160" class="folha-prev" aria-label="Prévia da segunda habilidade"></canvas>` : '<p class="ds">Sem animação própria: a segunda habilidade usa o efeito do poder.</p>'}
       <p class="ds">Golpe em área, ${HAB2.mult}× o ataque, recarga de ${HAB2.recarga} s. Mesma folha 4×4 de 16 quadros em ordem. O nome fica no campo <code>hab2</code> em dados.js.</p>
@@ -429,7 +436,7 @@ document.addEventListener('click', ev => {
   if (a === 'teste') { S.per += 500; S.dob += 1e5; for (const k in S.mat) S.mat[k] += 300; aviso('Recursos de teste adicionados.'); }
   hud();
 });
-document.addEventListener('keydown', ev => { if (/^[qQeE]$/.test(ev.key) && tela === 'ilha' && Motor.S && !ev.target.matches('input,textarea')) { usarHab(/e/i.test(ev.key) ? 2 : 1); return; } if (ev.key === ' ' && (tela === 'ilha' || tela === 'auto') && Motor.S && !ev.target.matches('input,textarea,button')) { ev.preventDefault(); Acoes.alternarAuto(); atualizarPainelIlha(); if (tela === 'auto') desenharAuto(); return; } if (tela === 'ilha' && Motor.S && !Motor.S.viagem && /^[1-3]$/.test(ev.key) && !ev.target.matches('input,textarea')) { const e = Ilha.trocar(Motor.S, +ev.key - 1); if (e) aviso(e, true); desenharTime(); return; } if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('g[data-a]')) { ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', {bubbles:true})); } });
+document.addEventListener('keydown', ev => { if (/^[qQeErR]$/.test(ev.key) && tela === 'ilha' && Motor.S && !ev.target.matches('input,textarea')) { usarHab(/e/i.test(ev.key) ? 2 : /r/i.test(ev.key) ? 3 : 1); return; } if (ev.key === ' ' && (tela === 'ilha' || tela === 'auto') && Motor.S && !ev.target.matches('input,textarea,button')) { ev.preventDefault(); Acoes.alternarAuto(); atualizarPainelIlha(); if (tela === 'auto') desenharAuto(); return; } if (tela === 'ilha' && Motor.S && !Motor.S.viagem && /^[1-3]$/.test(ev.key) && !ev.target.matches('input,textarea')) { const e = Ilha.trocar(Motor.S, +ev.key - 1); if (e) aviso(e, true); desenharTime(); return; } if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('g[data-a]')) { ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', {bubbles:true})); } });
 function carregarSaveTexto(txt) {
   try { const d = migrar(JSON.parse(txt)); if (!d) throw 0; Motor.S = d; Ilha.sair(); salvar(); aviso('Save carregado.'); rota(); } catch (e) { aviso('Save inválido.', true); }
 }
@@ -439,7 +446,7 @@ $('folhaArq').addEventListener('change', ev => {
   const f = ev.target.files[0], id = fichaId, tipo = folhaTipo; ev.target.value = ''; if (!f) return;
   const im = new Image(); im.onload = () => { const c = Folhas.processar(im, tipo); let url = c.toDataURL('image/png'); if (url.length > 2e6) url = c.toDataURL('image/webp', .9);
     if (!Salvar.folhaGravar(id, url, tipo)) { aviso('Não coube no navegador. Tente uma imagem menor.', true); return; }
-    Folhas.esquecer(id, tipo); Folhas.cache[id + ':' + tipo] = c; aoMudarFolha(id); aviso(tipo ? `${tipo === 'esp2' ? 'Segunda habilidade' : 'Habilidade'} de ${PID[id].nome} animada!` : `Folha de ${PID[id].nome} pronta!`); URL.revokeObjectURL(im.src); };
+    Folhas.esquecer(id, tipo); Folhas.cache[id + ':' + tipo] = c; aoMudarFolha(id); aviso(tipo === 'forma' ? `Forma de ${PID[id].nome} pronta!` : tipo ? `${tipo === 'esp2' ? 'Segunda habilidade' : 'Habilidade'} de ${PID[id].nome} animada!` : `Folha de ${PID[id].nome} pronta!`); URL.revokeObjectURL(im.src); };
   im.onerror = () => aviso('Não consegui ler essa imagem.', true); im.src = URL.createObjectURL(f);
 });
 $('arqSave').addEventListener('change', async ev => { const f = ev.target.files[0]; if (f) carregarSaveTexto(await f.text()); ev.target.value = ''; });

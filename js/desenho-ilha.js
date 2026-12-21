@@ -83,7 +83,7 @@ function desenharMini(cv) {
 
 // Personagem no mapa: retrato redondo sobre um corpinho na cor da roupa.
 function desenharMembro(g, t, sx, sy, tm, lider, alvoSel) {
-  const p = PID[t.id], im = imgAliado(t.id), bob = Math.sin(t.anda * 3) * 2.5, s = 50, fo = Folhas.de(t.id) || (Folhas.tocando(t, t.down) && Folhas.de(t.id, Folhas.tocando(t, t.down)));
+  const p = PID[t.id], im = imgAliado(t.id), bob = Math.sin(t.anda * 3) * 2.5, s = 50, fo = Folhas.de(t.id) || (t.buff > 0 && Folhas.de(t.id, 'forma')) || (Folhas.tocando(t, t.down) && Folhas.de(t.id, Folhas.tocando(t, t.down)));
   if (fo) { // folha de sprites própria
     g.save(); g.fillStyle = '#0005'; g.beginPath(); g.ellipse(sx, sy + 4, 18, 6, 0, 0, 7); g.fill();
     if (lider && !t.down) { g.strokeStyle = '#ffd166'; g.lineWidth = 2; g.beginPath(); g.ellipse(sx, sy + 4, 22, 8, 0, 0, 7); g.stroke(); } g.restore();

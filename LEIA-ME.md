@@ -45,7 +45,8 @@ Sem `imagem`, o retrato do personagem passa a ser o rosto recortado do primeiro 
 - **Ataque normal de quem luta de perto:** só um impacto simples no alvo (sem a magia do poder). A magia aparece apenas nas habilidades.
 - **Ícones:** os botões de habilidade são quadrados e usam o quadro mais cheio da folha da habilidade (o do golpe), recortado. Sem folha, aparece o ícone do poder.
 - **Parado ao usar:** enquanto a animação da habilidade toca (16 quadros em `FOLHA.fps.especial`), o personagem não anda nem dá ataque normal.
-- **Caça auto:** a opção **Usar as habilidades sozinho** liga o uso automático das duas. Desligada, elas só saem pelos botões ou pelas teclas Q e E.
+- **Forma / buff (tecla R):** por `BUFF.dura` s o personagem fica mais forte (`BUFF` em dados.js: ataque, velocidade de ataque, passo, recarga). Se tiver a sprite da forma (ficha → **Enviar sprite da forma**, ou o campo `forma`), ela substitui a sprite normal enquanto dura; a linha 1 toca como transformação ao ativar e o personagem fica parado nesse momento. Ao acabar, volta à sprite normal. Nome no campo `buff`.
+- **Caça auto:** a opção **Usar as habilidades sozinho** liga o uso automático das habilidades e da forma. Desligada, elas só saem pelos botões ou pelas teclas Q e E.
 
 ## Trocar personagens e arte
 Em `js/dados.js`, cada personagem tem `nome`, `titulo`, `r` (raridade 0–4), `fruto` **ou** `estilo`, `papel` e `imagem`. Ponha a imagem em `img/personagens/` e escreva o caminho em `imagem`. O mesmo vale para `INIMIGOS[...].imagem`.
