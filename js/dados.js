@@ -43,6 +43,9 @@ const FOLHA = {cols:4, linhas:4, parado:0, anda:1, ataque:2, derrota:3, fps:{par
     // Não tem linha de queda: ao cair, o jogo deita o 1º quadro de "parado" (deitar:true).
     '5x8':{cols:5, linhas:8, parado:[0,1,4,1], gesto:[3], lado:[5,6,7,8,9], costas:[10,11,12,13,14], ataque:[15,16,17,18,19], esp:[20,21,22,23,24], esp2:[25,26,27,28,29], esp3:[30,31,32,33,34], trans:[35,36,37,38,39], derrota:[0], deitar:true, semVirar:['costas']}
   }};
+// "kit": números das habilidades (opcional; também editável na ficha, caixa "Kit de habilidades").
+//   kit:{q:{tipo:'alvo'|'area'|'linha', dano:250 (% do ATQ), alvos:5, proj:3, recarga:7, efeito:'sangra'|'quebra', chance:30},
+//        e:{...}, f:{...}, r:{atk:35, crit:20, vel:0, dura:8, recarga:30, prox:25}}
 // "luta": 'perto' (corpo a corpo) ou 'longe'. Vazio = decide pelo tipo do poder.
 //   Também dá para escolher na ficha do personagem.
 // "especial": outra folha 4×4 só da habilidade especial. Os 16 quadros tocam em ordem
@@ -57,6 +60,11 @@ const HAB3 = {recarga:25, mult:6, raio:0};
 // Gesto à toa quando parado: a cada `cada` s, dura `dura` s.
 const GESTO = {cada:9, dura:1.4};
 const BUFF = {dura:20, recarga:45, atk:1.5, vel:1.4, anda:1.25, transforma:1.2};
+// Efeitos que um golpe pode causar (kit do personagem): sangramento tira `porSeg`×ATQ por segundo;
+// reduzir defesa deixa a defesa do alvo em `def` (0,6 = 40% menor).
+const EFEITOS_HAB = {sangra:{dura:4, porSeg:.25, nome:'Sangrando'}, quebra:{dura:6, def:.6, nome:'Defesa reduzida'}};
+// Golpe em linha (projéteis): alcance em blocos e largura do corredor.
+const LINHA = {alc:6.5, larg:.9};
 const EQUIPE_MAX = 3;
 
 // Raridades (comum → lendário). mult = força base.

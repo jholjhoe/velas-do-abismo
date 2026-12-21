@@ -75,3 +75,11 @@ Para um personagem novo, copie uma linha de `PERSONAGENS` e mude o `id`. Para um
 `MODO_TESTE = true` mostra em Configurações um botão que dá recursos; troque para `false` antes de lançar.
 
 Cores, árvores e nomes das áreas de cada mar ficam em `TEMAS_ILHA` em `js/dados.js`.
+
+## Kit de habilidades
+Na ficha do personagem, a caixa **Kit de habilidades** define os números de Q, E, F e da forma R:
+tipo (um alvo, área em volta do alvo, ou linha de projéteis que atravessa os inimigos), dano em % do ATQ,
+máximo de alvos, golpes/projéteis por alvo, recarga, efeito (sangramento ou redução de defesa) e chance.
+Na forma: ATQ a mais, dano crítico a mais, golpes mais rápidos, duração, recarga e bônus do próximo golpe.
+Campo vazio usa o padrão. Também dá para escrever em dados.js (`kit`) e vai junto no pacote exportado.
+Os efeitos e o alcance da linha ficam em `EFEITOS_HAB` e `LINHA` (dados.js).

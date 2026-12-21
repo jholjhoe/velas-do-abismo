@@ -77,6 +77,10 @@ function processarEventos() {
     // quem luta de perto não lança nada: a habilidade sem sprite própria vira um impacto grande na cor do poder
     else if (e.t === 'ataque' && e.perto) { const P = PODERES[e.poder]; Efeitos.lista.push({poder:'golpe', P:{anim:'impacto', cor:P.cor, cor2:P.cor2}, a:px(e.de), b:px(e.para), t:0, dur:.55, skill:true, seed:Math.random() * 1000}); }
     else if (e.t === 'ataque') Efeitos.novo(e.poder, px(e.de), px(e.para), e.skill);
+    // golpe em linha: os projéteis saem do personagem e cruzam o corredor todo
+    if (e.t === 'ataque' && e.linha) { const P = PODERES[e.poder], dx = e.para.x - e.de.x, dy = e.para.y - e.de.y, n = Math.hypot(dx, dy) || 1, fim = px({x:e.de.x + dx / n * LINHA.alc, y:e.de.y + dy / n * LINHA.alc}), ini = px(e.de);
+      for (let i = 0; i < Math.max(1, e.proj); i++) setTimeout(() => Efeitos.lista.push({poder:'linha', P:{anim:'projetil', cor:'#eef8ff', cor2:P.cor}, a:{x:ini.x, y:ini.y + (i - (e.proj - 1) / 2) * 10}, b:{x:fim.x, y:fim.y + (i - (e.proj - 1) / 2) * 10}, t:0, dur:.45, skill:true, seed:Math.random() * 1000}), 250 + i * 140); }
+    if (e.t === 'status') { const p = px(e); Efeitos.texto(p.x, p.y - 44, EFEITOS_HAB[e.ef].nome, e.ef === 'sangra' ? '#ff6b6b' : '#9ec9ff'); }
     if (e.t === 'ataque' && e.hab === 2 && !propria) { const q = px(e.para), P = PODERES[e.poder]; Efeitos.lista.push({poder:'eco', P:{anim:'onda', cor:P.cor, cor2:P.cor2}, a:{x:q.x - 70, y:q.y}, b:{x:q.x + 70, y:q.y}, t:0, dur:.7, skill:true, seed:2}); }
     if (e.t === 'dano') { const p = px(e); setTimeout(() => Efeitos.texto(p.x + (Math.random() - .5) * 24, p.y - 20, (e.crit ? '!' : '') + fmt(e.q), e.lado === 'ini' ? (e.crit ? '#ffd166' : '#fff') : '#ff8a8a', e.crit || e.skill), 200);
       if (e.lado === 'ini') { const alvo = Ilha.ents.find(o => Math.abs(o.x - e.x) < .01 && Math.abs(o.y - e.y) < .01); if (alvo) alvo._dor = .15; } }
@@ -250,6 +254,7 @@ function desenharFicha() {
       <div class="acoes"><button class="bt pq" data-a="persoSalvar">Salvar nomes</button><button class="bt sec pq" data-a="persoExportar">Exportar personagem</button><button class="bt sec pq" data-a="persoImportar">Importar personagem</button>${Salvar.persoCarregar(p.id) ? '<button class="bt perigo pq" data-a="persoOriginal">Voltar aos nomes originais</button>' : ''}</div>
       <div class="acoes"><button class="bt sec pq" data-a="folhaEnviar" data-v="retrato">Enviar retrato</button>${Salvar.folhaCarregar(p.id, 'retrato') ? '<button class="bt perigo pq" data-a="folhaTirar" data-v="retrato">Remover retrato</button>' : ''}<span class="ds">Sem retrato enviado, o jogo usa o busto da folha de sprites (em alta, tirado da imagem original).</span></div>
       <textarea id="persoTxt" class="save-txt" hidden aria-label="Pacote do personagem"></textarea></div>
+    ${caixaKit(p)}
     ${caixaFruta(p)}
     <div class="folha-box"><h3>Sprite no mapa</h3>
       ${Folhas.de(p.id) ? `<canvas id="folhaPrev" width="160" height="160" class="folha-prev" aria-label="Prévia da folha de sprites"></canvas>` : '<p class="ds">Sem folha de sprites: no mapa aparece o retrato com um corpinho.</p>'}
@@ -445,12 +450,15 @@ document.addEventListener('click', ev => {
   if (a === 'demo') demoPoder();
   if (a === 'luta') { Acoes.luta(fichaId, v); salvar(); desenharFicha(); previaFolha(); }
   if (a === 'hab') usarHab(+v || 1);
-  if (a === 'persoSalvar') { const o = {}; const ant = Salvar.persoCarregar(fichaId) || {}; if (ant.fruto) o.fruto = ant.fruto; document.querySelectorAll('[data-pk]').forEach(i => { if (i.value.trim()) o[i.dataset.pk] = i.value.trim(); }); Salvar.persoGravar(fichaId, o); aplicarPerso(fichaId); aviso('Nomes salvos.'); desenharTripulacao(); }
+  if (a === 'persoSalvar') { const o = {}; const ant = Salvar.persoCarregar(fichaId) || {}; if (ant.fruto) o.fruto = ant.fruto; if (ant.kit) o.kit = ant.kit; document.querySelectorAll('[data-pk]').forEach(i => { if (i.value.trim()) o[i.dataset.pk] = i.value.trim(); }); Salvar.persoGravar(fichaId, o); aplicarPerso(fichaId); aviso('Nomes salvos.'); desenharTripulacao(); }
   if (a === 'persoOriginal') { Salvar.persoGravar(fichaId, null); aplicarPerso(fichaId); aviso('Nomes originais de volta.'); desenharTripulacao(); }
   if (a === 'voz') { try { localStorage.setItem(VOZ_K, vozLigada() ? '0' : '1'); } catch (e) {} desenharConfig(); }
   if (a === 'persoExportar') exportarPerso(fichaId);
   if (a === 'frutaSalvar') { const f = {}; document.querySelectorAll('[data-fk]').forEach(i => { f[i.dataset.fk] = i.type === 'checkbox' ? i.checked : i.value.trim(); });
     const o = Salvar.persoCarregar(fichaId) || {}; o.fruto = f; Salvar.persoGravar(fichaId, o); aplicarPerso(fichaId); Folhas.esquecer(fichaId, 'esp'); aviso(`${f.nome || 'Fruta'} salva.`); salvar(); desenharTripulacao(); }
+  if (a === 'kitSalvar') { const k = {}; document.querySelectorAll('[data-kk]').forEach(i => { const [h, c] = i.dataset.kk.split('.'), v = i.value.trim(); if (v !== '') (k[h] = k[h] || {})[c] = i.type === 'number' ? +v : v; });
+    const o = Salvar.persoCarregar(fichaId) || {}; o.kit = k; Salvar.persoGravar(fichaId, o); aplicarPerso(fichaId); aviso('Kit salvo.'); desenharTripulacao(); }
+  if (a === 'kitTirar') { const o = Salvar.persoCarregar(fichaId) || {}; delete o.kit; Salvar.persoGravar(fichaId, Object.keys(o).length ? o : null); aplicarPerso(fichaId); aviso('Kit de volta ao padrão.'); desenharTripulacao(); }
   if (a === 'frutaTirar') { const o = Salvar.persoCarregar(fichaId) || {}; delete o.fruto; Salvar.persoGravar(fichaId, Object.keys(o).length ? o : null); aplicarPerso(fichaId); aviso('Fruta própria removida.'); desenharTripulacao(); }
   if (a === 'persoImportar') $('persoArq').click();
   if (a === 'folhaEnviar') { folhaTipo = v || ''; folhaFormato = /^(|forma)$/.test(folhaTipo) && $('fmtSel') ? $('fmtSel').value : ''; $('folhaArq').click(); }
@@ -509,13 +517,30 @@ function caixaFruta(p) {
     <label class="perso-desc">Descrição<textarea data-fk="desc" rows="2" maxlength="300">${esc(f.desc || '')}</textarea></label>
     <div class="acoes"><button class="bt pq" data-a="frutaSalvar">Salvar fruta</button><button class="bt sec pq" data-a="folhaEnviar" data-v="fruta">Enviar imagem da fruta</button>${Salvar.folhaCarregar(p.id, 'fruta') ? '<button class="bt perigo pq" data-a="folhaTirar" data-v="fruta">Remover imagem</button>' : ''}${tem ? '<button class="bt perigo pq" data-a="frutaTirar">Voltar ao fruto original</button>' : ''}</div></div>`;
 }
+// Kit: números de cada habilidade (Q, E, F) e da forma (R). Vazio = padrão do jogo.
+function caixaKit(p) {
+  const loc = (Salvar.persoCarregar(p.id) || {}).kit, k = p.kit || {}, num = (h, c, t, n, min, max) => { const pad = kitHab(p.id, n)[c], v = (k[h] || {})[c];
+    return `<label>${t}<input type="number" data-kk="${h}.${c}" min="${min}" max="${max}" step="any" value="${v ?? ''}" placeholder="${pad}"></label>`; };
+  const golpeL = (h, n, nome) => { const v = k[h] || {}, pad = kitHab(p.id, n);
+    return `<div class="kit-hab"><h4>${'QEF'['qef'.indexOf(h)]} · ${esc(nome)}</h4><div class="perso-campos">
+      <label>Tipo<select data-kk="${h}.tipo">${[['', 'Padrão (' + {alvo:'um alvo', area:'área', linha:'linha'}[pad.tipo] + ')'], ['alvo', 'Um alvo'], ['area', 'Área em volta do alvo'], ['linha', 'Linha (projéteis que atravessam)']].map(([x, t]) => `<option value="${x}" ${(v.tipo || '') === x ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      ${num(h, 'dano', 'Dano (% do ATQ)', n, 1, 5000)}${num(h, 'alvos', 'Alvos no máximo (0 = todos)', n, 0, 50)}${num(h, 'proj', 'Golpes/projéteis por alvo', n, 1, 10)}${num(h, 'recarga', 'Recarga (s)', n, 1, 300)}
+      <label>Efeito<select data-kk="${h}.efeito">${[['', 'Nenhum'], ['sangra', 'Sangramento'], ['quebra', 'Reduz a defesa']].map(([x, t]) => `<option value="${x}" ${(v.efeito || '') === x ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      ${num(h, 'chance', 'Chance do efeito (%)', n, 0, 100)}</div></div>`; };
+  return `<div class="folha-box perso-box"><h3>Kit de habilidades</h3>
+    <p class="ds">Os números de cada habilidade deste personagem. Campo vazio usa o padrão (o número cinza). Sangramento tira ${EFEITOS_HAB.sangra.porSeg * 100}% do ATQ por segundo por ${EFEITOS_HAB.sangra.dura} s; reduzir a defesa tira ${Math.round((1 - EFEITOS_HAB.quebra.def) * 100)}% da defesa por ${EFEITOS_HAB.quebra.dura} s. A linha alcança ${LINHA.alc} blocos. O kit vai junto ao exportar o personagem.</p>
+    ${golpeL('q', 1, p.hab1 || 'Habilidade Q')}${golpeL('e', 2, p.hab2 || 'Habilidade E')}${golpeL('f', 4, p.hab3 || 'Habilidade F')}
+    <div class="kit-hab"><h4>R · ${esc(p.buff || 'Forma')}</h4><div class="perso-campos">
+      ${num('r', 'atk', 'ATQ a mais (%)', 3, 0, 1000)}${num('r', 'crit', 'Dano crítico a mais (%)', 3, 0, 1000)}${num('r', 'vel', 'Golpes mais rápidos (%)', 3, 0, 300)}${num('r', 'dura', 'Duração (s)', 3, 1, 300)}${num('r', 'recarga', 'Recarga (s)', 3, 1, 600)}${num('r', 'prox', 'Próximo golpe a mais (%)', 3, 0, 1000)}</div></div>
+    <div class="acoes"><button class="bt pq" data-a="kitSalvar">Salvar kit</button>${loc ? '<button class="bt perigo pq" data-a="kitTirar">Voltar ao padrão</button>' : ''}</div></div>`;
+}
 // ---------------- personagem salvo (pacote) ----------------
 const CAMPOS_PERSO = ['nome', 'titulo', 'hab1', 'hab2', 'hab3', 'buff'], TIPOS_FOLHA = ['', 'esp', 'esp2', 'esp3', 'forma', 'retrato', 'rosto', 'fruta'];
 // Aplica nomes: os originais de dados.js, depois os do pacote do repositório, depois os salvos neste navegador.
 function aplicarPerso(id) {
-  const p = PID[id]; if (!p._orig) { p._orig = {fruto:p.fruto, estilo:p.estilo}; CAMPOS_PERSO.forEach(k => p._orig[k] = p[k] || ''); }
+  const p = PID[id]; if (!p._orig) { p._orig = {fruto:p.fruto, estilo:p.estilo, kit:p.kit}; CAMPOS_PERSO.forEach(k => p._orig[k] = p[k] || ''); }
   const loc = Salvar.persoCarregar(id) || {}, pac = p._pacote || {}, so = o => { const r = {}; CAMPOS_PERSO.forEach(k => { if (o[k]) r[k] = o[k]; }); return r; };
-  Object.assign(p, p._orig, so(pac), so(loc));
+  Object.assign(p, p._orig, so(pac), so(loc)); p.kit = loc.kit || pac.kit || p._orig.kit;
   // fruta criada pelo jogador: vira um fruto e um poder próprios deste personagem
   const fr = loc.fruto || pac.fruto, k = 'meu_' + id;
   if (fr) { PODERES[k] = {nome:fr.poder || fr.nome || 'Poder', anim:fr.anim || 'projetil', cor:fr.cor || '#ffd166', cor2:fr.cor2 || '#ffffff', area:!!fr.area, efeito:''};
@@ -525,7 +550,7 @@ function aplicarPerso(id) {
 }
 function pacoteDe(id) {
   const p = PID[id], o = {tipo:'velas-do-abismo-personagem', v:1, base:id, luta:(Motor.S && Motor.S.luta || {})[id] || p.luta || '', folhas:{}};
-  CAMPOS_PERSO.forEach(k => { if (p[k]) o[k] = p[k]; }); const fr = (Salvar.persoCarregar(id) || {}).fruto || (p._pacote || {}).fruto; if (fr) o.fruto = fr;
+  CAMPOS_PERSO.forEach(k => { if (p[k]) o[k] = p[k]; }); const fr = (Salvar.persoCarregar(id) || {}).fruto || (p._pacote || {}).fruto; if (fr) o.fruto = fr; if (p.kit) o.kit = p.kit;
   for (const t of TIPOS_FOLHA) { const url = Salvar.folhaCarregar(id, t) || (Folhas.extra[id + ':' + t] || {}).url; if (url) o.folhas[t || 'mapa'] = {url, fmt:Salvar.folhaCarregar(id, t) ? Salvar.folhaFmt(id, t) : (Folhas.extra[id + ':' + t] || {}).fmt || ''}; }
   return o;
 }
@@ -537,7 +562,7 @@ function exportarPerso(id) {
 }
 function importarPerso(id, o, local = true) {
   if (!o || o.tipo !== 'velas-do-abismo-personagem') throw 0;
-  const nomes = {}; CAMPOS_PERSO.forEach(k => { if (o[k]) nomes[k] = o[k]; }); if (o.fruto) nomes.fruto = o.fruto;
+  const nomes = {}; CAMPOS_PERSO.forEach(k => { if (o[k]) nomes[k] = o[k]; }); if (o.fruto) nomes.fruto = o.fruto; if (o.kit) nomes.kit = o.kit;
   if (local) { Salvar.persoGravar(id, nomes);
     for (const t of TIPOS_FOLHA) { const f = o.folhas && o.folhas[t || 'mapa']; Salvar.folhaGravar(id, f ? f.url : null, t); Salvar.folhaFmt(id, t, f ? f.fmt : ''); Folhas.esquecer(id, t); }
     if (o.luta && Motor.S) Acoes.luta(id, o.luta); }

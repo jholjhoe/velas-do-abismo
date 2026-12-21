@@ -103,7 +103,18 @@ function novoInimigo(S, z, chefe) {
   return {tipo, z, chefe:!!chefe, x:p[0], y:p[1], hx:p[0], hy:p[1], hp:st.hp, max:st.hp, atk:st.atk, def:st.def, vel:st.vel, cd:1, vivo:true, morto:0,
     aggro:null, dest:null, espera:Math.random() * 3, dir:-1, anda:0, poder:INIMIGOS[tipo].poder, alc:['corte', 'impacto', 'garra'].includes(P.anim) ? 1.2 : 3.5, nivel:nivelZona(S.ilha, z) + 1};
 }
-function membro(S, id, x, y) { const a = atributos(S, id); return {id, x, y, hp:a.hp, max:a.hp, atk:a.atk, def:a.def, vel:a.vel, alc:a.alc, cd:Math.random(), sk:4 + Math.random() * 3, skMax:7, sk2:8 + Math.random() * 4, sk2Max:HAB2.recarga, sk4:12 + Math.random() * 4, sk4Max:HAB3.recarga, sk3:0, sk3Max:BUFF.recarga, buff:0, poder:poderChave(PID[id]), down:false, dir:1, anda:0, alvo:null}; }
+// Números de cada habilidade: o padrão do jogo, trocado pelo "kit" do personagem (dados.js, pacote ou ficha).
+// n = 1 (Q), 2 (E), 4 (F) ou 3 (forma R). Dano em % do ATQ.
+function kitHab(id, n) {
+  const p = PID[id] || {}, k = p.kit || {}, P = PODERES[poderChave(p)] || {};
+  const pad = n === 3 ? {atk:(BUFF.atk - 1) * 100, crit:0, vel:(BUFF.vel - 1) * 100, dura:BUFF.dura, recarga:BUFF.recarga, prox:0}
+    : n === 2 ? {tipo:'area', dano:HAB2.mult * 100, alvos:0, proj:1, recarga:HAB2.recarga, efeito:'', chance:0}
+    : n === 4 ? {tipo:HAB3.raio ? 'area' : 'alvo', dano:HAB3.mult * 100, alvos:0, proj:1, recarga:HAB3.recarga, efeito:'', chance:0}
+    : {tipo:P.area ? 'area' : 'alvo', dano:P.area ? 220 : 320, alvos:0, proj:1, recarga:7, efeito:'', chance:0};
+  const o = k['_qerf'[n]] || {}, r = {...pad}; for (const c in o) if (o[c] !== '' && o[c] != null) r[c] = typeof pad[c] === 'number' ? +o[c] : o[c];
+  return r;
+}
+function membro(S, id, x, y) { const a = atributos(S, id); return {id, x, y, hp:a.hp, max:a.hp, atk:a.atk, def:a.def, vel:a.vel, alc:a.alc, cd:Math.random(), sk:4 + Math.random() * 3, skMax:kitHab(id, 1).recarga, sk2:8 + Math.random() * 4, sk2Max:kitHab(id, 2).recarga, sk4:12 + Math.random() * 4, sk4Max:kitHab(id, 4).recarga, sk3:0, sk3Max:kitHab(id, 3).recarga, buff:0, poder:poderChave(PID[id]), down:false, dir:1, anda:0, alvo:null}; }
 
 Ilha.entrar = function (S) {
   Ilha.m = gerarIlha(S.ilha); Ilha.ents = []; Ilha.alvo = null; Ilha.cam = []; Ilha.nocaute = 0;
@@ -178,19 +189,42 @@ function cuidarVida(S) {
   if (Ilha.descansando && !naoNoCais(L.x) && pct >= 95) { Ilha.descansando = false; ev({t:'descansou'}); }
 }
 function ativarForma(L) {
-  L.buff = BUFF.dura; L.sk3 = L.sk3Max; L.formaT = Date.now(); L.travado = BUFF.transforma; Ilha.cam = [];
+  const k = kitHab(L.id, 3); L.buff = k.dura; L.sk3 = L.sk3Max; L.formaT = Date.now(); L.travado = BUFF.transforma; Ilha.cam = []; L.prox = k.prox > 0 ? 1 + k.prox / 100 : 0;
   ev({t:'buff', id:L.id, x:L.x, y:L.y});
 }
-// skill: false = ataque normal, 1 = habilidade especial, 2 = segunda habilidade.
+// Ferida num inimigo: número na tela e, se zerar a vida, morte e recompensa.
+function ferir(S, a, d, quem, crit, skill) {
+  a.hp -= d; if (quem) a.aggro = a.aggro || quem; ev({t:'dano', x:a.x, y:a.y, q:d, crit, skill:!!skill, lado:'ini'});
+  if (a.hp <= 0) { a.vivo = false; a.morto = a.chefe ? EQ.chefeRenasce : EQ.renasce; a.aggro = null; a.sangra = null; a.quebraT = 0; if (Ilha.alvo === a) Ilha.alvo = null; recompensa(S, a.tipo, a.z, a.chefe); ev({t:'morte', x:a.x, y:a.y, chefe:a.chefe}); }
+}
+// Quem a habilidade acerta: um alvo, todos em volta do alvo (área) ou todos num corredor reto (linha).
+function alvosHab(quem, e, k) {
+  let L;
+  if (k.tipo === 'linha') { const dx = e.x - quem.x, dy = e.y - quem.y, n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
+    L = Ilha.ents.filter(o => { if (!o.vivo) return false; const px = o.x - quem.x, py = o.y - quem.y, t = px * ux + py * uy; return t > -.3 && t < LINHA.alc && Math.abs(px * uy - py * ux) < LINHA.larg; })
+      .sort((a, b) => Math.hypot(a.x - quem.x, a.y - quem.y) - Math.hypot(b.x - quem.x, b.y - quem.y));
+    if (!L.includes(e)) L.unshift(e); }
+  else if (k.tipo === 'area') L = Ilha.ents.filter(o => o.vivo && Math.hypot(o.x - e.x, o.y - e.y) < 3).sort((a, b) => (a === e ? -1 : b === e ? 1 : Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y)));
+  else L = [e];
+  return k.alvos > 0 ? L.slice(0, k.alvos) : L;
+}
+// skill: false = ataque normal, 1 = Q, 2 = E, 4 = F.
 function golpe(S, quem, e, skill) {
-  const P = PODERES[quem.poder], raio = skill === 2 ? HAB2.raio : skill === 4 ? HAB3.raio : skill && P.area ? 3 : 0, alvos = raio ? Ilha.ents.filter(o => o.vivo && Math.hypot(o.x - e.x, o.y - e.y) < raio) : [e];
+  const k = skill ? kitHab(quem.id, skill) : null, alvos = k ? alvosHab(quem, e, k) : [e], fb = quem.buff > 0 ? kitHab(quem.id, 3) : null;
   if (skill && PID[quem.id].papel === 'suporte') { const c = Math.round(quem.atk * 2.5); quem.hp = Math.min(quem.max, quem.hp + c); ev({t:'cura', q:c}); }
   if (skill) quem.travado = 16 / FOLHA.fps.especial; // fica parado enquanto a habilidade toca
-  quem.atkT = Date.now(); if (skill === 2) quem.esp2T = quem.atkT; else if (skill === 4) quem.esp3T = quem.atkT; else if (skill) quem.espT = quem.atkT; ev({t:'ataque', de:{x:quem.x, y:quem.y}, para:{x:e.x, y:e.y}, poder:quem.poder, skill:!!skill, hab:skill || 0, perto:quem.alc < 2, id:quem.id, lado:'trip'});
-  for (const a of alvos) {
-    const crit = Math.random() < .1, d = Math.round(dano(quem.atk * (quem.buff > 0 ? BUFF.atk : 1) * (skill === 2 ? HAB2.mult : skill === 4 ? HAB3.mult : skill ? (P.area ? 2.2 : 3.2) : 1), a.def) * (crit ? 1.8 : 1));
-    a.hp -= d; a.aggro = a.aggro || quem; ev({t:'dano', x:a.x, y:a.y, q:d, crit, skill:!!skill, lado:'ini'});
-    if (a.hp <= 0) { a.vivo = false; a.morto = a.chefe ? EQ.chefeRenasce : EQ.renasce; a.aggro = null; if (Ilha.alvo === a) Ilha.alvo = null; recompensa(S, a.tipo, a.z, a.chefe); ev({t:'morte', x:a.x, y:a.y, chefe:a.chefe}); }
+  quem.atkT = Date.now(); if (skill === 2) quem.esp2T = quem.atkT; else if (skill === 4) quem.esp3T = quem.atkT; else if (skill) quem.espT = quem.atkT; ev({t:'ataque', de:{x:quem.x, y:quem.y}, para:{x:e.x, y:e.y}, poder:quem.poder, skill:!!skill, hab:skill || 0, perto:quem.alc < 2, linha:k && k.tipo === 'linha', proj:k ? k.proj : 1, id:quem.id, lado:'trip'});
+  const prox = quem.prox || 1; quem.prox = 0; // bônus do próximo golpe depois da forma
+  const atk = quem.atk * (fb ? 1 + fb.atk / 100 : 1) * (k ? k.dano / 100 : 1) * prox, critM = 1.8 * (fb ? 1 + fb.crit / 100 : 1);
+  for (const a of alvos) for (let i = 0; i < (k ? Math.max(1, k.proj) : 1); i++) {
+    if (!a.vivo) break;
+    const crit = Math.random() < .1, d = Math.round(dano(atk, a.def * (a.quebraT > 0 ? EFEITOS_HAB.quebra.def : 1)) * (crit ? critM : 1));
+    ferir(S, a, d, quem, crit, skill);
+    if (a.vivo && k && EFEITOS_HAB[k.efeito] && i === 0 && Math.random() * 100 < k.chance) {
+      if (k.efeito === 'sangra') a.sangra = {t:EFEITOS_HAB.sangra.dura, q:Math.max(1, Math.round(quem.atk * EFEITOS_HAB.sangra.porSeg)), tick:1, de:quem};
+      else a.quebraT = EFEITOS_HAB.quebra.dura;
+      ev({t:'status', x:a.x, y:a.y, ef:k.efeito});
+    }
   }
 }
 
@@ -224,15 +258,18 @@ Ilha.passo = function (S, dt) {
   if (habAuto && L.sk3 <= 0 && !L.buff && !L.travado && a && d < 5) ativarForma(L);
   // botão de habilidade sem alvo: procura o inimigo mais perto
   if (((Ilha.pedido > 0 && L.sk <= 0) || (Ilha.pedido2 > 0 && L.sk2 <= 0) || (Ilha.pedido4 > 0 && L.sk4 <= 0)) && !a) { let b = null, bd = 6; for (const e of Ilha.ents) if (e.vivo && naoNoCais(L.x)) { const dd = Math.hypot(e.x - L.x, e.y - L.y); if (dd < bd) { bd = dd; b = e; } } if (b) Ilha.alvo = b; }
-  if (a && d <= L.alc + .3) { L.dir = a.x > L.x ? 1 : -1;
-    if (L.sk4 <= 0 && (habAuto || Ilha.pedido4 > 0)) { L.sk4 = L.sk4Max; L.cd = L.vel; Ilha.pedido4 = 0; golpe(S, L, a, 4); }
-    else if (L.sk2 <= 0 && (habAuto || Ilha.pedido2 > 0)) { L.sk2 = L.sk2Max; L.cd = L.vel; Ilha.pedido2 = 0; golpe(S, L, a, 2); }
-    else if (L.sk <= 0 && (habAuto || Ilha.pedido > 0)) { L.sk = L.skMax; L.cd = L.vel; Ilha.pedido = 0; golpe(S, L, a, 1); }
-    else if (L.cd <= 0 && !L.travado) { L.cd = L.vel / (L.buff > 0 ? BUFF.vel : 1); golpe(S, L, a, false); } }
+  const alcH = n => kitHab(L.id, n).tipo === 'linha' ? Math.max(L.alc, LINHA.alc - 1) : L.alc, perto = d <= L.alc + .3;
+  if (a && d <= Math.max(alcH(1), alcH(2), alcH(4)) + .3) { L.dir = a.x > L.x ? 1 : -1;
+    if (L.sk4 <= 0 && (habAuto || Ilha.pedido4 > 0) && d <= alcH(4) + .3) { L.sk4 = L.sk4Max; L.cd = L.vel; Ilha.pedido4 = 0; golpe(S, L, a, 4); }
+    else if (L.sk2 <= 0 && (habAuto || Ilha.pedido2 > 0) && d <= alcH(2) + .3) { L.sk2 = L.sk2Max; L.cd = L.vel; Ilha.pedido2 = 0; golpe(S, L, a, 2); }
+    else if (L.sk <= 0 && (habAuto || Ilha.pedido > 0) && d <= alcH(1) + .3) { L.sk = L.skMax; L.cd = L.vel; Ilha.pedido = 0; golpe(S, L, a, 1); }
+    else if (L.cd <= 0 && !L.travado && perto) { L.cd = L.vel / (L.buff > 0 ? 1 + kitHab(L.id, 3).vel / 100 : 1); golpe(S, L, a, false); } }
   else { L.cd = Math.max(L.cd, 0); L.sk = Math.max(L.sk, 0); L.sk2 = Math.max(L.sk2, 0); L.sk4 = Math.max(L.sk4, 0); }
   // inimigos: só enxergam quem está em campo
   for (const e of Ilha.ents) {
-    if (!e.vivo) { e.morto -= dt; if (e.morto <= 0) Object.assign(e, novoInimigo(S, e.z, e.chefe)); continue; }
+    if (!e.vivo) { e.morto -= dt; if (e.morto <= 0) Object.assign(e, novoInimigo(S, e.z, e.chefe), {sangra:null, quebraT:0}); continue; }
+    if (e.quebraT > 0) e.quebraT -= dt;
+    if (e.sangra) { const g = e.sangra; g.t -= dt; g.tick -= dt; if (g.tick <= 0) { g.tick += 1; ferir(S, e, g.q, null, false, false); } if (g.t <= 0) e.sangra = null; if (!e.vivo) continue; }
     L = Ilha.lider; const dp = Math.hypot(L.x - e.x, L.y - e.y), pode = !L.down && naoNoCais(L.x);
     if (!e.aggro && pode && dp < AGGRO && zonaX(L.x) === e.z) e.aggro = L;
     if (e.aggro && (e.aggro !== L || !pode)) e.aggro = pode && dp < AGGRO ? L : null;
