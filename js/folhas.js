@@ -27,10 +27,12 @@ Folhas.processar = function (img, tipo = '', fmt = '') {
 Folhas.limpar = function (t, C, chave) {
   const d = t.getImageData(0, 0, C, C), px = d.data, fundo = new Uint8Array(C * C), fila = [];
   if (chave) { // fundo de cor chapada (verde, magenta…): some em qualquer lugar, até nos buracos, e a borda perde o tom da cor
-    const [kr, kg, kb] = chave; let minY = C, maxY = -1;
+    const [kr, kg, kb] = chave, fortes = [0, 1, 2].filter(j => chave[j] > 128), fracos = [0, 1, 2].filter(j => chave[j] <= 128); let minY = C, maxY = -1;
     for (let q = 0; q < C * C; q++) { const i = q * 4, dd = Math.hypot(px[i] - kr, px[i + 1] - kg, px[i + 2] - kb);
       if (dd < 80) { px[i + 3] = 0; continue; }
       if (dd < 170) { const al = (dd - 80) / 90; for (let j = 0; j < 3; j++) px[i + j] = Math.max(0, Math.min(255, (px[i + j] - (1 - al) * chave[j]) / al)); px[i + 3] = Math.round(px[i + 3] * al); }
+      // tira o reflexo da cor de fundo (brilhos e auras meio transparentes ficam esverdeados sem isto)
+      if (fortes.length && fracos.length) { const sp = Math.min(...fortes.map(j => px[i + j])) - Math.max(...fracos.map(j => px[i + j])); if (sp > 0) fortes.forEach(j => px[i + j] -= sp); }
       if (px[i + 3] > 40) { const y = (q / C) | 0; if (y < minY) minY = y; if (y > maxY) maxY = y; } }
     t.putImageData(d, 0, 0); return maxY;
   }
