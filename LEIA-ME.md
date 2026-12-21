@@ -82,4 +82,5 @@ tipo (um alvo, área em volta do alvo, ou linha de projéteis que atravessa os i
 máximo de alvos, golpes/projéteis por alvo, recarga, efeito (sangramento ou redução de defesa) e chance.
 Na forma: ATQ a mais, dano crítico a mais, golpes mais rápidos, duração, recarga e bônus do próximo golpe.
 Campo vazio usa o padrão. Também dá para escrever em dados.js (`kit`) e vai junto no pacote exportado.
+Dá também para colar a ficha escrita em texto ("Colar ficha em texto"): o jogo lê habilidades numeradas, dano em %, alvos, projéteis, efeitos, duração e bônus.
 Os efeitos e o alcance da linha ficam em `EFEITOS_HAB` e `LINHA` (dados.js).

@@ -458,6 +458,8 @@ document.addEventListener('click', ev => {
     const o = Salvar.persoCarregar(fichaId) || {}; o.fruto = f; Salvar.persoGravar(fichaId, o); aplicarPerso(fichaId); Folhas.esquecer(fichaId, 'esp'); aviso(`${f.nome || 'Fruta'} salva.`); salvar(); desenharTripulacao(); }
   if (a === 'kitSalvar') { const k = {}; document.querySelectorAll('[data-kk]').forEach(i => { const [h, c] = i.dataset.kk.split('.'), v = i.value.trim(); if (v !== '') (k[h] = k[h] || {})[c] = i.type === 'number' ? +v : v; });
     const o = Salvar.persoCarregar(fichaId) || {}; o.kit = k; Salvar.persoGravar(fichaId, o); aplicarPerso(fichaId); aviso('Kit salvo.'); desenharTripulacao(); }
+  if (a === 'kitLer') { const r = lerFicha($('kitTxt').value); if (!r) { aviso('Não achei habilidades no texto. Numere cada uma (1., 2., 3.…) com o nome na mesma linha.', true); return; }
+    const o = Salvar.persoCarregar(fichaId) || {}; Object.assign(o, r.nomes); o.kit = r.kit; Salvar.persoGravar(fichaId, o); aplicarPerso(fichaId); aviso(r.resumo); desenharTripulacao(); }
   if (a === 'kitTirar') { const o = Salvar.persoCarregar(fichaId) || {}; delete o.kit; Salvar.persoGravar(fichaId, Object.keys(o).length ? o : null); aplicarPerso(fichaId); aviso('Kit de volta ao padrão.'); desenharTripulacao(); }
   if (a === 'frutaTirar') { const o = Salvar.persoCarregar(fichaId) || {}; delete o.fruto; Salvar.persoGravar(fichaId, Object.keys(o).length ? o : null); aplicarPerso(fichaId); aviso('Fruta própria removida.'); desenharTripulacao(); }
   if (a === 'persoImportar') $('persoArq').click();
@@ -532,7 +534,40 @@ function caixaKit(p) {
     ${golpeL('q', 1, p.hab1 || 'Habilidade Q')}${golpeL('e', 2, p.hab2 || 'Habilidade E')}${golpeL('f', 4, p.hab3 || 'Habilidade F')}
     <div class="kit-hab"><h4>R · ${esc(p.buff || 'Forma')}</h4><div class="perso-campos">
       ${num('r', 'atk', 'ATQ a mais (%)', 3, 0, 1000)}${num('r', 'crit', 'Dano crítico a mais (%)', 3, 0, 1000)}${num('r', 'vel', 'Golpes mais rápidos (%)', 3, 0, 300)}${num('r', 'dura', 'Duração (s)', 3, 1, 300)}${num('r', 'recarga', 'Recarga (s)', 3, 1, 600)}${num('r', 'prox', 'Próximo golpe a mais (%)', 3, 0, 1000)}</div></div>
+    <details class="kit-colar"><summary>Colar ficha em texto</summary>
+      <p class="ds">Cole a ficha escrita (como num documento): habilidades numeradas, cada uma com o nome na primeira linha e os detalhes embaixo, como "Dano: 250% do ATQ", "Atinge até 5 inimigos", "três projéteis", "Chance de causar sangramento", "Duração: 8 segundos". As de ataque viram Q, E e F, na ordem; a marcada como BUFF vira a forma R. O jogo preenche nomes e números e salva.</p>
+      <textarea id="kitTxt" class="save-txt" rows="8" aria-label="Ficha em texto"></textarea>
+      <div class="acoes"><button class="bt pq" data-a="kitLer">Ler ficha</button></div></details>
     <div class="acoes"><button class="bt pq" data-a="kitSalvar">Salvar kit</button>${loc ? '<button class="bt perigo pq" data-a="kitTirar">Voltar ao padrão</button>' : ''}</div></div>`;
+}
+// Lê uma ficha escrita à mão: "1. Nome — subtítulo" seguido de linhas com os números.
+function lerFicha(txt) {
+  const NUM = {um:1, uma:1, dois:2, duas:2, 'três':3, tres:3, quatro:4, cinco:5, seis:6, sete:7, oito:8, nove:9, dez:10};
+  const blocos = []; let cur = null;
+  for (const l0 of txt.split(/\r?\n/)) { const l = l0.trim(); if (!l) continue;
+    const m = l.match(/^(\d+)\s*[.)\-:]\s*(.+)$/); if (m && !/%/.test(l)) { cur = {nome:m[2], linhas:[]}; blocos.push(cur); } else if (cur) cur.linhas.push(l.replace(/^[*•\-]\s*/, '')); }
+  if (!blocos.length) return null;
+  const pct = (t, re) => { const m = t.match(re); return m ? +m[1].replace(',', '.') : undefined; };
+  const qtd = (t, re) => { const m = t.match(re); if (!m) return undefined; return /^\d+$/.test(m[1]) ? +m[1] : NUM[m[1].toLowerCase()]; };
+  const nomes = {}, kit = {}, ataques = [], resumo = [];
+  for (const b of blocos) {
+    const nome = b.nome.split(/\s+[—–-]\s+/)[0].trim().slice(0, 40), t = b.linhas.join('\n'), tl = t.toLowerCase();
+    const tempo = re => { const m = tl.match(re); return m ? +m[1].replace(',', '.') : undefined; };
+    if (/\bbuff\b|fortalec|transforma/.test(tl) && !/dano:\s*\d/.test(tl)) {
+      kit.r = {atk:pct(tl, /atq[^\n%]*?(\d+(?:[.,]\d+)?)\s*%/), crit:pct(tl, /cr[ií]tic[^\n%]*?(\d+(?:[.,]\d+)?)\s*%/), vel:pct(tl, /velocidade[^\n%]*?(\d+(?:[.,]\d+)?)\s*%/) ?? 0, dura:tempo(/dura[çc][ãa]o[^\d\n]*(\d+(?:[.,]\d+)?)/), recarga:tempo(/recarga[^\d\n]*(\d+(?:[.,]\d+)?)/), prox:pct(tl, /pr[óo]xim[oa][^\n%]*?(\d+(?:[.,]\d+)?)\s*%/)};
+      for (const c in kit.r) if (kit.r[c] === undefined) delete kit.r[c];
+      nomes.buff = nome; resumo.push(`R: ${nome}`); continue; }
+    const h = {}, dano = pct(tl, /dano[^\n%]*?(\d+(?:[.,]\d+)?)\s*%/); if (dano) h.dano = dano;
+    h.tipo = /proj[ée]til|proj[ée]teis|atravessa|longo alcance|linha|alinhad/.test(tl) ? 'linha' : /aoe|[áa]rea|todos os inimigos|inimigos pr[óo]ximos|atinge at[ée]/.test(tl) ? 'area' : 'alvo';
+    const alv = qtd(tl, /at[ée]\s+(\d+|\p{L}+)\s+inimigos/u); if (alv) h.alvos = alv;
+    const pj = qtd(tl, /(\d+|\p{L}+)\s+(?:proj[ée]teis|cortes|golpes|socos|tiros|disparos)/u); if (pj && pj > 1 && h.tipo === 'linha') h.proj = pj;
+    if (/sangr/.test(tl)) h.efeito = 'sangra'; else if (/defesa/.test(tl)) h.efeito = 'quebra';
+    if (h.efeito) h.chance = pct(tl, /chance[^\n%]*?(\d+(?:[.,]\d+)?)\s*%/) ?? 30;
+    const rc = tempo(/recarga[^\d\n]*(\d+(?:[.,]\d+)?)/); if (rc) h.recarga = rc;
+    ataques.push([nome, h]);
+  }
+  ataques.slice(0, 3).forEach(([nome, h], i) => { kit['qef'[i]] = h; nomes['hab' + (i + 1)] = nome; resumo.push(`${'QEF'[i]}: ${nome}`); });
+  return {nomes, kit, resumo:'Ficha lida e salva. ' + resumo.join(' · ')};
 }
 // ---------------- personagem salvo (pacote) ----------------
 const CAMPOS_PERSO = ['nome', 'titulo', 'hab1', 'hab2', 'hab3', 'buff'], TIPOS_FOLHA = ['', 'esp', 'esp2', 'esp3', 'forma', 'retrato', 'rosto', 'fruta'];
