@@ -10,12 +10,21 @@ const Folhas = {cache:{}, retratos:{}, icones:{}, CEL:192};
 Folhas.processar = function (img, tipo = '', fmt = '') {
   if (!fmt) fmt = (!tipo || tipo === 'forma') && img.naturalHeight / img.naturalWidth > 1.25 ? '4x6' : '4x4';
   const M = FOLHA.modelos[fmt], C = Folhas.CEL, F = {cols:M.cols, linhas:M.linhas}, out = document.createElement('canvas'); out.width = C * F.cols; out.height = C * F.linhas; out.fmt = fmt;
+  const chave = corDeFundo(img);
   const o = out.getContext('2d'), cw = img.naturalWidth / F.cols, ch = img.naturalHeight / F.linhas, borda = Math.max(3, Math.round(Math.min(cw, ch) * .02));
   const tmp = document.createElement('canvas'); tmp.width = tmp.height = C; const t = tmp.getContext('2d', {willReadFrequently:true});
   for (let r = 0; r < F.linhas; r++) for (let c = 0; c < F.cols; c++) {
     t.clearRect(0, 0, C, C);
     t.drawImage(img, c * cw + borda, r * ch + borda, cw - borda * 2, ch - borda * 2, 0, 0, C, C);
     const d = t.getImageData(0, 0, C, C), px = d.data, fundo = new Uint8Array(C * C), fila = [];
+    if (chave) { // fundo de cor chapada (verde, magenta…): some em qualquer lugar, até nos buracos, e a borda perde o tom da cor
+      const [kr, kg, kb] = chave; let minY = C, maxY = -1;
+      for (let q = 0; q < C * C; q++) { const i = q * 4, dd = Math.hypot(px[i] - kr, px[i + 1] - kg, px[i + 2] - kb);
+        if (dd < 80) { px[i + 3] = 0; continue; }
+        if (dd < 170) { const al = (dd - 80) / 90; for (let j = 0; j < 3; j++) px[i + j] = Math.max(0, Math.min(255, (px[i + j] - (1 - al) * chave[j]) / al)); px[i + 3] = Math.round(px[i + 3] * al); }
+        if (px[i + 3] > 40) { const y = (q / C) | 0; if (y < minY) minY = y; if (y > maxY) maxY = y; } }
+      t.putImageData(d, 0, 0); o.drawImage(tmp, c * C, r * C + (maxY >= 0 ? (C - 4) - maxY : 0)); continue;
+    }
     // fundo: transparente, branco, ou a sombra cinza meio transparente desenhada no chão (só na parte de baixo)
     const claro = k => { const i = k * 4; if (px[i + 3] < 20) return true; const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]); return (mn > 222 && mx - mn < 26) || (px[i + 3] < 215 && mx - mn < 18 && k / C > C * .62); };
     for (let k = 0; k < C; k++) for (const q of [k, (C - 1) * C + k, k * C, k * C + C - 1]) if (!fundo[q] && claro(q)) { fundo[q] = 1; fila.push(q); }
@@ -46,6 +55,15 @@ Folhas.processar = function (img, tipo = '', fmt = '') {
   }
   return out;
 };
+// Cor de fundo chapada e saturada (chroma key), lida nos cantos da imagem; null se o fundo for branco ou transparente.
+function corDeFundo(img) {
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext("2d", {willReadFrequently:true}); g.drawImage(img, 0, 0, 32, 32);
+  const d = g.getImageData(0, 0, 32, 32).data, cs = [0, 31, 992, 1023].map(k => [d[k * 4], d[k * 4 + 1], d[k * 4 + 2], d[k * 4 + 3]]);
+  if (cs.some(p => p[3] < 200)) return null;
+  const m = [0, 1, 2].map(j => cs.reduce((s, p) => s + p[j], 0) / 4);
+  if (cs.some(p => Math.hypot(p[0] - m[0], p[1] - m[1], p[2] - m[2]) > 40)) return null;
+  return Math.max(...m) - Math.min(...m) > 90 ? m : null;
+}
 // Folha pronta de um personagem (a enviada no navegador vem primeiro; depois a de dados.js).
 Folhas.de = function (id, tipo = '') {
   const ck = id + ':' + tipo; if (ck in Folhas.cache) return Folhas.cache[ck];

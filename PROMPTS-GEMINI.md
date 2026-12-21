@@ -174,11 +174,13 @@ No jogo: ficha do personagem → **Formato: 5×8 completa** → **Enviar folha d
 
 Na folha da forma ativa, as linhas 1 a 7 são usadas enquanto a forma dura; a linha 8 dela não é usada (pode repetir a pose da forma).
 
+**Fundo verde:** os prompts pedem fundo verde chapado (#00FF00). Com ele o jogo apaga o fundo em qualquer lugar, até nos buracos entre o braço e o corpo, sem mexer nos brancos do desenho (olhos, dentes, vapor). Se o personagem tiver verde na roupa, troque por magenta (#FF00FF). Fundo branco também funciona, mas pode deixar algum buraco branco.
+
 O Gemini erra grades muito grandes. O mais seguro é pedir **duas metades de 5×4** e juntar uma embaixo da outra num editor (linhas 1–4 em cima, 5–8 embaixo).
 
 **Metade de cima (linhas 1–4):**
 ```
-[ESTILO] Game character sprite sheet, ONE character repeated in every frame. Exact grid: 5 columns x 4 rows, 20 equal square cells, no borders, no grid lines, no text, no numbers, plain pure white background, no floor shadow. Full body in every cell, same size and scale, feet at the same height near the bottom of each cell, nothing touching the cell edges. 3/4 view.
+[ESTILO] Game character sprite sheet, ONE character repeated in every frame. Exact grid: 5 columns x 4 rows, 20 equal square cells, no borders, no grid lines, no text, no numbers, solid flat pure green (#00FF00) background filling every cell, no floor shadow, no green anywhere on the character. Full body in every cell, same size and scale, feet at the same height near the bottom of each cell, nothing touching the cell edges. 3/4 view.
 Row 1: idle, facing the camera, 5 frames: relaxed fighting stance, slight breathing, and one casual gesture such as scratching the head.
 Row 2: walking to the RIGHT (side view, profile facing right), 5-frame walk cycle.
 Row 3: walking UP away from the camera (back view), 5-frame walk cycle.
@@ -188,7 +190,7 @@ Same outfit, colors and proportions in all 20 frames. Character: [descreva o per
 
 **Metade de baixo (linhas 5–8):**
 ```
-[ESTILO] Game character sprite sheet, the SAME character as before, repeated in every frame. Exact grid: 5 columns x 4 rows, 20 equal square cells, no borders, no grid lines, no text, no numbers, plain pure white background, no floor shadow. Full body in every cell, same size and scale, feet at the same height near the bottom of each cell, effects may extend sideways but must stay inside their cell. Facing RIGHT.
+[ESTILO] Game character sprite sheet, the SAME character as before, repeated in every frame. Exact grid: 5 columns x 4 rows, 20 equal square cells, no borders, no grid lines, no text, no numbers, solid flat pure green (#00FF00) background filling every cell, no floor shadow, no green anywhere on the character. Full body in every cell, same size and scale, feet at the same height near the bottom of each cell, effects may extend sideways but must stay inside their cell. Facing RIGHT.
 Row 1 (skill 1): [descreva o golpe; ex.: wind-up, then a single long-range punch with the arm extending far to the right, impact burst, recoil, recover].
 Row 2 (skill 2): [descreva o golpe; ex.: rapid barrage of many fists blurring forward, motion lines, multiple impact sparks].
 Row 3 (skill 3): [descreva o golpe; ex.: both arms pulled back, then a two-palm push forward with a large shockwave].

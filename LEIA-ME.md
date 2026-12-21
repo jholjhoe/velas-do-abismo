@@ -37,6 +37,8 @@ Sem `imagem`, o retrato do personagem passa a ser o rosto recortado do primeiro 
 
 **Folha completa 5×8:** linhas: parado, andando de lado, de costas, golpe, habilidades Q, E e F, ativação da forma. Escolha **Formato: 5×8 completa** na ficha antes de enviar (ou `formato:'5x8'`). Pode enviar a folha inteira ou as duas metades 5×4, uma depois da outra (cima, depois baixo): o jogo junta. Na sprite da forma o mesmo formato vale: enquanto a forma dura, as habilidades usam as linhas dela. Sem linha de queda: o personagem deita o 1º quadro. Prompt em PROMPTS-GEMINI.md, parte 2d.
 
+**Fundo verde (chroma key):** se os cantos da imagem forem de uma cor chapada e forte (verde #00FF00, magenta…), o jogo apaga essa cor em toda a folha, inclusive nos buracos fechados, e tira o tom dela da borda. Com fundo branco, só o branco ligado à borda e os buracos brancos grandes somem.
+
 **Folha de 4 direções (4×6):** linha 1 parado de frente, 2 andando de frente (descendo), 3 andando de costas (subindo), 4 andando de lado (direita), 5 ataque de lado, 6 queda. O jogo reconhece pelo formato (mais alta que larga) e escolhe a linha pela direção do movimento; a esquerda é a linha de lado espelhada. Prompt em PROMPTS-GEMINI.md, parte 2c.
 
 **Animação da habilidade especial:** outra folha 4×4 com 16 quadros, tocados em ordem (linha por linha) quando o personagem usa a habilidade especial (a cada 7 s). Envie pela ficha (**Enviar animação da habilidade**) ou preencha `especial:'img/personagens/arquivo.png'` em `js/dados.js`. A velocidade fica em `FOLHA.fps.especial`. O navegador guarda poucas folhas (uns 5 MB no total); para muitos personagens, use os campos em dados.js.
