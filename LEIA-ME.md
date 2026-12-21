@@ -1,0 +1,36 @@
+# Velas do Abismo
+
+Jogo idle de piratas, de navegador, separado do Grimório Errante. Abra `index.html`.
+
+## Como se joga
+- Escolha um capitão (Kaio, Iara ou Sálvio). Cada personagem **nasce com o seu Fruto Estelar** (poder) ou, sem fruto, com um **estilo de luta** (espadachim, espadas gêmeas, lutador, atirador, arpoador).
+- **Ilhas:** cada ilha é um mapa em blocos visto de cima. A tripulação desembarca no **cais** (seguro, cura rápido) e anda pela ilha: Área 1 → Área 2 → Área 3 → **covil do chefe**. Cada paliçada entre as áreas cai depois de 20 vitórias na área anterior.
+- **Um pirata em campo por vez:** a equipe tem até 3, mas só um anda e luta. Troque pelo painel da ilha ou nas teclas 1, 2 e 3 (espera de 2 s). Quem está na reserva se cura aos poucos (a Enfermaria acelera). Se quem está em campo cair, entra o próximo; se todos caírem, voltam ao cais.
+- **Aba Caça auto:** regras do automático (alvo, distância, avançar de área, enfrentar o chefe, trocar de pirata com vida baixa, descansar no cais, recuar) e 3 perfis prontos. Espaço liga e desliga.
+- **Aba Mapa:** visão de cada ilha com as áreas, inimigos, níveis e progresso; botão para caçar numa área ou zarpar para outra ilha.
+- O pirata em campo ataca com o seu poder: espadas, punhos e garras de perto; o resto de longe. Toque no chão para andar, num inimigo para atacar, ou deixe no **automático**.
+- **Navegação:** 3 mares × 5 ilhas. O barco não luta: só leva a tripulação de uma ilha a outra. Vencer o chefe abre a rota para a próxima ilha; a viagem leva um tempo (as Velas encurtam).
+- **Estaleiro:** casco (vida), cozinha (recupera vida fora de luta), velas (velocidade), enfermaria (cura da reserva), porão (horas offline e saque), carranca (dano).
+- **Taverna:** recruta com pérolas. Repetidos ganham estrela (até 5, +25% cada).
+- **Offline:** ao voltar, ganha dobrões e materiais pelo ritmo que você tinha (até 2 h + 1 h por nível de porão).
+
+## Arquivos
+| arquivo | o que tem |
+|---|---|
+| `js/dados.js` | **tudo que se troca**: nomes, frutos, estilos, poderes e cores das animações, personagens, inimigos, ilhas, barco, chances e equilíbrio |
+| `js/motor.js` | regras, números e recompensas, sem tocar na página (pode ir para um servidor depois) |
+| `js/ilha.js` | gera o mapa de cada ilha e move tripulação e inimigos (também sem tocar na página) |
+| `js/desenho-ilha.js` | desenha a ilha, árvores, personagens e o minimapa |
+| `js/efeitos.js` | as animações de cada tipo de poder |
+| `js/arte.js` | desenhos SVG (retratos, inimigos, barco, ilhas) usados quando não há imagem |
+| `js/telas.js` | as telas e o laço do jogo |
+| `js/salvar.js` | onde o progresso fica (hoje no navegador) |
+
+## Trocar personagens e arte
+Em `js/dados.js`, cada personagem tem `nome`, `titulo`, `r` (raridade 0–4), `fruto` **ou** `estilo`, `papel` e `imagem`. Ponha a imagem em `img/personagens/` e escreva o caminho em `imagem`. O mesmo vale para `INIMIGOS[...].imagem`.
+
+Para um personagem novo, copie uma linha de `PERSONAGENS` e mude o `id`. Para um fruto novo, crie um poder em `PODERES` (escolha `anim`: projetil, raio, onda, corte, impacto, espinhos, nuvem, garra, corrente ou esfera, e as cores) e um fruto em `FRUTOS` que aponte para ele. Para usar a sua própria animação, preencha `PODERES.<id>.efeito` com uma folha de sprites (veja PROMPTS-GEMINI.md, parte 4).
+
+`MODO_TESTE = true` mostra em Configurações um botão que dá recursos; troque para `false` antes de lançar.
+
+Cores, árvores e nomes das áreas de cada mar ficam em `TEMAS_ILHA` em `js/dados.js`.

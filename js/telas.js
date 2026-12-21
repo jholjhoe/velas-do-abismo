@@ -1,0 +1,414 @@
+// =====================================================================
+// VELAS DO ABISMO — TELAS (tudo que mexe na página)
+// =====================================================================
+const $ = id => document.getElementById(id);
+let tela = '', marVisto = 0, fichaId = null, ultimaRecruta = [];
+const LOG = [];
+
+function aviso(txt, ruim) { const a = $('aviso'); a.textContent = txt; a.className = 'on' + (ruim ? ' ruim' : ''); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.className = '', 2600); }
+function diario(txt, cls = '') { LOG.unshift({txt, cls}); LOG.length = Math.min(LOG.length, 40); if (tela === 'ilha') desenharLog(); }
+function salvar() { if (Motor.S) Salvar.gravar(Motor.S); }
+Motor.onSalvar = salvar;
+const nomeIlha = i => ILHAS[i].nome;
+const imgPers = id => Arte.retrato(PID[id], 64);
+
+// ---------------- topo ----------------
+function hud() {
+  const S = Motor.S; if (!S) return; $('nAuto').hidden = !S.auto;
+  $('rDob').textContent = fmt(S.dob); $('rPer').textContent = fmt(S.per);
+  $('rMad').textContent = fmt(S.mat.madeira); $('rFer').textContent = fmt(S.mat.ferro); $('rLon').textContent = fmt(S.mat.lona);
+}
+
+// ---------------- início ----------------
+function telaInicio() {
+  $('lenda').textContent = JOGO.frutoLenda;
+  $('capitaes').innerHTML = PERSONAGENS.filter(p => p.inicial).map(p => `
+    <button class="card cap" data-a="capitao" data-v="${p.id}">
+      ${Arte.retrato(p, 140)}
+      <b>${esc(p.nome)}</b><i>${esc(p.titulo)}</i>
+      <span class="tag">${Arte.iconePoder(poderChave(p))} ${esc(nomeDoPoder(p))}</span>
+      <small>${esc(p.fruto ? FRUTOS[p.fruto].desc : ESTILOS[p.estilo].desc)}</small>
+    </button>`).join('');
+}
+
+// ---------------- ilha ----------------
+const cv = $('cv'), g = cv.getContext('2d');
+const imgs = {};
+function imagemDe(chave, svg, src) {
+  if (imgs[chave]) return imgs[chave];
+  const im = new Image(); im.src = src || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+  return imgs[chave] = im;
+}
+const imgAliado = id => { const p = PID[id]; return imagemDe('p:' + id, p.imagem ? '' : Arte.retrato(p, 120), p.imagem || null); };
+const imgInimigo = t => { const e = INIMIGOS[t]; return imagemDe('i:' + t, e.imagem ? '' : Arte.inimigo(t, 120), e.imagem || null); };
+function tamanhoCanvas() { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; const w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv._dpr = d; } }
+addEventListener('resize', tamanhoCanvas);
+const px = p => ({x:p.x * TL, y:p.y * TL - 30});
+
+function processarEventos() {
+  const S = Motor.S, ve = tela === 'ilha' && !document.hidden;
+  while (Motor.eventos.length) {
+    const e = Motor.eventos.shift();
+    if (e.t === 'abate') {
+      if (e.chefe) { const m = Object.entries(e.mats).map(([k, q]) => `+${q} ${MATERIAIS[k].nome.toLowerCase()}`).join(', '); diario(`${INIMIGOS[e.tipo].nome} derrotado! +${fmt(e.dob)} dobrões${e.per ? `, +${e.per} pérolas` : ''}${m ? ', ' + m : ''}.`, 'bom'); }
+      else if (e.per) diario(`Achou ${e.per} pérola${e.per > 1 ? 's' : ''}!`, 'bom');
+      hud(); continue;
+    }
+    if (e.t === 'abriu') { const n = e.z >= 3 ? 'o covil do chefe' : `a Área ${e.z + 1}`; diario(`A paliçada caiu: ${n} está aberta! +5 pérolas.`, 'bom'); aviso(`Aberta ${n}`); atualizarPainelIlha(); continue; }
+    if (e.t === 'derrota') { diario(`A tripulação caiu para ${INIMIGOS[e.por].nome} e voltou ao cais.${e.recuou >= 0 ? ` O automático volta a caçar na ${e.recuou + 1 === 4 ? 'covil' : 'Área ' + (e.recuou + 1)}; treine a tripulação e tente de novo.` : ''}`, 'ruim'); atualizarPainelIlha(); continue; }
+    if (e.t === 'liberou') { diario(`Rota aberta para ${nomeIlha(e.ilha)}! Zarpe pela Navegação.`, 'bom'); aviso(`Nova rota: ${nomeIlha(e.ilha)}`); continue; }
+    if (e.t === 'fim') { diario('Você venceu o Trono do Abismo. Os mares são seus!', 'bom'); continue; }
+    if (e.t === 'zarpou') { diario(`Zarpamos para ${nomeIlha(e.para)} (${Math.ceil(e.dur)} s).`); atualizarPainelIlha(); continue; }
+    if (e.t === 'chegou') { diario(`Terra à vista: ${nomeIlha(e.ilha)}. A tripulação desembarcou no cais.`, 'bom'); aviso(`Chegamos em ${nomeIlha(e.ilha)}`); if (tela === 'mar') R.mar(); atualizarPainelIlha(); continue; }
+    if (e.t === 'entrou') { atualizarPainelIlha(); continue; }
+    if (e.t === 'troca' && e.forcado) diario(`${PID[e.id].nome} entrou em campo no lugar de quem caiu.`);
+    if (e.t === 'descanso') { diario('Vida baixa: voltando ao cais para descansar.'); continue; }
+    if (e.t === 'descansou') { diario('Descansado. De volta à caça.'); continue; }
+    if (e.t === 'levantou') { diario(`${PID[e.id].nome} se recuperou na reserva.`); continue; }
+    if (!ve) continue;
+    if (e.t === 'ataque') Efeitos.novo(e.poder, px(e.de), px(e.para), e.skill);
+    if (e.t === 'dano') { const p = px(e); setTimeout(() => Efeitos.texto(p.x + (Math.random() - .5) * 24, p.y - 20, (e.crit ? '!' : '') + fmt(e.q), e.lado === 'ini' ? (e.crit ? '#ffd166' : '#fff') : '#ff8a8a', e.crit || e.skill), 200);
+      if (e.lado === 'ini') { const alvo = Ilha.ents.find(o => Math.abs(o.x - e.x) < .01 && Math.abs(o.y - e.y) < .01); if (alvo) alvo._dor = .15; } }
+    if (e.t === 'cura') { const p = px(Ilha.lider); Efeitos.texto(p.x, p.y - 30, '+' + fmt(e.q), '#7dff9a'); }
+    if (e.t === 'caiu') { const t = Ilha.trip.find(t => t.id === e.id); if (t) { const p = px(t); Efeitos.texto(p.x, p.y - 30, 'Caiu!', '#ff8a8a', true); } }
+    if (e.t === 'troca') { const p = px(Ilha.lider); Efeitos.lista.push({poder:'eco', P:{anim:'onda', cor:'#ffd166', cor2:'#fff'}, a:{x:p.x - 30, y:p.y}, b:{x:p.x + 30, y:p.y}, t:0, dur:.5, skill:false, seed:1}); Efeitos.texto(p.x, p.y - 50, PID[e.id].nome, '#ffd166'); }
+  }
+}
+
+let mar = 0; // fase das ondas
+function desenharViagem(vw, vh, dt) {
+  const S = Motor.S; mar += dt;
+  const ceu = g.createLinearGradient(0, 0, 0, vh); ceu.addColorStop(0, '#0c1b2b'); ceu.addColorStop(.42, '#24476a'); ceu.addColorStop(.43, MARES[ILHAS[S.viagem.para].mar].cor); ceu.addColorStop(1, '#071420');
+  g.fillStyle = ceu; g.fillRect(0, 0, vw, vh); g.fillStyle = 'rgba(255,255,255,.08)';
+  for (let k = 0; k < 7; k++) { g.beginPath(); const y = vh * .45 + k * 40; g.moveTo(0, y); for (let x = 0; x <= vw; x += 20) g.lineTo(x, y + Math.sin(x / 40 + mar * 1.5 + k) * 4); g.lineTo(vw, y + 8); g.lineTo(0, y + 8); g.fill(); }
+  const u = progressoViagem(S), x = 140 + u * (vw - 280), y = vh * .52 + Math.sin(mar * 2) * 6;
+  const im = imagemDe('navio:' + JSON.stringify(S.barco), Arte.navio(S.barco, 300));
+  if (im.complete && im.naturalWidth) { g.save(); g.translate(x, y); g.rotate(Math.sin(mar * 1.5) * .03); g.drawImage(im, -130, -110, 260, 190); g.restore(); }
+  g.fillStyle = '#fff'; g.font = '700 22px Cinzel, serif'; g.textAlign = 'center';
+  g.fillText(`Navegando para ${nomeIlha(S.viagem.para)}`, vw / 2, 50);
+  const falta = Math.max(0, Math.ceil((S.viagem.fim - Date.now()) / 1000));
+  g.font = '500 16px "Alegreya Sans", sans-serif'; g.fillText(`Chegada em ${falta} s`, vw / 2, 76);
+  g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(vw / 2 - 200, 90, 400, 8); g.fillStyle = '#ffd166'; g.fillRect(vw / 2 - 200, 90, 400 * u, 8);
+}
+function quadroIlha(dt) {
+  tamanhoCanvas(); const S = Motor.S, d = cv._dpr || 1;
+  if (S.viagem) { g.setTransform(d, 0, 0, d, 0, 0); desenharViagem(cv.width / d, cv.height / d, dt); }
+  else desenharIlha(cv, g, dt);
+}
+cv.addEventListener('pointerdown', ev => {
+  const S = Motor.S; if (!S || S.viagem || !Ilha.m) return;
+  const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left + CAM.x) / TL, y = (ev.clientY - r.top + CAM.y) / TL + .4;
+  const res = Ilha.tocar(S, x, y); if (res) atualizarZonas();
+});
+
+function atualizarPainelIlha() {
+  const S = Motor.S; if (!S || tela !== 'ilha') return;
+  const il = ILHAS[S.ilha], th = TEMAS_ILHA[il.mar];
+  $('bIlha').textContent = S.viagem ? 'Em alto-mar' : il.nome;
+  $('bMar').textContent = ' · ' + MARES[il.mar].nome;
+  $('bZona').innerHTML = S.viagem ? '' : S.conc[S.ilha] ? 'Chefe vencido ⚑' : `Chefe: <b class="chefe">${esc(INIMIGOS[il.chefe].nome)}</b>`;
+  $('btAuto').textContent = S.auto ? 'Automático: ligado' : 'Automático: desligado';
+  $('btAuto').classList.toggle('on', S.auto);
+  const Z = zonasDe(S, S.ilha);
+  $('zonas').innerHTML = S.viagem ? '<p class="ds">O barco está no mar. A caça volta quando chegar.</p>' : th.zonas.map((n, z) => { const ab = zonaAberta(S, S.ilha, z), st = inimigoStats(nivelZona(S.ilha, z), z === 3);
+    const prog = z < 3 ? Math.min(Z[z], EQ.zonaMeta) : 0;
+    return `<button class="zona${S.zonaCaca === z && S.auto ? ' at' : ''}${z === 3 ? ' boss' : ''}" data-a="zona" data-v="${z}" ${ab ? '' : 'disabled'}>
+      <b>${z === 3 ? 'Covil do chefe' : `Área ${z + 1} · ${esc(n)}`}</b><small>nv ${nivelZona(S.ilha, z) + 1}${ab ? '' : ' · fechada'}</small>
+      ${z < 3 ? `<span class="bar ouro"><i style="width:${prog / EQ.zonaMeta * 100}%"></i></span>` : ''}</button>`; }).join('');
+}
+let sigZonas = ''; function atualizarZonas() { const S = Motor.S, Z = zonasDe(S, S.ilha); const sig = [S.ilha, !!S.viagem, S.auto, S.zonaCaca, !!S.conc[S.ilha], ...[1, 2, 3].map(z => zonaAberta(S, S.ilha, z))].join(); if (sig !== sigZonas) { sigZonas = sig; atualizarPainelIlha(); return; } document.querySelectorAll('#zonas .zona').forEach((b, z) => { const i = b.querySelector('.bar i'); if (i) i.style.width = Math.min(Z[z], EQ.zonaMeta) / EQ.zonaMeta * 100 + '%'; b.classList.toggle('at', S.zonaCaca === z && S.auto); }); $('btAuto').textContent = S.auto ? 'Automático: ligado' : 'Automático: desligado'; $('btAuto').classList.toggle('on', S.auto); }
+let sigTime = '';
+function desenharTime() {
+  const S = Motor.S, cd = Math.ceil(Ilha.trocaT), info = S.time.map((id, k) => { const x = Ilha.trip[k] && Ilha.trip[k].id === id ? Ilha.trip[k] : null; return {id, k, x, ativo:k === Ilha.ativo, caido:!!(x && x.down)}; });
+  const sig = [S.viagem ? 1 : 0, cd, ...info.map(o => [o.id, o.ativo, o.caido, S.pers[o.id].lv].join(':'))].join('|');
+  if (sig !== sigTime) { sigTime = sig;
+    $('bTime').innerHTML = info.map(({id, k, ativo, caido}) => { const p = PID[id];
+      return `<button class="mini-p troca${ativo ? ' em-campo' : ''}${caido ? ' caido' : ''}" data-a="trocar" data-v="${k}" ${ativo || caido || S.viagem ? 'disabled' : ''} aria-label="Jogar com ${esc(p.nome)}">
+        <span class="tecla">${k + 1}</span><span class="av">${Arte.retrato(p, 40)}</span>
+        <div><b>${esc(p.nome)}</b> <small>nv ${S.pers[id].lv}${ativo ? ' · em campo' : caido ? ' · caído' : cd > 0 ? ` · ${cd} s` : ''}</small>
+        <span class="bar"><i></i></span></div></button>`; }).join(''); }
+  $('bTime').querySelectorAll('.bar i').forEach((b, k) => { const x = info[k] && info[k].x; b.style.width = (x ? Math.max(0, x.hp / x.max) * 100 : 100).toFixed(0) + '%'; });
+}
+function desenharLog() { $('log').innerHTML = LOG.map(l => `<p class="${l.cls}">${esc(l.txt)}</p>`).join('') || '<p class="ds">A tripulação está pronta.</p>'; }
+
+// ---------------- mapa de navegação ----------------
+function desenharCarta() {
+  const S = Motor.S, m = MARES[marVisto], base = m.ilhas[0].idx;
+  $('mares').innerHTML = MARES.map((M, i) => { const ok = M.ilhas[0].idx <= S.liberada; return `<button class="${i === marVisto ? 'on' : ''}" data-a="verMar" data-v="${i}" ${ok ? '' : 'disabled'}>${ok ? esc(M.nome) : '???'}</button>`; }).join('');
+  let rotas = '';
+  for (let k = 0; k < m.ilhas.length - 1; k++) { const a = m.ilhas[k], b = m.ilhas[k + 1], ok = b.idx <= S.liberada; rotas += `<path d="M${a.x} ${a.y} Q${(a.x + b.x) / 2} ${Math.min(a.y, b.y) - 60} ${b.x} ${b.y}" class="rota${ok ? ' ok' : ''}"/>`; }
+  const ilhas = m.ilhas.map(il => { const ok = il.idx <= S.liberada, aqui = il.idx === S.ilha && !S.viagem, conc = S.conc[il.idx];
+    return `<g class="ilha${ok ? '' : ' fechada'}${aqui ? ' aqui' : ''}" transform="translate(${il.x} ${il.y})" data-a="ilha" data-v="${il.idx}" tabindex="${ok ? 0 : -1}" role="button" aria-label="${esc(il.nome)}">
+      <circle r="52" class="alvo"/>${Arte.ilha(il.idx, ok ? '#5c9a4a' : '#3a4a52')}
+      ${conc ? '<text y="-30" class="band">⚑</text>' : ''}
+      <text y="${48}" class="nome">${ok ? esc(il.nome) : '???'}</text></g>`; }).join('');
+  let navio = '';
+  const ponto = i => ILHAS[i].mar === marVisto ? ILHAS[i] : null;
+  if (S.viagem) { const a = posIlha(S.viagem.de), b = posIlha(S.viagem.para), u = progressoViagem(S), x = a.x + (b.x - a.x) * u - marVisto * 1000, y = a.y + (b.y - a.y) * u;
+    if (x > -50 && x < 1050) navio = `<g transform="translate(${x} ${y - 30})"><g transform="scale(.28) translate(-150 -110)">${Arte.navio(S.barco).replace(/<svg[^>]*>|<\/svg>/g, '')}</g></g>`; }
+  else if (ponto(S.ilha)) { const p = ponto(S.ilha); navio = `<g transform="translate(${p.x + 40} ${p.y - 34})"><g transform="scale(.24) translate(-150 -110)">${Arte.navio(S.barco).replace(/<svg[^>]*>|<\/svg>/g, '')}</g></g>`; }
+  $('carta').innerHTML = `<svg viewBox="0 0 1000 600" class="carta" role="img" aria-label="Carta do ${esc(m.nome)}">
+    <defs><pattern id="ondas" width="60" height="30" patternUnits="userSpaceOnUse"><path d="M0 15 Q15 5 30 15 T60 15" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="2"/></pattern>
+    <radialGradient id="aguaG" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="${m.cor}"/><stop offset="1" stop-color="#0a1a2a"/></radialGradient></defs>
+    <rect width="1000" height="600" fill="url(#aguaG)"/><rect width="1000" height="600" fill="url(#ondas)"/>
+    <g class="rosa" transform="translate(920 520)"><circle r="40" fill="none" stroke="#e8d7a8" stroke-opacity=".5"/><path d="M0 -44 L8 0 L0 44 L-8 0Z M-44 0 L0 -8 L44 0 L0 8Z" fill="#e8d7a8" opacity=".55"/><text y="-50" text-anchor="middle">N</text></g>
+    ${rotas}${ilhas}${navio}</svg>`;
+  desenharInfoIlha(S.viagem ? S.viagem.para : S.ilha);
+}
+function desenharInfoIlha(i) {
+  const S = Motor.S, il = ILHAS[i], ok = i <= S.liberada, aqui = i === S.ilha && !S.viagem;
+  const st = inimigoStats(nivelZona(i, 0), false);
+  $('ilhaInfo').innerHTML = `<h2>${ok ? esc(il.nome) : 'Ilha desconhecida'}</h2>
+    <p class="ds">${esc(MARES[il.mar].nome)} · ${S.conc[i] ? 'Chefe vencido' : ok ? 'Chefe ainda de pé' : 'Rota fechada'}</p>
+    ${ok ? `<div class="inims">${[...new Set(il.inimigos)].map(t => `<span title="${esc(INIMIGOS[t].nome)}">${Arte.inimigo(t, 46)}</span>`).join('')}<span class="boss" title="Chefe: ${esc(INIMIGOS[il.chefe].nome)}">${Arte.inimigo(il.chefe, 46)}</span></div>
+    <p>Chefe: <b>${esc(INIMIGOS[il.chefe].nome)}</b></p><p class="ds">Vida dos inimigos a partir de ${fmt(st.hp)}. Poder da tripulação: ${fmt(poderTime(S))}.</p>` : '<p class="ds">Vença o chefe da ilha anterior para descobrir a rota.</p>'}
+    ${S.viagem ? `<p><b>Navegando…</b> chegada em ${Math.max(0, Math.ceil((S.viagem.fim - Date.now()) / 1000))} s.</p>` : ok && !aqui ? `<button class="bt" data-a="zarpar" data-v="${i}">Zarpar para cá</button>` : aqui ? `<a class="bt" href="#ilha">Explorar a ilha</a>` : ''}
+    <p class="ds">Velocidade do barco: ${velocidade(S).toFixed(1).replace('.', ',')} nós.</p>`;
+}
+
+// ---------------- tripulação ----------------
+function desenharTripulacao() {
+  const S = Motor.S, donos = Object.keys(S.pers).length;
+  $('tripInfo').textContent = `${donos} de ${PERSONAGENS.length} recrutados · ${S.time.length}/${EQUIPE_MAX} na equipe. Só um joga por vez; troque no painel da ilha.`;
+  const ord = [...PERSONAGENS].sort((a, b) => (!!S.pers[b.id] - !!S.pers[a.id]) || b.r - a.r);
+  if (!fichaId) fichaId = S.capitao;
+  $('pers').innerHTML = ord.map(p => { const d = S.pers[p.id], at = S.time.includes(p.id);
+    return `<button class="pcard${d ? '' : ' nao'}${fichaId === p.id ? ' sel' : ''}" data-a="ficha" data-v="${p.id}" style="--rc:${RAR[p.r].cor}">
+      ${d ? Arte.retrato(p, 84) : `<div class="sombra">?</div>`}
+      <b>${d ? esc(p.nome) : '???'}</b>
+      ${d ? `<small>nv ${d.lv} · ${'★'.repeat(d.est)}</small>` : `<small>${RAR[p.r].nome}</small>`}
+      ${at ? '<i class="ativo">equipe</i>' : ''}${p.id === S.capitao ? '<i class="capi">capitão</i>' : ''}</button>`; }).join('');
+  desenharFicha();
+}
+function desenharFicha() {
+  const S = Motor.S, p = PID[fichaId], d = S.pers[fichaId], el = $('ficha');
+  if (!d) { el.innerHTML = `<h2>???</h2><p class="ds">${RAR[p.r].nome}. Recrute na Taverna para conhecer este pirata.</p>`; return; }
+  const a = atributos(S, p.id), P = poderDe(p), c = custoNivel(d.lv), at = S.time.includes(p.id);
+  let c10 = 0, lv = d.lv; for (let k = 0; k < 10; k++) c10 += custoNivel(lv++);
+  el.innerHTML = `<div class="ficha-top">${Arte.retrato(p, 150)}<div>
+      <h2>${esc(p.nome)}</h2><p class="tit">${esc(p.titulo)}</p>
+      <p><span class="rar" style="color:${RAR[p.r].cor}">${RAR[p.r].nome}</span> · ${PAPEIS[p.papel].nome} · ${'★'.repeat(d.est)}${'☆'.repeat(5 - d.est)}</p>
+      <p>Nível <b>${d.lv}</b></p></div></div>
+    <div class="poder" style="--pc:${P.cor}">${Arte.iconePoder(poderChave(p), 30)}<div><b>${esc(nomeDoPoder(p))}</b> <small>${p.fruto ? esc(JOGO.frutoNome) + ' · ' + esc(FRUTOS[p.fruto].forma) : 'Estilo de luta'}</small>
+      <p>${esc(p.fruto ? FRUTOS[p.fruto].desc : ESTILOS[p.estilo].desc)}</p>
+      <p class="ds">Habilidade especial a cada 7 s: ${P.area ? 'acerta todos os inimigos' : 'golpe forte num alvo'}${p.papel === 'suporte' ? ' e cura a tripulação' : ''}.</p></div></div>
+    <div class="atr"><span>Vida <b>${fmt(a.hp)}</b></span><span>Ataque <b>${fmt(a.atk)}</b></span><span>Defesa <b>${fmt(a.def)}</b></span><span>Golpe a cada <b>${a.vel.toString().replace('.', ',')} s</b></span></div>
+    <div class="acoes">
+      <button class="bt" data-a="nivel" data-v="1" ${S.dob < c ? 'disabled' : ''}>Treinar +1 (${fmt(c)} dobrões)</button>
+      <button class="bt sec" data-a="nivel" data-v="10" ${S.dob < c10 ? 'disabled' : ''}>+10 (${fmt(c10)})</button>
+      <button class="bt sec" data-a="escalar">${at ? 'Tirar da equipe' : 'Pôr na equipe'}</button>
+    </div>
+    <button class="bt sec pq" data-a="demo">Ver animação do poder</button>
+    <canvas id="demoCv" width="420" height="160" class="demo"></canvas>`;
+}
+let demoLoop = null;
+function demoPoder() {
+  const c = $('demoCv'); if (!c) return; const gg = c.getContext('2d'), p = PID[fichaId], k = poderChave(p);
+  const salvo = Efeitos.lista; Efeitos.lista = []; let t = 0, ult = performance.now(), passo = 0;
+  cancelAnimationFrame(demoLoop);
+  const im = imgAliado(p.id), alvo = imgInimigo('grumete');
+  const loop = now => { const dt = Math.min(.05, (now - ult) / 1000); ult = now; t += dt;
+    gg.fillStyle = '#0c2233'; gg.fillRect(0, 0, 420, 160);
+    if (im.complete) gg.drawImage(im, 30, 40, 80, 80); if (alvo.complete) { gg.save(); gg.translate(350, 80); gg.scale(-1, 1); gg.drawImage(alvo, -45, -45, 90, 90); gg.restore(); }
+    if (passo === 0 && t > .1) { Efeitos.novo(k, {x:70, y:80}, {x:350, y:80}, false); passo = 1; }
+    if (passo === 1 && t > 1) { Efeitos.novo(k, {x:70, y:80}, {x:350, y:80}, true); passo = 2; }
+    Efeitos.desenhar(gg, dt, 420, 160);
+    if (t < 2.2 && $('demoCv') === c) demoLoop = requestAnimationFrame(loop); else Efeitos.lista = salvo; };
+  Efeitos.lista = []; demoLoop = requestAnimationFrame(loop);
+  // a lista global volta ao fim; durante a demo a batalha não desenha efeitos novos (ela não está visível)
+}
+
+// ---------------- taverna ----------------
+function desenharTaverna() {
+  const S = Motor.S;
+  $('tavBotoes').innerHTML = `<p>Você tem <b>${S.per}</b> pérolas.</p>
+    <button class="bt" data-a="recrutar" data-v="1" ${S.per < TAVERNA.recrutar1 ? 'disabled' : ''}>Recrutar 1 (${TAVERNA.recrutar1} pérolas)</button>
+    <button class="bt" data-a="recrutar" data-v="10" ${S.per < TAVERNA.recrutar10 ? 'disabled' : ''}>Recrutar 10 (${TAVERNA.recrutar10} pérolas)</button>
+    <p class="ds">No 10× vem pelo menos um Raro. Pérolas vêm dos chefes, das paliçadas abertas e, às vezes, dos inimigos.</p>`;
+  const tot = TAVERNA.pesos.reduce((a, b) => a + b, 0);
+  $('chances').innerHTML = RAR.map((r, i) => `<p><span class="rar" style="color:${r.cor}">${r.nome}</span> ${(TAVERNA.pesos[i] / tot * 100).toFixed(0)}% <small class="ds">(${PERSONAGENS.filter(p => p.r === i).length} piratas)</small></p>`).join('');
+  $('cartas').innerHTML = ultimaRecruta.map((x, i) => { const p = PID[x.id];
+    return `<div class="carta-r" style="--rc:${RAR[p.r].cor};--d:${i * .12}s"><div class="frente">${Arte.retrato(p, 96)}<b>${esc(p.nome)}</b><small>${x.novo ? 'Novo!' : x.estrela ? '★ ' + x.estrela : '+' + x.perolas + ' pérolas'}</small></div></div>`; }).join('');
+}
+
+// ---------------- estaleiro ----------------
+function desenharEstaleiro() {
+  const S = Motor.S;
+  $('navio').innerHTML = Arte.navio(S.barco, 420) + `<p class="ds">Offline: até ${offlineMax(S) / 3600} h · Saque +${S.barco.porao * 5}%</p>`;
+  $('melhorias').innerHTML = Object.entries(BARCO).map(([k, B]) => { const lv = S.barco[k], max = lv >= B.max, c = custoBarco(k, lv), pode = !max && S.dob >= c.dob && S.mat[c.mat] >= c.q;
+    return `<div class="card melh"><div class="linha"><h3>${esc(B.nome)}</h3><span class="nv">${lv}/${B.max}</span></div><p class="ds">${esc(B.desc)}</p>
+      ${max ? '<p><b>No máximo.</b></p>' : `<button class="bt" data-a="barco" data-v="${k}" ${pode ? '' : 'disabled'}>Melhorar: ${fmt(c.dob)} dobrões + ${c.q} ${MATERIAIS[c.mat].nome.toLowerCase()}</button>`}</div>`; }).join('');
+}
+
+// ---------------- caça automática ----------------
+const ICO = {
+  alvo:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  vida:'<svg viewBox="0 0 24 24"><path d="M12 21C5 16 2 12 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 4-3 8-10 13z" fill="#ff6b8a"/></svg>',
+  mapa:'<svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" fill="#ffe7a0" stroke="#3a2a10" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+  relogio:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#5fd0c1"/><path d="M12 7v5l3 2" stroke="#06111b" stroke-width="2" stroke-linecap="round" fill="none"/></svg>'
+};
+const segA = (k, ops) => { const A = Motor.S.autoCfg; return `<div class="seg" role="group">${ops.map(([v, t]) => `<button data-a="autoCfg" data-v="${k}" data-w="${v}" aria-pressed="${String(A[k]) === String(v)}">${t}</button>`).join('')}</div>`; };
+function rotuloA(k, v) { v = +v; if (k === 'raio') return `${v} blocos`; return v ? `abaixo de ${v}% de vida` : 'nunca'; }
+const deslA = (k, min, max, step, txt) => { const A = Motor.S.autoCfg; return `<label class="desl"><span>${txt}</span><b id="dv-${k}">${rotuloA(k, A[k])}</b><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${A[k]}"></label>`; };
+const interA = (k, txt, sub) => `<label class="interr"><input type="checkbox" data-k="${k}" ${Motor.S.autoCfg[k] ? 'checked' : ''}><i></i><span>${txt}${sub ? `<small>${sub}</small>` : ''}</span></label>`;
+function estadoAuto() {
+  const S = Motor.S, L = Ilha.lider;
+  if (S.viagem) return 'Navegando';
+  if (Ilha.nocaute > 0) return 'A equipe caiu. Voltando ao cais';
+  if (Ilha.descansando) return 'Descansando no cais';
+  if (Ilha.alvo) return `Lutando com ${INIMIGOS[Ilha.alvo.tipo].nome}`;
+  return S.auto ? 'Procurando inimigos' : 'Parado';
+}
+function desenharAuto() {
+  const S = Motor.S, A = S.autoCfg, se = Motor.sess, h = Math.max(1 / 60, (Date.now() - se.t0) / 3600000), il = ILHAS[S.ilha], th = TEMAS_ILHA[il.mar];
+  const area = S.zonaCaca === 3 ? 'Covil do chefe' : `Área ${S.zonaCaca + 1} · ${th.zonas[S.zonaCaca]}`;
+  $('t-auto').innerHTML = `<div class="cab"><div><h1>Caça automática</h1><p>Monte as regras uma vez e o seu pirata caça sozinho, inclusive com o jogo fechado.</p></div></div>
+  <div class="auto-topo ${S.auto ? 'on' : ''}">
+    <button class="auto-liga" data-a="auto" aria-pressed="${S.auto}"><span class="auto-anel">${ICO.alvo}</span><b>${S.auto ? 'Caçando' : 'Desligada'}</b><small>${S.auto ? 'toque para parar' : 'toque para ligar'} · Espaço</small></button>
+    <div class="auto-estado"><div class="ds">Agora</div><b id="auEstado">${esc(estadoAuto())}</b><div class="ds">${esc(il.nome)} · ${esc(area)}</div><div class="ds">Em campo: <b>${esc(PID[Ilha.lider ? Ilha.lider.id : S.time[0]].nome)}</b></div></div>
+    <div class="auto-num"><div><span class="ds">Abates/h</span><b>${fmt(se.abates / h)}</b></div><div><span class="ds">Dobrões/h</span><b>${fmt(se.dob / h)}</b></div><div><span class="ds">Pérolas</span><b>${fmt(se.per)}</b></div><div><span class="ds">Quedas</span><b>${se.quedas}</b></div></div>
+  </div>
+  <h2 class="sub">Perfis prontos</h2>
+  <div class="perfis">${Object.entries(AUTO_PERFIS).map(([id, p]) => { const on = Object.entries(p.cfg).every(([k, v]) => A[k] === v); return `<button class="perfil ${on ? 'on' : ''}" data-a="autoPerfil" data-v="${id}"><b>${p.nome}</b><span>${p.desc}</span>${on ? '<i>em uso</i>' : ''}</button>`; }).join('')}</div>
+  <div class="auto-grid">
+    <div class="card acard"><h2>${ICO.alvo}Alvos</h2>
+      <div class="ds">Quem atacar primeiro</div>
+      ${segA('alvo', [['perto', 'Mais perto'], ['fraco', 'Mais fraco'], ['forte', 'Mais forte']])}
+      ${deslA('raio', 6, 24, 1, 'Distância de busca')}
+      ${interA('avancar', 'Avançar de área sozinho', 'Quando a paliçada da próxima área cair')}
+      ${interA('chefe', 'Entrar no covil e enfrentar o chefe', 'Com o avanço ligado, vai ao covil depois da Área 3')}
+    </div>
+    <div class="card acard"><h2>${ICO.vida}Vida e equipe</h2>
+      ${deslA('trocar', 0, 70, 5, 'Trocar de personagem')}
+      <p class="ds" style="margin:-4px 0 8px">Entra quem da reserva estiver com mais vida (acima de 60%). Quem sai se cura na reserva.</p>
+      ${deslA('descansar', 0, 70, 5, 'Voltar ao cais para descansar')}
+      ${interA('recuar', 'Recuar uma área se a equipe toda cair', 'Evita ficar caindo sem parar no mesmo lugar')}
+    </div>
+    <div class="card acard"><h2>${ICO.mapa}Onde caçar</h2>
+      <p>Agora: <b>${esc(il.nome)}</b><br><span class="ds">${esc(area)} · nível ${nivelZona(S.ilha, S.zonaCaca) + 1}</span></p>
+      <div class="acts"><a class="bt" href="#mapa">Escolher área no mapa</a><a class="bt sec" href="#ilha">Ver a ilha</a></div>
+    </div>
+    <div class="card acard"><h2>${ICO.relogio}Com o jogo fechado</h2>
+      <p class="ds">A equipe continua caçando em <b>${esc(il.nome)}</b> por até ${offlineMax(S) / 3600} horas (melhore o Porão para mais), rendendo cerca de ${fmt(S.taxa * 3600 * EQ.offlineFator)} dobrões por hora no ritmo atual.</p>
+      <p class="ds">Sessão: ${fmt(se.abates)} abates · ${fmt(se.dob)} dobrões · ${Object.entries(se.mats).map(([k, q]) => q + ' ' + MATERIAIS[k].nome.toLowerCase()).join(', ')} · <button class="lnk" data-a="sessao">zerar contagem</button></p>
+    </div>
+  </div>`;
+}
+
+// ---------------- mapa das ilhas ----------------
+let mapaMar = 0, mapaIlha = 0;
+function desenharMapa() {
+  const S = Motor.S;
+  $('mapaMares').innerHTML = MARES.map((M, i) => { const ok = M.ilhas[0].idx <= S.liberada; return `<button class="${i === mapaMar ? 'on' : ''}" data-a="mapaMar" data-v="${i}" ${ok ? '' : 'disabled'}>${ok ? esc(M.nome) : '???'}</button>`; }).join('');
+  $('mapaIlhas').innerHTML = MARES[mapaMar].ilhas.map(il => { const ok = il.idx <= S.liberada, aqui = il.idx === S.ilha && !S.viagem;
+    return `<button class="ilha-it${il.idx === mapaIlha ? ' on' : ''}" data-a="mapaIlha" data-v="${il.idx}" ${ok ? '' : 'disabled'}>
+      <b>${ok ? esc(il.nome) : '???'}</b><small>nv ${nivelZona(il.idx, 0) + 1}–${nivelZona(il.idx, 3) + 1}${aqui ? ' · você está aqui' : ''}${S.conc[il.idx] ? ' · ⚑' : ''}</small></button>`; }).join('');
+  const i = mapaIlha, il = ILHAS[i], th = TEMAS_ILHA[il.mar], aqui = i === S.ilha && !S.viagem, Z = zonasDe(S, i);
+  const cv = visaoIlha(i, S); cv.className = 'visao'; cv.setAttribute('aria-label', 'Mapa de ' + il.nome);
+  $('mapaVisao').replaceChildren(cv);
+  $('mapaAreas').innerHTML = `<div class="linha"><h2>${esc(il.nome)}</h2>${aqui ? '<a class="bt pq" href="#ilha">Ver na ilha</a>' : S.viagem ? '' : `<button class="bt pq" data-a="zarpar" data-v="${i}">Zarpar para cá</button>`}</div>` +
+    th.zonas.map((n, z) => { const ab = zonaAberta(S, i, z), st = inimigoStats(nivelZona(i, z), z === 3), tipos = z === 3 ? [il.chefe] : il.inimigos;
+      const cacando = aqui && S.zonaCaca === z;
+      return `<div class="card area${z === 3 ? ' boss' : ''}${cacando ? ' at' : ''}">
+        <div class="linha"><b>${z === 3 ? 'Covil do chefe' : `Área ${z + 1} · ${esc(n)}`}</b><span class="nv">nv ${nivelZona(i, z) + 1}</span></div>
+        <div class="inims">${tipos.map(t => `<span title="${esc(INIMIGOS[t].nome)}">${Arte.inimigo(t, 44)}</span>`).join('')}</div>
+        <p class="ds">${tipos.map(t => esc(INIMIGOS[t].nome)).join(', ')} · vida ${fmt(st.hp)} · ${fmt(st.dob)} dobrões cada</p>
+        ${z < 3 ? `<span class="bar ouro"><i style="width:${Math.min(Z[z], EQ.zonaMeta) / EQ.zonaMeta * 100}%"></i></span><small class="ds">${Math.min(Z[z], EQ.zonaMeta)}/${EQ.zonaMeta} para abrir a próxima</small>` : `<small class="ds">${S.conc[i] ? 'Já derrotado. Volta a cada ' + EQ.chefeRenasce + ' s.' : 'Vencer abre a rota para a próxima ilha.'}</small>`}
+        <div>${!ab ? '<span class="tag">fechada</span>' : aqui ? (cacando && S.auto ? '<span class="tag on">caçando aqui</span>' : `<button class="bt pq" data-a="cacarZona" data-v="${z}">Caçar aqui</button>`) : ''}</div></div>`; }).join('');
+}
+
+// ---------------- configurações ----------------
+function desenharConfig() {
+  $('cfg').innerHTML = `<h2>Progresso</h2><p class="ds">O jogo salva sozinho neste navegador. Para levar o progresso a outro aparelho, copie o save (vira um texto) e carregue lá colando o texto ou escolhendo um arquivo .json.</p>
+    <div class="acoes"><button class="bt" data-a="exportar">Copiar save</button><button class="bt sec" data-a="importar">Abrir arquivo</button><button class="bt sec" data-a="colar">Carregar texto</button><button class="bt perigo" data-a="apagar">Apagar e recomeçar</button></div>
+    <textarea id="saveTxt" class="save-txt" rows="4" hidden aria-label="Texto do save"></textarea>
+    ${MODO_TESTE ? `<h2>Modo de teste</h2><p class="ds">Some quando MODO_TESTE for false em dados.js.</p><div class="acoes"><button class="bt sec" data-a="teste">+500 pérolas, +100 mil dobrões e materiais</button></div>` : ''}
+    <h2>Arte própria</h2><p class="ds">Personagens, inimigos e animações aceitam imagens suas: preencha os campos <code>imagem</code> e <code>efeito</code> em <code>js/dados.js</code>. Veja o LEIA-ME e o PROMPTS-GEMINI.md.</p>`;
+}
+
+// ---------------- rotas ----------------
+const R = {
+  auto: desenharAuto, mapa: desenharMapa,
+  ilha() { tamanhoCanvas(); atualizarPainelIlha(); desenharTime(); desenharLog(); },
+  mar() { desenharCarta(); }, tripulacao: desenharTripulacao, taverna: desenharTaverna, estaleiro: desenharEstaleiro, config: desenharConfig,
+  inicio: telaInicio
+};
+function rota() {
+  let h = location.hash.slice(1) || 'ilha'; if (h === 'batalha') h = 'ilha';
+  if (!Motor.S) h = 'inicio'; else if (h === 'inicio' || !R[h]) h = 'ilha';
+  tela = h;
+  document.querySelectorAll('.tela').forEach(s => s.classList.toggle('on', s.id === 't-' + h));
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + h));
+  $('topo').hidden = !Motor.S;
+  if (h === 'mapa') { mapaIlha = Motor.S.viagem ? Motor.S.viagem.para : Motor.S.ilha; mapaMar = ILHAS[mapaIlha].mar; }
+  if (h === 'mar') marVisto = ILHAS[Motor.S.viagem ? Motor.S.viagem.para : Motor.S.ilha].mar;
+  R[h](); hud();
+}
+addEventListener('hashchange', rota);
+
+// ---------------- cliques ----------------
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-a]'); if (!el) return;
+  const a = el.dataset.a, v = el.dataset.v, S = Motor.S;
+  if (a === 'capitao') { Motor.S = novoEstado(v); Ilha.sair(); salvar(); diario(`${PID[v].nome} levanta âncora em ${nomeIlha(0)}.`, 'bom'); location.hash = 'ilha'; rota(); return; }
+  if (a === 'auto') { Acoes.alternarAuto(); atualizarPainelIlha(); if (tela === 'auto') desenharAuto(); }
+  if (a === 'autoCfg') { Acoes.autoCfg(v, el.dataset.w); salvar(); desenharAuto(); }
+  if (a === 'autoPerfil') { Acoes.autoPerfil(v); salvar(); desenharAuto(); aviso(`Perfil ${AUTO_PERFIS[v].nome} em uso.`); }
+  if (a === 'sessao') { Acoes.zerarSessao(); desenharAuto(); }
+  if (a === 'mapaMar') { mapaMar = +v; mapaIlha = Math.min(MARES[mapaMar].ilhas.at(-1).idx, Math.max(MARES[mapaMar].ilhas[0].idx, S.liberada)); desenharMapa(); }
+  if (a === 'mapaIlha') { mapaIlha = +v; desenharMapa(); }
+  if (a === 'cacarZona') { const e = Acoes.zonaCaca(+v); if (e) aviso(e, true); else { Ilha.alvo = null; Ilha.cam = []; Ilha.descansando = false; location.hash = 'ilha'; } }
+  if (a === 'trocar') { const e = Ilha.trocar(S, +v); if (e) aviso(e, true); desenharTime(); }
+  if (a === 'zona') { const e = Acoes.zonaCaca(+v); if (e) aviso(e, true); else { Ilha.alvo = null; Ilha.cam = []; } atualizarPainelIlha(); }
+  if (a === 'verMar') { marVisto = +v; desenharCarta(); }
+  if (a === 'ilha') desenharInfoIlha(+v);
+  if (a === 'zarpar') { const e = Acoes.viajar(+v); if (e) aviso(e, true); else { salvar(); if (tela === 'mar') desenharCarta(); else location.hash = 'ilha'; } }
+  if (a === 'ficha') { fichaId = v; desenharTripulacao(); }
+  if (a === 'nivel') { const n = Acoes.subirNivel(fichaId, +v); if (n) aviso(`${PID[fichaId].nome} subiu ${n} nível${n > 1 ? 'is' : ''}.`); desenharTripulacao(); salvar(); }
+  if (a === 'escalar') { const e = Acoes.escalar(fichaId); if (e) aviso(e, true); desenharTripulacao(); salvar(); }
+  if (a === 'demo') demoPoder();
+  if (a === 'recrutar') { const r = Acoes.recrutar(+v); if (r.erro) aviso(r.erro, true); else { ultimaRecruta = r.res; const novos = r.res.filter(x => x.novo).length; if (novos) aviso(`${novos} novo${novos > 1 ? "s" : ""} pirata${novos > 1 ? "s" : ""} recrutado${novos > 1 ? "s" : ""}!`); salvar(); } desenharTaverna(); }
+  if (a === 'barco') { const e = Acoes.melhorarBarco(v); if (e) aviso(e, true); else aviso(`${BARCO[v].nome} melhorado!`); salvar(); desenharEstaleiro(); }
+  if (a === 'exportar') { const t = $('saveTxt'); t.value = JSON.stringify(S); t.hidden = false; t.select(); navigator.clipboard?.writeText(t.value).then(() => aviso('Save copiado. Guarde o texto num arquivo.'), () => aviso('Copie o texto do quadro abaixo.')); }
+  if (a === 'importar') $('arqSave').click();
+  if (a === 'colar') { const t = $('saveTxt'); if (t.hidden || !t.value.trim()) { t.hidden = false; t.value = ''; t.focus(); aviso('Cole o save no quadro e toque em "Carregar texto" de novo.'); } else carregarSaveTexto(t.value); }
+  if (a === 'apagar') { if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.textContent = 'Toque de novo para apagar tudo'; setTimeout(() => { if (el.isConnected) { el.dataset.ok = ''; el.textContent = 'Apagar e recomeçar'; } }, 4000); return; }
+    Salvar.apagar(); Motor.S = null; Ilha.sair(); LOG.length = 0; location.hash = 'inicio'; rota(); return; }
+  if (a === 'teste') { S.per += 500; S.dob += 1e5; for (const k in S.mat) S.mat[k] += 300; aviso('Recursos de teste adicionados.'); }
+  hud();
+});
+document.addEventListener('keydown', ev => { if (ev.key === ' ' && (tela === 'ilha' || tela === 'auto') && Motor.S && !ev.target.matches('input,textarea,button')) { ev.preventDefault(); Acoes.alternarAuto(); atualizarPainelIlha(); if (tela === 'auto') desenharAuto(); return; } if (tela === 'ilha' && Motor.S && !Motor.S.viagem && /^[1-3]$/.test(ev.key) && !ev.target.matches('input,textarea')) { const e = Ilha.trocar(Motor.S, +ev.key - 1); if (e) aviso(e, true); desenharTime(); return; } if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('g[data-a]')) { ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', {bubbles:true})); } });
+function carregarSaveTexto(txt) {
+  try { const d = migrar(JSON.parse(txt)); if (!d) throw 0; Motor.S = d; Ilha.sair(); salvar(); aviso('Save carregado.'); rota(); } catch (e) { aviso('Save inválido.', true); }
+}
+document.addEventListener('input', ev => { const k = ev.target.dataset.k; if (!k || !Motor.S) return; const v = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value; Acoes.autoCfg(k, v); const b = $('dv-' + k); if (b) b.textContent = rotuloA(k, v); });
+document.addEventListener('change', ev => { if (ev.target.dataset.k && Motor.S) { salvar(); if (ev.target.type === 'checkbox' || tela === 'auto') desenharAuto(); } });
+$('arqSave').addEventListener('change', async ev => { const f = ev.target.files[0]; if (f) carregarSaveTexto(await f.text()); ev.target.value = ''; });
+window.claude?.hot?.snapshot?.(() => Motor.S);
+
+// ---------------- laço principal ----------------
+let ultimo = performance.now(), acum = 0, acum2 = 0;
+function quadro(agora) {
+  const dt = Math.min(.1, (agora - ultimo) / 1000); ultimo = agora;
+  if (Motor.S) {
+    passo(dt); processarEventos();
+    if (tela === 'ilha') { quadroIlha(dt); acum += dt; if (acum > .3) { acum = 0; desenharTime(); desenharMini($('mm')); if (++acum2 % 3 === 0) atualizarZonas(); } }
+  }
+  requestAnimationFrame(quadro);
+}
+// quando a aba fica escondida o requestAnimationFrame para; este relógio mantém a luta andando
+setInterval(() => { if (document.hidden && Motor.S) { for (let i = 0; i < 10; i++) passo(.1); processarEventos(); } }, 1000);
+setInterval(() => { if (Motor.S && tela === 'auto' && !(document.activeElement && document.activeElement.matches('input'))) desenharAuto(); if (Motor.S && tela === 'mapa' && !document.activeElement?.closest?.('#t-mapa button')) { const w = $('mapaVisao'); if (w.firstChild) w.replaceChildren(Object.assign(visaoIlha(mapaIlha, Motor.S), {className:'visao'})); } }, 2000);
+setInterval(() => { if (Motor.S) { atualizarTaxa(); salvar(); if (tela === 'mar' && Motor.S.viagem) desenharCarta(); if (tela === 'estaleiro' || tela === 'taverna') hud(); } }, 5000);
+addEventListener('beforeunload', salvar);
+
+// ---------------- início ----------------
+(function iniciar() {
+  const d = migrar(Salvar.carregar());
+  if (d) {
+    Motor.S = d;
+    const off = offline(d);
+    if (off) { const h = Math.floor(off.seg / 3600), m = Math.floor(off.seg % 3600 / 60); diario(`Enquanto você esteve fora (${h ? h + ' h ' : ''}${m} min) a tripulação juntou ${fmt(off.dob)} dobrões${Object.keys(off.mats).length ? ' e ' + Object.entries(off.mats).map(([k, q]) => q + ' de ' + MATERIAIS[k].nome.toLowerCase()).join(', ') : ''}.`, 'bom'); }
+  }
+  rota(); requestAnimationFrame(quadro);
+})();

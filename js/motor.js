@@ -1,0 +1,197 @@
+// =====================================================================
+// VELAS DO ABISMO — MOTOR DO JOGO
+// Só regras e cálculos: nada aqui toca na página (DOM). Quando o jogo for
+// para um servidor, este arquivo roda lá e decide os resultados; a
+// interface só mostra o que ele devolve (lista Motor.eventos).
+// =====================================================================
+const EQ = EQUILIBRIO, RAR = RARIDADES;
+const PID = {}; PERSONAGENS.forEach(p => PID[p.id] = p);
+const ILHAS = []; MARES.forEach((m, mi) => m.ilhas.forEach((il, ii) => { il.mar = mi; il.ii = ii; il.idx = ILHAS.length; ILHAS.push(il); }));
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => { n = Math.floor(n); if (n < 1e4) return String(n); const u = ['', 'mil', 'mi', 'bi', 'tri', 'qa']; let i = 0; let v = n; while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; } return (v < 100 ? v.toFixed(1).replace('.', ',') : Math.floor(v)) + ' ' + u[i]; };
+const pick = (arr, w) => { let t = w.reduce((a, b) => a + b, 0), r = Math.random() * t; for (let i = 0; i < arr.length; i++) { r -= w[i]; if (r < 0) return arr[i]; } return arr[arr.length - 1]; };
+const poderDe = p => PODERES[p.fruto ? FRUTOS[p.fruto].poder : ESTILOS[p.estilo].poder];
+const poderChave = p => p.fruto ? FRUTOS[p.fruto].poder : ESTILOS[p.estilo].poder;
+const nomeDoPoder = p => p.fruto ? FRUTOS[p.fruto].nome : ESTILOS[p.estilo].nome;
+
+// ---------------- estado salvo ----------------
+// Regras da caça automática (aba Caça auto). Ficam no save.
+function autoPadrao() {
+  return {alvo:'perto',  // perto | fraco | forte
+    raio:12,             // distância de busca, em blocos
+    avancar:true,        // passa para a próxima área quando a paliçada cai
+    chefe:false,         // entra no covil e enfrenta o chefe sozinho
+    trocar:30,           // troca de personagem abaixo desta % de vida (0 = nunca)
+    descansar:0,         // volta ao cais para se curar abaixo desta % (0 = nunca)
+    recuar:true};        // se a equipe toda cair, volta uma área
+}
+const AUTO_PERFIS = {
+  seguro:     {nome:'Seguro',      desc:'Troca cedo, descansa no cais, recua se cair.', cfg:{alvo:'fraco', raio:10, avancar:true, chefe:false, trocar:45, descansar:35, recuar:true}},
+  equilibrado:{nome:'Equilibrado', desc:'O padrão: caça o mais perto e troca com 30%.', cfg:{alvo:'perto', raio:12, avancar:true, chefe:false, trocar:30, descansar:0, recuar:true}},
+  agressivo:  {nome:'Agressivo',   desc:'Vai atrás dos fortes e do chefe. Mais risco.', cfg:{alvo:'forte', raio:18, avancar:true, chefe:true, trocar:15, descansar:0, recuar:false}}
+};
+function novoEstado(capitao) {
+  const S = {v:1, capitao, dob:EQ.dobroesInicio, per:EQ.perolasInicio, mat:{madeira:0, ferro:0, lona:0},
+    pers:{}, time:[capitao], ilha:0, zonas:{}, zonaCaca:0, conc:{}, liberada:0,
+    barco:{casco:0, cozinha:0, velas:0, enfermaria:0, porao:0, carranca:0},
+    viagem:null, auto:true, autoCfg:autoPadrao(), last:Date.now(), taxa:0, recrutas:0, abates:0, primeiros:{}};
+  S.pers[capitao] = {lv:1, est:1};
+  return S;
+}
+function migrar(d) {
+  if (!d || !d.capitao || !PID[d.capitao]) return null;
+  const S = Object.assign(novoEstado(d.capitao), d);
+  S.barco = Object.assign(novoEstado(d.capitao).barco, d.barco); delete S.barco.canhoes; delete S.barco.alojamento; S.time = S.time.slice(0, EQUIPE_MAX);
+  delete S.etapa; delete S.prog; if (!S.zonas) S.zonas = {};
+  S.mat = Object.assign({madeira:0, ferro:0, lona:0}, d.mat);
+  S.autoCfg = Object.assign(autoPadrao(), d.autoCfg);
+  for (const id in S.pers) if (!PID[id]) delete S.pers[id];
+  S.time = S.time.filter(id => S.pers[id]);
+  return S;
+}
+
+// ---------------- números ----------------
+const vagas = S => EQUIPE_MAX;
+const custoNivel = lv => Math.ceil(EQ.nivelCusto * EQ.nivelCustoCresce ** (lv - 1) * (1 + lv / 25));
+const custoBarco = (k, lv) => { const B = BARCO[k]; return {dob:Math.ceil(B.base * B.cresce ** lv), mat:B.mat, q:Math.ceil(3 * 1.25 ** lv)}; };
+const velocidade = S => 14 * (1 + .25 * S.barco.velas); // unidades do mapa por segundo
+const offlineMax = S => (EQ.offlineHoras + S.barco.porao) * 3600;
+const saque = S => 1 + .05 * S.barco.porao;
+
+function atributos(S, id) {
+  const p = PID[id], d = S.pers[id], pa = PAPEIS[p.papel];
+  const f = RAR[p.r].mult * EQ.nivelCresce ** (d.lv - 1) * (1 + EQ.estrelaBonus * (d.est - 1));
+  return {
+    hp: Math.round(90 * f * pa.hp * (1 + .1 * S.barco.casco)),
+    atk: Math.round(12 * f * pa.atk * (1 + .06 * S.barco.carranca)),
+    def: Math.round(4 * f * pa.def),
+    vel: p.papel === 'tanque' ? 1.5 : p.papel === 'suporte' ? 1.3 : 1.1, // segundos entre ataques
+    alc: alcance(poderChave(p))  // alcance em blocos
+  };
+}
+// Corpo a corpo: espadas, punhos, garras. O resto ataca de longe.
+const alcance = k => ['corte', 'impacto', 'garra'].includes(PODERES[k].anim) ? 1.5 : 5;
+const poderTime = S => S.time.reduce((a, id) => { const t = atributos(S, id); return a + t.atk * 3 + t.hp * .4 + t.def * 2; }, 0);
+function inimigoStats(n, chefe) {
+  const g = EQ.inimCresce ** n;
+  return {hp:Math.round(55 * g * (chefe ? 7 : 1)), atk:Math.round(8 * g * (chefe ? 1.5 : 1)), def:Math.round(3 * g), vel:chefe ? 1.6 : 1.8,
+    dob:Math.ceil(5 * 1.08 ** n * (chefe ? 8 : 1))};
+}
+const dano = (atk, def) => Math.max(1, Math.round(atk * atk / (atk + def) * (.9 + Math.random() * .2)));
+
+// ---------------- recompensas (chamadas pela simulação da ilha) ----------------
+const Motor = {S:null, eventos:[], janela:[], onSalvar:null, sess:{t0:Date.now(), abates:0, dob:0, per:0, quedas:0, mats:{madeira:0, ferro:0, lona:0}}};
+function ev(e) { Motor.eventos.push(e); if (Motor.eventos.length > 300) Motor.eventos.shift(); }
+function ganhar(S, dob) { S.dob += dob; Motor.janela.push([Date.now(), dob]); }
+const zonasDe = (S, i) => S.zonas[i] || (S.zonas[i] = [0, 0, 0]);
+// área z (0, 1, 2 = caça; 3 = covil do chefe) está aberta?
+const zonaAberta = (S, i, z) => z <= 0 || !!S.conc[i] || zonasDe(S, i)[z - 1] >= EQ.zonaMeta;
+const nivelZona = (i, z) => i * 10 + (z >= 3 ? 9 : z * 3); // dificuldade de 0 a 149
+function recompensa(S, tipo, z, chefe) {
+  const i = S.ilha, st = inimigoStats(nivelZona(i, z), chefe), mar = ILHAS[i].mar + 1, mats = {};
+  const dob = Math.ceil(st.dob * saque(S)); ganhar(S, dob); S.abates++;
+  for (const [m, ch] of [['madeira', .3], ['ferro', .15], ['lona', .15]]) if (Math.random() < ch * (chefe ? 6 : 1)) { const q = Math.ceil(mar * (1 + Math.random() * 2) * (chefe ? 3 : 1)); mats[m] = q; S.mat[m] += q; }
+  let per = Math.random() < .02 ? 1 : 0;
+  if (chefe) {
+    per += S.conc[i] ? 2 : 25;
+    if (!S.conc[i]) {
+      S.conc[i] = 1;
+      if (i + 1 < ILHAS.length) { S.liberada = Math.max(S.liberada, i + 1); ev({t:'liberou', ilha:i + 1}); } else ev({t:'fim'});
+    }
+  } else if (z < 3) {
+    const Z = zonasDe(S, i), antes = zonaAberta(S, i, z + 1); Z[z]++;
+    if (!antes && zonaAberta(S, i, z + 1)) { per += 5; ev({t:'abriu', z:z + 1}); const A = S.autoCfg; if (S.auto && A.avancar && S.zonaCaca === z && (z + 1 < 3 || A.chefe)) S.zonaCaca = z + 1; }
+  }
+  S.per += per;
+  const se = Motor.sess; se.abates++; se.dob += dob; se.per += per; for (const k in mats) se.mats[k] += mats[k];
+  ev({t:'abate', tipo, dob, per, mats, chefe});
+  if (chefe && Motor.onSalvar) Motor.onSalvar();
+}
+
+// ---------------- ações do jogador ----------------
+const Acoes = {
+  alternarAuto() { Motor.S.auto = !Motor.S.auto; Ilha.alvo = null; Ilha.descansando = false; },
+  autoCfg(k, v) { const A = Motor.S.autoCfg, p = autoPadrao(); if (!(k in p)) return; A[k] = typeof p[k] === 'number' ? +v : typeof p[k] === 'boolean' ? (v === true || v === 'true') : String(v); },
+  autoPerfil(id) { const P = AUTO_PERFIS[id]; if (P) Object.assign(Motor.S.autoCfg, P.cfg); },
+  zerarSessao() { Motor.sess = {t0:Date.now(), abates:0, dob:0, per:0, quedas:0, mats:{madeira:0, ferro:0, lona:0}}; },
+  zonaCaca(z) { const S = Motor.S; if (!zonaAberta(S, S.ilha, z)) return 'Esta área ainda está fechada.'; S.zonaCaca = z; S.auto = true; return null; },
+  viajar(destino) {
+    const S = Motor.S;
+    if (destino === S.ilha && !S.viagem) return 'Você já está aqui.';
+    if (destino > S.liberada) return 'Vença o chefe da ilha anterior primeiro.';
+    if (S.viagem) return 'O barco já está navegando.';
+    const a = posIlha(S.ilha), b = posIlha(destino);
+    const dist = Math.hypot(b.x - a.x, b.y - a.y) + (ILHAS[destino].mar !== ILHAS[S.ilha].mar ? 600 * Math.abs(ILHAS[destino].mar - ILHAS[S.ilha].mar) : 0);
+    const dur = Math.max(3, dist / velocidade(S));
+    S.viagem = {de:S.ilha, para:destino, ini:Date.now(), fim:Date.now() + dur * 1000};
+    Ilha.sair(); ev({t:'zarpou', para:destino, dur});
+    return null;
+  },
+  subirNivel(id, vezes = 1) {
+    const S = Motor.S, d = S.pers[id]; let n = 0;
+    while (n < vezes && S.dob >= custoNivel(d.lv)) { S.dob -= custoNivel(d.lv); d.lv++; n++; }
+    if (n) Ilha.atualizarTripulacao();
+    return n;
+  },
+  escalar(id) {
+    const S = Motor.S;
+    if (!S.pers[id]) return 'Você ainda não recrutou este personagem.';
+    const i = S.time.indexOf(id);
+    if (i >= 0) { if (S.time.length <= 1) return 'A equipe precisa de pelo menos um pirata.'; S.time.splice(i, 1); }
+    else { if (S.time.length >= vagas(S)) return `A equipe já tem ${EQUIPE_MAX}. Tire alguém primeiro.`; S.time.push(id); }
+    Ilha.atualizarTripulacao(); return null;
+  },
+  melhorarBarco(k) {
+    const S = Motor.S, lv = S.barco[k];
+    if (lv >= BARCO[k].max) return 'Já está no máximo.';
+    const c = custoBarco(k, lv);
+    if (S.dob < c.dob) return `Faltam ${fmt(c.dob - S.dob)} dobrões.`;
+    if (S.mat[c.mat] < c.q) return `Falta ${MATERIAIS[c.mat].nome.toLowerCase()} (${S.mat[c.mat]}/${c.q}).`;
+    S.dob -= c.dob; S.mat[c.mat] -= c.q; S.barco[k]++;
+    Ilha.atualizarTripulacao(); return null;
+  },
+  recrutar(q) {
+    const S = Motor.S, custo = q >= 10 ? TAVERNA.recrutar10 : TAVERNA.recrutar1 * q;
+    if (S.per < custo) return {erro:`Faltam ${custo - S.per} pérolas.`};
+    S.per -= custo; S.recrutas += q;
+    const res = [];
+    for (let k = 0; k < q; k++) {
+      let r = pick([0, 1, 2, 3, 4], TAVERNA.pesos);
+      if (q >= 10 && k === q - 1 && !res.some(x => PID[x.id].r >= 2)) r = Math.max(r, 2); // garantia no 10x
+      const pool = PERSONAGENS.filter(p => p.r === r);
+      const p = pool[Math.floor(Math.random() * pool.length)];
+      const d = S.pers[p.id];
+      if (!d) { S.pers[p.id] = {lv:1, est:1}; res.push({id:p.id, novo:true}); if (S.time.length < vagas(S)) S.time.push(p.id); }
+      else if (d.est < 5) { d.est++; res.push({id:p.id, estrela:d.est}); }
+      else { const v = TAVERNA.repetidoPerolas[p.r]; S.per += v; res.push({id:p.id, perolas:v}); }
+    }
+    Ilha.atualizarTripulacao(); return {res};
+  }
+};
+// posição da ilha no mapa contínuo (cada mar ocupa 1000 de largura, um ao lado do outro)
+const posIlha = i => ({x:ILHAS[i].x + ILHAS[i].mar * 1000, y:ILHAS[i].y});
+function chegar() {
+  const S = Motor.S, v = S.viagem; S.viagem = null; S.ilha = v.para; S.zonaCaca = 0; S.auto = true;
+  ev({t:'chegou', ilha:S.ilha}); Ilha.entrar(S);
+  if (Motor.onSalvar) Motor.onSalvar();
+}
+function progressoViagem(S) { const v = S.viagem; if (!v) return 1; return Math.min(1, (Date.now() - v.ini) / (v.fim - v.ini)); }
+
+// ritmo de dobrões por segundo nos últimos 2 minutos (base do ganho offline)
+function atualizarTaxa() {
+  const S = Motor.S, agora = Date.now();
+  Motor.janela = Motor.janela.filter(x => agora - x[0] < 120000);
+  if (Motor.janela.length >= 3) { const soma = Motor.janela.reduce((a, x) => a + x[1], 0); const t = Math.max(30, (agora - Motor.janela[0][0]) / 1000); S.taxa = soma / t; }
+}
+function offline(S) {
+  const seg = Math.min(offlineMax(S), Math.max(0, (Date.now() - (S.last || Date.now())) / 1000));
+  if (seg < 60) return null;
+  if (S.viagem && Date.now() >= S.viagem.fim) { S.ilha = S.viagem.para; S.viagem = null; S.zonaCaca = 0; }
+  const dob = Math.floor((S.taxa || 0) * seg * EQ.offlineFator);
+  const mats = {};
+  const k = Math.floor(seg / 20 * EQ.offlineFator);
+  for (const [m, ch] of [['madeira', .35], ['ferro', .18], ['lona', .18]]) { const q = Math.floor(k * ch * (ILHAS[S.ilha].mar + 1) * 2); if (q) { mats[m] = q; S.mat[m] += q; } }
+  S.dob += dob;
+  return {seg, dob, mats};
+}

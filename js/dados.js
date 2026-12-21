@@ -1,0 +1,199 @@
+// =====================================================================
+// VELAS DO ABISMO — DADOS DO JOGO
+// Todos os nomes, textos, números de equilíbrio e imagens ficam aqui.
+// "imagem": deixe "" para usar o desenho do jogo, ou coloque um arquivo
+// enviado junto com a página, como "img/personagens/kaio.png".
+// =====================================================================
+const MODO_TESTE = true; // mostra em Configurações um botão que dá pérolas e dobrões. Troque para false antes de lançar.
+
+const JOGO = {
+  nome: 'Velas do Abismo',
+  moeda: 'Dobrões', premium: 'Pérolas',
+  frutoNome: 'Fruto Estelar',            // como o jogo chama as frutas de poder
+  frutoLenda: 'Dizem que os Frutos Estelares caíram de uma chuva de estrelas no mar. Quem nasce sob uma delas já vem ao mundo com o poder do fruto no sangue.'
+};
+
+// Equipe: até 3 piratas, mas só um em campo por vez (troca no painel da ilha ou nas teclas 1, 2 e 3).
+const EQUIPE_MAX = 3;
+
+// Raridades (comum → lendário). mult = força base.
+const RARIDADES = [
+  {nome:'Comum',    cor:'#b9c3cc', mult:1},
+  {nome:'Incomum',  cor:'#5fd08a', mult:1.3},
+  {nome:'Raro',     cor:'#4ea8ff', mult:1.7},
+  {nome:'Épico',    cor:'#b884ff', mult:2.3},
+  {nome:'Lendário', cor:'#ffc53d', mult:3.2}
+];
+
+// Tipos de poder. Cada tipo diz COMO a animação de ataque é desenhada:
+//  anim: projetil | raio | onda | corte | impacto | espinhos | nuvem | garra | corrente | esfera
+//  cor / cor2: cores do efeito. area: a habilidade especial acerta todos os inimigos.
+//  efeito: deixe "" ou coloque uma folha de sprites sua (veja PROMPTS-GEMINI.md, parte 4).
+const PODERES = {
+  brasa:    {nome:'Brasa',     anim:'projetil', cor:'#ff7a2e', cor2:'#ffd166', area:true,  efeito:''},
+  geada:    {nome:'Geada',     anim:'espinhos', cor:'#9fe8ff', cor2:'#ffffff', area:true,  efeito:''},
+  trovao:   {nome:'Trovão',    anim:'raio',     cor:'#fff36b', cor2:'#7fd3ff', area:true,  efeito:''},
+  nevoa:    {nome:'Névoa',     anim:'nuvem',    cor:'#c9d6e3', cor2:'#7d8ea3', area:true,  efeito:''},
+  vidro:    {nome:'Vidro',     anim:'espinhos', cor:'#b6fff1', cor2:'#ff9de2', area:false, efeito:''},
+  eco:      {nome:'Eco',       anim:'onda',     cor:'#ffb86b', cor2:'#fff1c1', area:true,  efeito:''},
+  ima:      {nome:'Ímã',       anim:'corrente', cor:'#ff5d5d', cor2:'#6b8cff', area:false, efeito:''},
+  coral:    {nome:'Coral',     anim:'espinhos', cor:'#ff8a7a', cor2:'#ffe0d1', area:true,  efeito:''},
+  tinta:    {nome:'Tinta',     anim:'projetil', cor:'#2b2140', cor2:'#8a5cff', area:false, efeito:''},
+  gravidade:{nome:'Gravidade', anim:'esfera',   cor:'#6a3cff', cor2:'#1a0b3d', area:true,  efeito:''},
+  lince:    {nome:'Lince',     anim:'garra',    cor:'#ffcf5a', cor2:'#ffffff', area:false, efeito:''},
+  baleia:   {nome:'Baleia-fantasma', anim:'onda', cor:'#7ff0ff', cor2:'#2a6cff', area:true, efeito:''},
+  // estilos de luta (personagens sem fruto)
+  espada:   {nome:'Espada',    anim:'corte',    cor:'#e8f1ff', cor2:'#8fb7ff', area:false, efeito:''},
+  espada2:  {nome:'Duas espadas', anim:'corte', cor:'#ffe7a8', cor2:'#ff6b6b', area:true,  efeito:''},
+  punho:    {nome:'Punhos',    anim:'impacto',  cor:'#ffe08a', cor2:'#ff8a3d', area:false, efeito:''},
+  tiro:     {nome:'Pistola',   anim:'projetil', cor:'#fff7c2', cor2:'#9aa3ad', area:false, efeito:''},
+  arpao:    {nome:'Arpão',     anim:'corrente', cor:'#c7d2db', cor2:'#7a5a3a', area:false, efeito:''}
+};
+
+// Frutos Estelares: cada personagem com fruto nasce com o seu (não se troca).
+const FRUTOS = {
+  brasa:    {nome:'Fruto da Brasa',     poder:'brasa',     forma:'Elemento', desc:'O corpo vira carvão em brasa e as mãos lançam bolas de fogo.'},
+  geada:    {nome:'Fruto da Geada',     poder:'geada',     forma:'Elemento', desc:'Congela o ar e faz brotar lanças de gelo do chão.'},
+  trovao:   {nome:'Fruto do Trovão',    poder:'trovao',    forma:'Elemento', desc:'Chama raios do céu limpo, mesmo em alto-mar.'},
+  nevoa:    {nome:'Fruto da Névoa',     poder:'nevoa',     forma:'Elemento', desc:'Some numa névoa espessa que sufoca e confunde.'},
+  vidro:    {nome:'Fruto do Vidro',     poder:'vidro',     forma:'Forma',    desc:'Transforma o que toca em vidro afiado e colorido.'},
+  eco:      {nome:'Fruto do Eco',       poder:'eco',       forma:'Forma',    desc:'Devolve cada som multiplicado em ondas de choque.'},
+  ima:      {nome:'Fruto do Ímã',       poder:'ima',       forma:'Forma',    desc:'Puxa e arremessa tudo que é de metal: âncoras, canhões, espadas.'},
+  coral:    {nome:'Fruto do Coral',     poder:'coral',     forma:'Forma',    desc:'Faz crescer recifes de coral afiado onde pisa.'},
+  tinta:    {nome:'Fruto da Tinta',     poder:'tinta',     forma:'Forma',    desc:'Cospe tinta viva que prende e cega os inimigos.'},
+  gravidade:{nome:'Fruto da Gravidade', poder:'gravidade', forma:'Elemento', desc:'Esmaga o inimigo com uma esfera de peso puro.'},
+  lince:    {nome:'Fruto do Lince',     poder:'lince',     forma:'Fera',     desc:'Vira um lince dourado de garras rápidas.'},
+  baleia:   {nome:'Fruto da Baleia-fantasma', poder:'baleia', forma:'Fera',  desc:'Assume a forma de uma baleia de luz que engole ondas inteiras.'}
+};
+
+// Estilos de luta de quem não tem fruto.
+const ESTILOS = {
+  espada:  {nome:'Espadachim',       poder:'espada',  desc:'Uma lâmina, cortes precisos.'},
+  espada2: {nome:'Espadas gêmeas',   poder:'espada2', desc:'Duas lâminas, cortes em cruz que acertam todos.'},
+  punho:   {nome:'Lutador',          poder:'punho',   desc:'Punhos e chutes que racham cascos.'},
+  tiro:    {nome:'Atirador',         poder:'tiro',    desc:'Pistolas de pederneira, tiro certeiro.'},
+  arpao:   {nome:'Arpoador',         poder:'arpao',   desc:'Arpão com corrente: fisga e puxa.'}
+};
+
+// Papéis: multiplicadores de vida, ataque e defesa. suporte cura a tripulação na habilidade.
+const PAPEIS = {
+  atacante:{nome:'Atacante', hp:1.0, atk:1.3, def:.8},
+  tanque:  {nome:'Tanque',   hp:1.7, atk:.75, def:1.5},
+  suporte: {nome:'Suporte',  hp:1.1, atk:.9,  def:1.0}
+};
+
+// Personagens. Quem tem "fruto" usa o poder do fruto; quem tem "estilo" luta com o estilo.
+// visual: pele, cabelo, roupa, chapeu (tricorne | bandana | chapeu | nenhum), cab (0-3, corte de cabelo).
+const PERSONAGENS = [
+  {id:'tino',   nome:'Tino Remendo',     titulo:'o cozinheiro brigão',  r:0, estilo:'punho',  papel:'tanque',   imagem:'', visual:{pele:'#e0ac7e',cabelo:'#3b2a1a',roupa:'#d9d2c3',chapeu:'bandana',cab:1}},
+  {id:'bia',    nome:'Bia Corda',        titulo:'a gajeira',            r:0, estilo:'arpao',  papel:'atacante', imagem:'', visual:{pele:'#8d5a3b',cabelo:'#1b1410',roupa:'#4b7a5a',chapeu:'nenhum',cab:2}},
+  {id:'duda',   nome:'Duda Pólvora',     titulo:'o canhoneiro',         r:0, estilo:'tiro',   papel:'atacante', imagem:'', visual:{pele:'#f1c9a5',cabelo:'#c4692e',roupa:'#6b4a35',chapeu:'chapeu',cab:0}},
+  {id:'gaspar', nome:'Gaspar Lasca',     titulo:'o carpinteiro',        r:0, estilo:'espada', papel:'tanque',   imagem:'', visual:{pele:'#c68a5e',cabelo:'#5a5a5a',roupa:'#8a6a40',chapeu:'nenhum',cab:3}},
+  {id:'nara',   nome:'Nara Brisa',       titulo:'a navegadora',         r:1, fruto:'nevoa',   papel:'suporte',  imagem:'', visual:{pele:'#f4d2b8',cabelo:'#9fb6d6',roupa:'#2f4a6d',chapeu:'nenhum',cab:2}},
+  {id:'otto',   nome:'Otto Ferrugem',    titulo:'o ferreiro do convés', r:1, fruto:'ima',     papel:'tanque',   imagem:'', visual:{pele:'#d49a6a',cabelo:'#7a3b22',roupa:'#59606a',chapeu:'bandana',cab:0}},
+  {id:'lia',    nome:'Lia Garra',        titulo:'a caçadora',           r:1, fruto:'lince',   papel:'atacante', imagem:'', visual:{pele:'#a86b45',cabelo:'#e3b04b',roupa:'#7a4a2a',chapeu:'nenhum',cab:1}},
+  {id:'rufo',   nome:'Rufo Casco',       titulo:'o muro do porto',      r:1, estilo:'punho',  papel:'tanque',   imagem:'', visual:{pele:'#6e4630',cabelo:'#141414',roupa:'#9c3b3b',chapeu:'nenhum',cab:3}},
+  {id:'kaio',   nome:'Kaio Brandão',     titulo:'o Sem-Âncora',         r:2, fruto:'brasa',   papel:'atacante', imagem:'', visual:{pele:'#e7b48b',cabelo:'#2a1810',roupa:'#b8322a',chapeu:'tricorne',cab:1}, inicial:true},
+  {id:'iara',   nome:'Iara Geada',       titulo:'a Rainha do Inverno',  r:2, fruto:'geada',   papel:'suporte',  imagem:'', visual:{pele:'#f6dccb',cabelo:'#e8f6ff',roupa:'#3a6fa8',chapeu:'nenhum',cab:2}, inicial:true},
+  {id:'salvio', nome:'Sálvio Dente-Fino',titulo:'o duelista',           r:2, estilo:'espada2',papel:'atacante', imagem:'', visual:{pele:'#c98f63',cabelo:'#1f3b2a',roupa:'#1d2430',chapeu:'bandana',cab:0}, inicial:true},
+  {id:'mel',    nome:'Mel Coral',        titulo:'a mergulhadora',       r:2, fruto:'coral',   papel:'tanque',   imagem:'', visual:{pele:'#7a4a33',cabelo:'#ff7f6e',roupa:'#1f6f78',chapeu:'nenhum',cab:2}},
+  {id:'ravi',   nome:'Ravi Tormenta',    titulo:'o Céu Partido',        r:3, fruto:'trovao',  papel:'atacante', imagem:'', visual:{pele:'#b37850',cabelo:'#f2f2f2',roupa:'#2b2f6b',chapeu:'tricorne',cab:1}},
+  {id:'odete',  nome:'Odete Vitral',     titulo:'a artesã de vidro',    r:3, fruto:'vidro',   papel:'suporte',  imagem:'', visual:{pele:'#f0c6a8',cabelo:'#c45ab3',roupa:'#e8e3d3',chapeu:'chapeu',cab:2}},
+  {id:'bento',  nome:'Bento Sino',       titulo:'o tocador de sinos',   r:3, fruto:'eco',     papel:'tanque',   imagem:'', visual:{pele:'#8a5a3c',cabelo:'#d9a441',roupa:'#6b2f5a',chapeu:'chapeu',cab:3}},
+  {id:'selene', nome:'Selene Abissal',   titulo:'a Âncora do Céu',      r:4, fruto:'gravidade',papel:'atacante',imagem:'', visual:{pele:'#d8b4a0',cabelo:'#3a1f5c',roupa:'#14112a',chapeu:'tricorne',cab:2}},
+  {id:'toran',  nome:'Toran Maré-Negra', titulo:'o Gigante das Ondas',  r:4, fruto:'baleia',  papel:'tanque',   imagem:'', visual:{pele:'#5d3b2a',cabelo:'#0e2a3a',roupa:'#1c4b5e',chapeu:'nenhum',cab:3}},
+  {id:'vesper', nome:'Vesper Lâmina-Rubra', titulo:'a espada sem bandeira', r:4, estilo:'espada', papel:'atacante', imagem:'', visual:{pele:'#efd0bb',cabelo:'#a3121f',roupa:'#2a2a2a',chapeu:'chapeu',cab:1}},
+  {id:'quim',   nome:'Quim Borrão',      titulo:'o escriba fugitivo',   r:3, fruto:'tinta',   papel:'atacante', imagem:'', visual:{pele:'#e6be98',cabelo:'#101010',roupa:'#3d3326',chapeu:'nenhum',cab:0}}
+];
+
+// Inimigos. corpo: pirata | caranguejo | enguia | polvo | tubarao | esqueleto. poder: animação do ataque.
+const INIMIGOS = {
+  grumete:   {nome:'Grumete rival',      corpo:'pirata',     poder:'punho',  cor:'#7a5a3a', imagem:''},
+  pistoleiro:{nome:'Pistoleiro do cais', corpo:'pirata',     poder:'tiro',   cor:'#4a5a6a', imagem:''},
+  caranguejo:{nome:'Caranguejo-pedra',   corpo:'caranguejo', poder:'impactoInim', cor:'#c4553a', imagem:''},
+  enguia:    {nome:'Enguia-faísca',      corpo:'enguia',     poder:'trovao', cor:'#3aa88a', imagem:''},
+  cacador:   {nome:'Caçador de recompensas', corpo:'pirata', poder:'espada', cor:'#2b3a2a', imagem:''},
+  polvo:     {nome:'Polvo-tinteiro',     corpo:'polvo',      poder:'tinta',  cor:'#8a3a7a', imagem:''},
+  tubarao:   {nome:'Tubarão-serra',      corpo:'tubarao',    poder:'corteInim', cor:'#5a7a8a', imagem:''},
+  esqueleto: {nome:'Marujo afogado',     corpo:'esqueleto',  poder:'espada', cor:'#cfd8c0', imagem:''},
+  bruxo:     {nome:'Corsário da névoa',  corpo:'pirata',     poder:'nevoa',  cor:'#3a3a5a', imagem:''},
+  // chefes
+  gralha:    {nome:'Capitã Gralha',      corpo:'pirata',     poder:'tiro',   cor:'#1a1a1a', chefe:true, imagem:''},
+  ossobranco:{nome:'Comodoro Ossobranco',corpo:'esqueleto',  poder:'espada2',cor:'#e8e2d0', chefe:true, imagem:''},
+  kraken:    {nome:'Mãe-dos-Tentáculos', corpo:'polvo',      poder:'tinta',  cor:'#5a1f4a', chefe:true, imagem:''},
+  serpe:     {nome:'Serpe da Tempestade',corpo:'enguia',     poder:'trovao', cor:'#1f4a6a', chefe:true, imagem:''},
+  afogado:   {nome:'Rei Afogado',        corpo:'esqueleto',  poder:'gravidade', cor:'#3a6a6a', chefe:true, imagem:''},
+  bazar:     {nome:'Mestre Zarolho',     corpo:'pirata',     poder:'ima',    cor:'#6a4a1a', chefe:true, imagem:''},
+  cascalho:  {nome:'Barão Cascalho',     corpo:'caranguejo', poder:'impactoInim', cor:'#8a4a2a', chefe:true, imagem:''}
+};
+// Poderes que só inimigos usam (reaproveitam as animações).
+PODERES.impactoInim = {nome:'Pinça',  anim:'impacto', cor:'#ffb38a', cor2:'#c4553a', area:false, efeito:''};
+PODERES.corteInim   = {nome:'Mordida',anim:'garra',   cor:'#ffffff', cor2:'#8ab0c0', area:false, efeito:''};
+
+// Mares e ilhas. x,y: posição no mapa de navegação (0-1000 × 0-600).
+// inimigos: quem aparece nas etapas; chefe: quem guarda a etapa 10.
+const MARES = [
+  {nome:'Mar das Gaivotas', cor:'#2f8fb8', desc:'Águas calmas, portos pequenos e piratas de primeira viagem.', ilhas:[
+    {nome:'Porto Salgado',       x:110, y:420, inimigos:['grumete','caranguejo'],          chefe:'grumete'},
+    {nome:'Farol Torto',         x:290, y:300, inimigos:['grumete','pistoleiro'],          chefe:'pistoleiro'},
+    {nome:'Recife das Garrafas', x:470, y:430, inimigos:['caranguejo','enguia'],           chefe:'cascalho'},
+    {nome:'Vila Maré-Baixa',     x:660, y:250, inimigos:['pistoleiro','cacador'],          chefe:'cacador'},
+    {nome:'Forte Cascalho',      x:860, y:360, inimigos:['cacador','caranguejo','pistoleiro'], chefe:'gralha'}
+  ]},
+  {nome:'Mar Esmeralda', cor:'#1f9e86', desc:'Selvas, mercados flutuantes e feras que nadam fundo.', ilhas:[
+    {nome:'Selva Verdeluz',      x:120, y:250, inimigos:['enguia','cacador'],              chefe:'enguia'},
+    {nome:'Ilha dos Sinos',      x:300, y:440, inimigos:['polvo','pistoleiro'],            chefe:'polvo'},
+    {nome:'Bazar Azul',          x:500, y:220, inimigos:['cacador','pistoleiro','bruxo'],  chefe:'bazar'},
+    {nome:'Pântano Fumegante',   x:690, y:430, inimigos:['bruxo','enguia','polvo'],        chefe:'bruxo'},
+    {nome:'Fortaleza Dente-de-Tubarão', x:880, y:260, inimigos:['tubarao','cacador','bruxo'], chefe:'ossobranco'}
+  ]},
+  {nome:'Mar do Abismo', cor:'#26407a', desc:'Onde a água fica preta e os mortos ainda navegam.', ilhas:[
+    {nome:'Arquipélago Cinzento',x:120, y:380, inimigos:['esqueleto','tubarao'],           chefe:'tubarao'},
+    {nome:'Templo Submerso',     x:310, y:200, inimigos:['polvo','esqueleto','bruxo'],     chefe:'kraken'},
+    {nome:'Cemitério de Navios', x:500, y:430, inimigos:['esqueleto','bruxo','tubarao'],   chefe:'esqueleto'},
+    {nome:'Tempestade Eterna',   x:700, y:230, inimigos:['enguia','tubarao','bruxo'],      chefe:'serpe'},
+    {nome:'Trono do Abismo',     x:890, y:400, inimigos:['esqueleto','polvo','tubarao'],   chefe:'afogado'}
+  ]}
+];
+
+// Estaleiro: melhorias do barco. custo = base × cresce^nível (dobrões) + material.
+// O barco só leva a tripulação de uma ilha a outra; as lutas são em terra.
+const BARCO = {
+  casco:     {nome:'Casco',        desc:'+10% de vida da tripulação por nível.',          max:30, base:60,  cresce:1.32, mat:'madeira'},
+  cozinha:   {nome:'Cozinha',      desc:'+1% de vida recuperada por segundo fora de luta, por nível.', max:20, base:80, cresce:1.36, mat:'ferro'},
+  velas:     {nome:'Velas',        desc:'+25% de velocidade de viagem por nível.',        max:15, base:50,  cresce:1.40, mat:'lona'},
+  enfermaria:{nome:'Enfermaria',   desc:'Quem está na reserva recupera +2% de vida por segundo a mais, por nível.', max:10, base:100, cresce:1.5, mat:'lona'},
+  porao:     {nome:'Porão',        desc:'+1 h de ganho offline e +5% de saque por nível.', max:10, base:120, cresce:1.55, mat:'madeira'},
+  carranca:  {nome:'Carranca',     desc:'+6% de dano da tripulação por nível.',           max:20, base:150, cresce:1.38, mat:'ferro'}
+};
+const MATERIAIS = {madeira:{nome:'Madeira', cor:'#b7814a'}, ferro:{nome:'Ferro', cor:'#9aa7b3'}, lona:{nome:'Lona', cor:'#e8dcc0'}};
+
+// Taverna (recrutar). Pesos por raridade e custo em pérolas.
+const TAVERNA = {recrutar1:10, recrutar10:90, pesos:[55,28,12,4,1], repetidoPerolas:[1,2,4,8,20]};
+
+// Equilíbrio geral.
+const EQUILIBRIO = {
+  zonaMeta:20,               // inimigos derrotados numa área para abrir a paliçada da próxima
+  porZona:6,                 // inimigos ao mesmo tempo em cada área
+  renasce:8,                 // segundos para um inimigo voltar
+  chefeRenasce:60,
+  perolasInicio:30, dobroesInicio:50,
+  offlineHoras:2,            // horas de ganho offline sem porão
+  offlineFator:.6,           // fração do ritmo real que rende offline
+  inimCresce:1.075,          // quanto os inimigos crescem por etapa
+  nivelCresce:1.065,         // quanto o personagem cresce por nível
+  nivelCusto:8, nivelCustoCresce:1.085,
+  estrelaBonus:.25           // +25% de força por estrela extra
+};
+
+// Mapas das ilhas: cada ilha é um mapa retangular em blocos, gerado sempre igual a partir do número da ilha.
+// Da esquerda para a direita: cais (seguro, onde o barco atraca) → Área 1 → Área 2 → Área 3 → covil do chefe.
+// Entre as áreas há paliçadas que abrem depois de ZONA_META vitórias na área anterior.
+const TEMAS_ILHA = [ // um por mar
+  {chao:'#6aa84f', chao2:'#5c9a42', areia:'#ead39a', trilha:'#c8a46a', rocha:'#8a7d6a', copa:'#3f8f3a', arvore:'palmeira', densidade:.10, agua:'#2a8fc0', agua2:'#1d6f9a',
+   zonas:['Praia das Conchas','Coqueiral','Morro do Vigia','Covil']},
+  {chao:'#3f8f4a', chao2:'#347a3e', areia:'#d9c48a', trilha:'#9a7a4a', rocha:'#5e6a52', copa:'#1f6a35', arvore:'selva',    densidade:.20, agua:'#1f9e86', agua2:'#157a68',
+   zonas:['Mangue','Selva Fechada','Templo Coberto','Covil']},
+  {chao:'#4d5560', chao2:'#424a54', areia:'#9a9484', trilha:'#6a6258', rocha:'#33383f', copa:'#2a2f36', arvore:'morta',    densidade:.09, agua:'#26407a', agua2:'#18295a',
+   zonas:['Costa dos Ossos','Brejo Negro','Catacumbas','Covil']}
+];
