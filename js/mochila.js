@@ -53,12 +53,12 @@ function detalheItem(S, it) {
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-mo]'); if (!el) return;
   const a = el.dataset.mo, v = el.dataset.v, S = Motor.S;
-  if (a === 'irFicha') { vistaTrip = 'perso'; location.hash = 'tripulacao'; return; } // data-a="ficha" já escolheu o personagem
+  if (a === 'irFicha') { setTimeout(() => { vistaTrip = 'perso'; JAN.abrir('tripulacao'); }, 0); return; } // data-a="ficha" já escolheu o personagem
   if (a === 'filtro') { mochFiltro = v; }
   if (a === 'item') { mochSel = +v; mochVender = null; }
   if (a === 'equipar') { const e = Acoes.equipar(v, el.dataset.k, mochSel); if (e) aviso(e, true); else { aviso(`Equipado em ${PID[v].nome}.`); salvar(); } }
   if (a === 'tirar') { const dn = donoItem(S, mochSel); if (dn) { Acoes.desequipar(dn.id, dn.k); salvar(); } }
   if (a === 'melhorar') { const e = Acoes.melhorarItem(mochSel); if (e) aviso(e, true); else { salvar(); hud(); } }
   if (a === 'vender') { if (mochVender !== mochSel) mochVender = mochSel; else { const it = itemDe(S, mochSel), pv = precoItem(it); Acoes.venderItem(mochSel); aviso(`Vendido por ${fmt(pv)} dobrões.`); mochSel = null; mochVender = null; salvar(); hud(); } }
-  if (tela === 'mochila') desenharMochila();
+  if (visivel('mochila')) desenharMochila();
 });

@@ -205,7 +205,7 @@ function desenharBoneco(cv, t, sombra) {
   else { const im = imgAliado(t.id); if (im.complete && im.naturalWidth) { const s = Math.min(w, h) * .7; g.drawImage(im, w / 2 - s / 2, base - s - h * .04, s, s); } }
 }
 function passoPalco(now) {
-  const cv = $('palcoCv'); if (!cv || tela !== 'tripulacao') return; const dt = Math.min(.05, (now - palcoUlt) / 1000); palcoUlt = now;
+  const cv = $('palcoCv'); if (!cv || !visivel('tripulacao') || JAN.minimizada('tripulacao')) return; const dt = Math.min(.05, (now - palcoUlt) / 1000); palcoUlt = now;
   const t = palcoT, ag = Date.now();
   if (palcoAnim === 'andar') { t.movT = ag; t.anda += dt * 4; } else t.movT = 0;
   if (t.buff > 0) { t.buff -= dt; if (t.buff <= 0) { t.buff = 0; if (palcoAnim === 'forma') marcarAnim('parado'); } }
@@ -239,9 +239,9 @@ document.addEventListener('click', ev => {
   if (a === 'tirar') { Acoes.desequipar(fichaId, v); salvar(); fecharModal(); desenharTripulacao(); }
   if (a === 'melhorar') { const e = Acoes.melhorarItem(+v); if (e) aviso(e, true); else { salvar(); hud(); desenharTripulacao(); } }
 });
-addEventListener('keydown', e => {
-  if (tela !== 'tripulacao' || vistaTrip !== 'perso') return;
-  if (e.key === 'Escape' && ptModal) { fecharModal(); return; }
+document.addEventListener('keydown', e => {
+  if (!visivel('tripulacao') || vistaTrip !== 'perso' || JAN.topo() !== 'tripulacao') return;
+  if (e.key === 'Escape' && ptModal) { fecharModal(); e.stopImmediatePropagation(); return; }
   if (/input|textarea|select/i.test(document.activeElement?.tagName || '') || ptModal) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const b = document.querySelector(`[data-pa="${e.key === 'ArrowLeft' ? 'ant' : 'prox'}"]`); if (b && !b.disabled) b.click(); }
-});
+}, true);

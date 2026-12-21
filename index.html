@@ -10,22 +10,6 @@
 <link rel="stylesheet" href="css/jogo.css">
 </head>
 <body>
-<header id="topo" hidden>
-  <div class="wrap topo-l">
-    <a class="logo" href="#ilha">Velas do Abismo</a>
-    <div class="res">
-      <span class="rc dob" title="Dobrões"><i></i><b id="rDob">0</b></span>
-      <span class="rc per" title="Pérolas"><i></i><b id="rPer">0</b></span>
-      <span class="rc mad" title="Madeira"><i></i><b id="rMad">0</b></span>
-      <span class="rc fer" title="Ferro"><i></i><b id="rFer">0</b></span>
-      <span class="rc lon" title="Lona"><i></i><b id="rLon">0</b></span>
-    </div>
-  </div>
-  <nav class="wrap" id="nav">
-    <a href="#ilha">Ilha</a><a href="#auto">Caça auto<i id="nAuto" class="liga" hidden>on</i></a><a href="#mapa">Mapa</a><a href="#mar">Navegação</a><a href="#tripulacao">Tripulação</a><a href="#mochila">Mochila</a><a href="#taverna">Taverna</a><a href="#estaleiro">Estaleiro</a><a href="#config">Configurações</a>
-  </nav>
-</header>
-
 <main class="wrap">
   <section class="tela" id="t-inicio">
     <div class="inicio">
@@ -37,17 +21,39 @@
   </section>
 
   <section class="tela" id="t-ilha">
-    <div class="palco-box cheia">
-      <div class="palco-cv"><canvas id="cv" aria-label="Mapa da ilha. Toque no chão para andar e num inimigo para atacar."></canvas>
-        <div class="ov ov-cab bat-cab"><div><b id="bIlha"></b> <span id="bMar"></span></div><div id="bZona"></div></div>
-        <div class="ov ov-esq"><div id="bTime" aria-label="Equipe (teclas 1, 2, 3)"></div></div>
-        <div class="ov ov-dir"><canvas id="mm" width="240" height="144" aria-label="Minimapa da ilha"></canvas><button class="bt pq" data-a="auto" id="btAuto"></button></div>
-        <div class="ov ov-log" id="log" aria-live="polite"></div>
-        <div id="zonas" hidden></div>
-        <button class="bt-hab" id="btHab" data-a="hab" data-v="1" aria-label="Usar habilidade especial (tecla Q)"><span class="hab-ic" id="habIc"></span><span class="hab-cd"></span><b id="habTxt"></b><kbd>Q</kbd></button>
-        <button class="bt-hab hab3" id="btHab3" data-a="hab" data-v="3" aria-label="Ativar forma (tecla R)"><span class="hab-ic" id="habIc3"></span><span class="hab-cd"></span><b id="habTxt3"></b><kbd>R</kbd></button>
-        <button class="bt-hab hab4" id="btHab4" data-a="hab" data-v="4" aria-label="Usar terceira habilidade (tecla F)"><span class="hab-ic" id="habIc4"></span><span class="hab-cd"></span><b id="habTxt4"></b><kbd>F</kbd></button>
-        <button class="bt-hab hab2" id="btHab2" data-a="hab" data-v="2" aria-label="Usar segunda habilidade (tecla E)"><span class="hab-ic" id="habIc2"></span><span class="hab-cd"></span><b id="habTxt2"></b><kbd>E</kbd></button></div>
+    <div class="mundo"><canvas id="cv" aria-label="Mapa da ilha. Toque no chão para andar e num inimigo para atacar."></canvas></div>
+    <div id="hud" class="hud">
+      <!-- superior esquerdo: personagem em campo e equipe -->
+      <div class="hp-status mmo" id="hudStatus"></div>
+      <div class="hp-equipe mmo"><div class="mmo-cab"><b>Equipe</b><small>teclas 1, 2, 3</small></div><div id="bTime" aria-label="Equipe (teclas 1, 2, 3)"></div></div>
+      <!-- superior central: atalhos e recursos -->
+      <div class="hp-atalhos">
+        <nav class="mmo atalhos" id="atalhos" aria-label="Janelas do jogo"></nav>
+        <div class="mmo recursos">
+          <span class="rc dob" title="Dobrões"><i></i><b id="rDob">0</b></span><span class="rc per" title="Pérolas"><i></i><b id="rPer">0</b></span>
+          <span class="rc mad" title="Madeira"><i></i><b id="rMad">0</b></span><span class="rc fer" title="Ferro"><i></i><b id="rFer">0</b></span><span class="rc lon" title="Lona"><i></i><b id="rLon">0</b></span>
+          <i id="nAuto" hidden></i></div>
+      </div>
+      <!-- superior direito: localização e minimapa -->
+      <div class="hp-local mmo"><div class="mmo-cab"><b id="bIlha"></b><small id="bMar"></small></div>
+        <canvas id="mm" width="240" height="144" aria-label="Minimapa da ilha"></canvas>
+        <div class="local-info" id="hudLocal"></div><div id="bZona" class="local-chefe"></div>
+        <button class="mmo-bt" data-a="auto" id="btAuto"></button></div>
+      <!-- lateral direita: monitor da caça -->
+      <div class="hp-farm mmo" id="hudFarm"></div>
+      <!-- inferior esquerdo: diário -->
+      <div class="hp-log mmo"><div class="mmo-cab"><b>Diário de bordo</b><button class="mmo-x" data-hud="log" aria-label="Recolher diário">–</button></div><div id="log" class="log-corpo" aria-live="polite"></div></div>
+      <!-- inferior central: habilidades e atalhos rápidos -->
+      <div class="hp-barra mmo">
+        <div class="barra-hab">
+          <button class="bt-hab hab3" id="btHab3" data-a="hab" data-v="3" aria-label="Ativar forma (tecla R)"><span class="hab-ic" id="habIc3"></span><span class="hab-cd"></span><b id="habTxt3"></b><kbd>R</kbd></button>
+          <button class="bt-hab hab4" id="btHab4" data-a="hab" data-v="4" aria-label="Usar terceira habilidade (tecla F)"><span class="hab-ic" id="habIc4"></span><span class="hab-cd"></span><b id="habTxt4"></b><kbd>F</kbd></button>
+          <button class="bt-hab hab2" id="btHab2" data-a="hab" data-v="2" aria-label="Usar segunda habilidade (tecla E)"><span class="hab-ic" id="habIc2"></span><span class="hab-cd"></span><b id="habTxt2"></b><kbd>E</kbd></button>
+          <button class="bt-hab" id="btHab" data-a="hab" data-v="1" aria-label="Usar habilidade especial (tecla Q)"><span class="hab-ic" id="habIc"></span><span class="hab-cd"></span><b id="habTxt"></b><kbd>Q</kbd></button>
+        </div>
+        <div class="barra-rapida" id="barraRapida"></div>
+      </div>
+      <div id="zonas" hidden></div>
     </div>
   </section>
 
@@ -111,6 +117,7 @@
 <script src="js/folhas.js"></script>
 <script src="js/desenho-ilha.js"></script>
 <script src="js/mochila.js"></script>
+<script src="js/janelas.js"></script>
 <script src="js/telas.js"></script>
 <script src="js/personagem.js"></script>
 </body>

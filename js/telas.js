@@ -4,9 +4,12 @@
 const $ = id => document.getElementById(id);
 let tela = '', marVisto = 0, fichaId = null, ultimaRecruta = [], vistaTrip = 'colecao'; // vistaTrip: 'colecao' (grade) ou 'perso' (tela do personagem, js/personagem.js)
 const LOG = [];
+// O mundo (ilha) fica sempre na tela; as outras abas abrem como janelas por cima (js/janelas.js).
+const naIlha = () => !!Motor.S && tela !== 'inicio';
+const visivel = k => k === 'ilha' ? naIlha() : typeof JAN !== 'undefined' && JAN.abertas.has(k);
 
 function aviso(txt, ruim) { const a = $('aviso'); a.textContent = txt; a.className = 'on' + (ruim ? ' ruim' : ''); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.className = '', 2600); }
-function diario(txt, cls = '') { LOG.unshift({txt, cls}); LOG.length = Math.min(LOG.length, 40); if (tela === 'ilha') desenharLog(); }
+function diario(txt, cls = '') { LOG.unshift({txt, cls}); LOG.length = Math.min(LOG.length, 40); if (naIlha()) desenharLog(); }
 function salvar() { if (Motor.S) Salvar.gravar(Motor.S); }
 Motor.onSalvar = salvar;
 const nomeIlha = i => ILHAS[i].nome;
@@ -43,14 +46,14 @@ function imagemDe(chave, svg, src) {
 const imgAliado = id => { const p = PID[id], fr = !p.imagem && Folhas.retrato(id); return imagemDe('p:' + id + (fr ? ':f' : ''), p.imagem || fr ? '' : Arte.retrato(p, 120), p.imagem || fr || null); };
 // Retrato em HTML: imagem própria, rosto da folha de sprites ou o desenho do jogo.
 function retratoP(p, tam) { const fr = !p.imagem && Folhas.retrato(p.id); return fr ? `<img class="retrato-img" src="${fr}" alt="${esc(p.nome)}" width="${tam}" height="${tam}" style="--rc:${RAR[tierDe(p.id)].cor}">` : Arte.retrato(p, tam); }
-function aoMudarFolha(id) { sigTime = ''; if (tela === 'tripulacao') desenharTripulacao(); }
+function aoMudarFolha(id) { sigTime = ''; if (visivel('tripulacao')) desenharTripulacao(); }
 const imgInimigo = t => { const e = INIMIGOS[t]; return imagemDe('i:' + t, e.imagem ? '' : Arte.inimigo(t, 120), e.imagem || null); };
-function tamanhoCanvas() { if (tela === 'ilha') { const topo = cv.getBoundingClientRect().top + scrollY; cv.style.height = Math.max(360, innerHeight - topo - 10) + 'px'; } const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; const w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv._dpr = d; } }
+function tamanhoCanvas() { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; const w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv._dpr = d; } }
 addEventListener('resize', tamanhoCanvas);
 const px = p => ({x:p.x * TL, y:p.y * TL - 30});
 
 function processarEventos() {
-  const S = Motor.S, ve = tela === 'ilha' && !document.hidden;
+  const S = Motor.S, ve = naIlha() && !document.hidden;
   while (Motor.eventos.length) {
     const e = Motor.eventos.shift();
     if (e.t === 'abate') {
@@ -63,14 +66,14 @@ function processarEventos() {
     if (e.t === 'liberou') { diario(`Rota aberta para ${nomeIlha(e.ilha)}! Zarpe pela Navegação.`, 'bom'); aviso(`Nova rota: ${nomeIlha(e.ilha)}`); continue; }
     if (e.t === 'fim') { diario('Você venceu o Trono do Abismo. Os mares são seus!', 'bom'); continue; }
     if (e.t === 'zarpou') { diario(`Zarpamos para ${nomeIlha(e.para)} (${Math.ceil(e.dur)} s).`); atualizarPainelIlha(); continue; }
-    if (e.t === 'chegou') { diario(`Terra à vista: ${nomeIlha(e.ilha)}. A tripulação desembarcou no cais.`, 'bom'); aviso(`Chegamos em ${nomeIlha(e.ilha)}`); if (tela === 'mar') R.mar(); atualizarPainelIlha(); continue; }
+    if (e.t === 'chegou') { diario(`Terra à vista: ${nomeIlha(e.ilha)}. A tripulação desembarcou no cais.`, 'bom'); aviso(`Chegamos em ${nomeIlha(e.ilha)}`); if (visivel('mar')) R.mar(); atualizarPainelIlha(); continue; }
     if (e.t === 'entrou') { atualizarPainelIlha(); continue; }
     if (e.t === 'troca' && e.forcado) diario(`${PID[e.id].nome} entrou em campo no lugar de quem caiu.`);
     if (e.t === 'descanso') { diario('Vida baixa: voltando ao cais para descansar.'); continue; }
     if (e.t === 'descansou') { diario('Descansado. De volta à caça.'); continue; }
     if (e.t === 'fragmentos') { diario(`+${e.q} fragmento${e.q > 1 ? 's' : ''} de ${PID[e.id].nome}.`, 'bom'); continue; }
     if (e.t === 'evoluiu') continue;
-    if (e.t === 'nivel') { diario(`${PID[e.id].nome} subiu para o nível ${e.lv}.`, 'bom'); const t = Ilha.trip.find(t => t.id === e.id); if (t && t === Ilha.lider && tela === 'ilha') { const q = px(t); Efeitos.texto(q.x, q.y - 64, 'Nível ' + e.lv + '!', '#ffd166', true); } continue; }
+    if (e.t === 'nivel') { diario(`${PID[e.id].nome} subiu para o nível ${e.lv}.`, 'bom'); const t = Ilha.trip.find(t => t.id === e.id); if (t && t === Ilha.lider && naIlha()) { const q = px(t); Efeitos.texto(q.x, q.y - 64, 'Nível ' + e.lv + '!', '#ffd166', true); } continue; }
     if (e.t === 'item') { diario(`Item encontrado: ${ITENS[e.b].nome} (${RAR[e.r].nome}).`, 'bom'); continue; }
     if (e.t === 'levantou') { diario(`${PID[e.id].nome} se recuperou na reserva.`); continue; }
     if (!ve) continue;
@@ -127,11 +130,11 @@ cv.addEventListener('pointerdown', ev => {
 });
 
 function atualizarPainelIlha() {
-  const S = Motor.S; if (!S || tela !== 'ilha') return;
+  const S = Motor.S; if (!S || !naIlha()) return;
   const il = ILHAS[S.ilha], th = TEMAS_ILHA[il.mar];
   $('bIlha').textContent = S.viagem ? 'Em alto-mar' : il.nome;
-  $('bMar').textContent = ' · ' + MARES[il.mar].nome;
-  $('bZona').innerHTML = S.viagem ? '' : S.conc[S.ilha] ? 'Chefe vencido ⚑' : `Chefe: <b class="chefe">${esc(INIMIGOS[il.chefe].nome)}</b>`;
+  $('bMar').textContent = MARES[il.mar].nome;
+  $('bZona').innerHTML = S.viagem ? '' : S.conc[S.ilha] ? 'Chefe vencido' : `Chefe: <b class="chefe">${esc(INIMIGOS[il.chefe].nome)}</b>`;
   $('btAuto').textContent = S.auto ? 'Automático: ligado' : 'Automático: desligado';
   $('btAuto').classList.toggle('on', S.auto);
   const Z = zonasDe(S, S.ilha);
@@ -170,7 +173,7 @@ function botaoHabN(n) {
   b.style.setProperty('--p', pct + '%'); b.classList.toggle('ativa', ativa); b.classList.toggle('pronto', pronto && !ativa); b.classList.toggle('pedido', ped > 0);
   $('habTxt' + sx).textContent = ativa ? Math.ceil(L.buff) + '' : ped > 0 ? '…' : pronto ? '' : Math.ceil(sk) + '';
 }
-function desenharLog() { $('log').innerHTML = LOG.slice(0, 4).map(l => `<p class="${l.cls}">${esc(l.txt)}</p>`).join('') || '<p class="ds">A tripulação está pronta.</p>'; }
+function desenharLog() { $('log').innerHTML = LOG.slice(0, 12).map(l => `<p class="${l.cls}">${esc(l.txt)}</p>`).join('') || '<p class="ds">A tripulação está pronta.</p>'; }
 
 // ---------------- mapa de navegação ----------------
 function desenharCarta() {
@@ -355,7 +358,7 @@ function estadoAuto() {
 function desenharAuto() {
   const S = Motor.S, A = S.autoCfg, se = Motor.sess, h = Math.max(1 / 60, (Date.now() - se.t0) / 3600000), il = ILHAS[S.ilha], th = TEMAS_ILHA[il.mar];
   const area = S.zonaCaca === 3 ? 'Covil do chefe' : `Área ${S.zonaCaca + 1} · ${th.zonas[S.zonaCaca]}`;
-  $('t-auto').innerHTML = `<div class="cab"><div><h1>Caça automática</h1><p>Monte as regras uma vez e o seu pirata caça sozinho, inclusive com o jogo fechado.</p></div></div>
+  ($('t-auto').querySelector('.jan-corpo') || $('t-auto')).innerHTML = `<div class="cab"><div><h1>Caça automática</h1><p>Monte as regras uma vez e o seu pirata caça sozinho, inclusive com o jogo fechado.</p></div></div>
   <div class="auto-topo ${S.auto ? 'on' : ''}">
     <button class="auto-liga" data-a="auto" aria-pressed="${S.auto}"><span class="auto-anel">${ICO.alvo}</span><b>${S.auto ? 'Caçando' : 'Desligada'}</b><small>${S.auto ? 'toque para parar' : 'toque para ligar'} · Espaço</small></button>
     <div class="auto-estado"><div class="ds">Agora</div><b id="auEstado">${esc(estadoAuto())}</b><div class="ds">${esc(il.nome)} · ${esc(area)}</div><div class="ds">Em campo: <b>${esc(PID[Ilha.lider ? Ilha.lider.id : S.time[0]].nome)}</b></div></div>
@@ -432,16 +435,22 @@ const R = {
   mar() { desenharCarta(); }, tripulacao: desenharTripulacao, mochila: desenharMochila, taverna: desenharTaverna, estaleiro: desenharEstaleiro, config: desenharConfig,
   inicio: telaInicio
 };
+// Rotas: #ilha (só o mundo) ou o nome de uma janela (#mochila, #tripulacao...), que abre por cima do mundo.
 function rota() {
   let h = location.hash.slice(1) || 'ilha'; if (h === 'batalha') h = 'ilha';
   if (!Motor.S) h = 'inicio'; else if (h === 'inicio' || !R[h]) h = 'ilha';
-  tela = h; document.body.classList.toggle('na-ilha', h === 'ilha'); if (h === 'ilha') setTimeout(tamanhoCanvas, 0);
-  document.querySelectorAll('.tela').forEach(s => s.classList.toggle('on', s.id === 't-' + h));
-  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + h));
-  $('topo').hidden = !Motor.S;
+  const inicio = h === 'inicio'; document.body.classList.toggle('na-ilha', !inicio); document.body.classList.toggle('no-inicio', inicio);
+  $('t-inicio').classList.toggle('on', inicio); $('t-ilha').classList.toggle('on', !inicio);
+  if (inicio) { tela = 'inicio'; JAN.fecharTodas(); telaInicio(); return; }
+  if (tela === 'inicio' || !tela) tela = 'ilha';
+  setTimeout(tamanhoCanvas, 0); R.ilha(); desenharHud(true);
+  if (h !== 'ilha') JAN.abrir(h); else JAN.fecharTodas(); hud();
+}
+// Desenha o conteúdo de uma janela aberta.
+function prepararJanela(h) {
   if (h === 'mapa') { mapaIlha = Motor.S.viagem ? Motor.S.viagem.para : Motor.S.ilha; mapaMar = ILHAS[mapaIlha].mar; }
   if (h === 'mar') marVisto = ILHAS[Motor.S.viagem ? Motor.S.viagem.para : Motor.S.ilha].mar;
-  R[h](); hud();
+  R[h]();
 }
 addEventListener('hashchange', rota);
 
@@ -450,7 +459,7 @@ document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, v = el.dataset.v, S = Motor.S;
   if (a === 'capitao') { Motor.S = novoEstado(v); Ilha.sair(); salvar(); diario(`${PID[v].nome} levanta âncora em ${nomeIlha(0)}.`, 'bom'); location.hash = 'ilha'; rota(); return; }
-  if (a === 'auto') { Acoes.alternarAuto(); atualizarPainelIlha(); if (tela === 'auto') desenharAuto(); }
+  if (a === 'auto') { Acoes.alternarAuto(); atualizarPainelIlha(); if (visivel('auto')) desenharAuto(); }
   if (a === 'autoCfg') { Acoes.autoCfg(v, el.dataset.w); salvar(); desenharAuto(); }
   if (a === 'autoPerfil') { Acoes.autoPerfil(v); salvar(); desenharAuto(); aviso(`Perfil ${AUTO_PERFIS[v].nome} em uso.`); }
   if (a === 'sessao') { Acoes.zerarSessao(); desenharAuto(); }
@@ -461,7 +470,7 @@ document.addEventListener('click', ev => {
   if (a === 'zona') { const e = Acoes.zonaCaca(+v); if (e) aviso(e, true); else { Ilha.alvo = null; Ilha.cam = []; } atualizarPainelIlha(); }
   if (a === 'verMar') { marVisto = +v; desenharCarta(); }
   if (a === 'ilha') desenharInfoIlha(+v);
-  if (a === 'zarpar') { const e = Acoes.viajar(+v); if (e) aviso(e, true); else { salvar(); if (tela === 'mar') desenharCarta(); else location.hash = 'ilha'; } }
+  if (a === 'zarpar') { const e = Acoes.viajar(+v); if (e) aviso(e, true); else { salvar(); if (visivel('mar')) desenharCarta(); else location.hash = 'ilha'; } }
   if (a === 'ficha') { fichaId = v; vistaTrip = S.pers[v] ? 'perso' : 'colecao'; desenharTripulacao(); if (vistaTrip === 'perso') scrollTo({top:0, behavior:'smooth'}); }
   if (a === 'evoluir') { const e = Acoes.evoluir(fichaId); if (e) aviso(e, true); else { const d = S.pers[fichaId]; aviso(`${PID[fichaId].nome} agora é ${RAR[d.tier].nome} ${'★'.repeat(d.est)}.`); } salvar(); desenharTripulacao(); }
   if (a === 'nivel') { const n = Acoes.subirNivel(fichaId, +v); if (n) aviso(`${PID[fichaId].nome} subiu ${n} nível${n > 1 ? 'is' : ''}.`); desenharTripulacao(); salvar(); }
@@ -496,12 +505,12 @@ document.addEventListener('click', ev => {
   if (a === 'teste') { for (let k = 0; k < 8; k++) novoItem(S, 2); for (const id in S.pers) if (noElenco(id)) S.pers[id].frag = (S.pers[id].frag || 0) + 100; S.per += 500; S.dob += 1e5; for (const k in S.mat) S.mat[k] += 300; aviso('Recursos de teste adicionados.'); }
   hud();
 });
-document.addEventListener('keydown', ev => { if (/^[qerf]$/i.test(ev.key) && tela === 'ilha' && Motor.S && !ev.target.matches('input,textarea')) { usarHab('qerf'.indexOf(ev.key.toLowerCase()) + 1); return; } if (ev.key === ' ' && (tela === 'ilha' || tela === 'auto') && Motor.S && !ev.target.matches('input,textarea,button')) { ev.preventDefault(); Acoes.alternarAuto(); atualizarPainelIlha(); if (tela === 'auto') desenharAuto(); return; } if (tela === 'ilha' && Motor.S && !Motor.S.viagem && /^[1-3]$/.test(ev.key) && !ev.target.matches('input,textarea')) { const e = Ilha.trocar(Motor.S, +ev.key - 1); if (e) aviso(e, true); desenharTime(); return; } if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('g[data-a]')) { ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', {bubbles:true})); } });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && JAN.topo() && !ev.target.matches('input,textarea,select')) { JAN.fechar(JAN.topo()); return; } if (/^[qerf]$/i.test(ev.key) && naIlha() && Motor.S && !ev.target.matches('input,textarea,select')) { usarHab('qerf'.indexOf(ev.key.toLowerCase()) + 1); return; } if (ev.key === ' ' && (naIlha() || visivel('auto')) && Motor.S && !ev.target.matches('input,textarea,button')) { ev.preventDefault(); Acoes.alternarAuto(); atualizarPainelIlha(); if (visivel('auto')) desenharAuto(); return; } if (naIlha() && Motor.S && !Motor.S.viagem && /^[1-3]$/.test(ev.key) && !ev.target.matches('input,textarea')) { const e = Ilha.trocar(Motor.S, +ev.key - 1); if (e) aviso(e, true); desenharTime(); return; } if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('g[data-a]')) { ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', {bubbles:true})); } });
 function carregarSaveTexto(txt) {
   try { const d = migrar(JSON.parse(txt)); if (!d) throw 0; Motor.S = d; Ilha.sair(); salvar(); aviso('Save carregado.'); rota(); } catch (e) { aviso('Save inválido.', true); }
 }
 document.addEventListener('input', ev => { const k = ev.target.dataset.k; if (!k || !Motor.S) return; const v = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value; Acoes.autoCfg(k, v); const b = $('dv-' + k); if (b) b.textContent = rotuloA(k, v); });
-document.addEventListener('change', ev => { if (ev.target.dataset.k && Motor.S) { salvar(); if (ev.target.type === 'checkbox' || tela === 'auto') desenharAuto(); } });
+document.addEventListener('change', ev => { if (ev.target.dataset.k && Motor.S) { salvar(); if (ev.target.type === 'checkbox' || visivel('auto')) desenharAuto(); } });
 $('folhaArq').addEventListener('change', ev => {
   const f = ev.target.files[0], id = fichaId, tipo = folhaTipo, fmtEsc = folhaFormato; ev.target.value = ''; if (!f) return;
   const im = new Image(); im.onload = () => {
@@ -649,14 +658,14 @@ function quadro(agora) {
   const dt = Math.min(.1, (agora - ultimo) / 1000); ultimo = agora;
   if (Motor.S) {
     passo(dt); processarEventos();
-    if (tela === 'ilha') { quadroIlha(dt); botaoHab(); acum += dt; if (acum > .3) { acum = 0; desenharTime(); desenharMini($('mm')); if (++acum2 % 3 === 0) atualizarZonas(); } }
+    if (naIlha()) { if (Motor.S.auto) Motor.sess.autoSeg = (Motor.sess.autoSeg || 0) + dt; quadroIlha(dt); botaoHab(); acum += dt; if (acum > .3) { acum = 0; desenharTime(); desenharMini($('mm')); desenharHud(); if (++acum2 % 3 === 0) atualizarZonas(); } }
   }
   requestAnimationFrame(quadro);
 }
 // quando a aba fica escondida o requestAnimationFrame para; este relógio mantém a luta andando
 setInterval(() => { if (document.hidden && Motor.S) { for (let i = 0; i < 10; i++) passo(.1); processarEventos(); } }, 1000);
-setInterval(() => { if (Motor.S && tela === 'auto' && !(document.activeElement && document.activeElement.matches('input'))) desenharAuto(); if (Motor.S && tela === 'mapa' && !document.activeElement?.closest?.('#t-mapa button')) { const w = $('mapaVisao'); if (w.firstChild) w.replaceChildren(Object.assign(visaoIlha(mapaIlha, Motor.S), {className:'visao'})); } }, 2000);
-setInterval(() => { if (Motor.S) { atualizarTaxa(); salvar(); if (tela === 'mar' && Motor.S.viagem) desenharCarta(); if (tela === 'estaleiro' || tela === 'taverna') hud(); } }, 5000);
+setInterval(() => { if (Motor.S && visivel('auto') && !(document.activeElement && document.activeElement.matches('input'))) desenharAuto(); if (Motor.S && visivel('mapa') && !document.activeElement?.closest?.('#t-mapa button')) { const w = $('mapaVisao'); if (w.firstChild) w.replaceChildren(Object.assign(visaoIlha(mapaIlha, Motor.S), {className:'visao'})); } }, 2000);
+setInterval(() => { if (Motor.S) { atualizarTaxa(); salvar(); if (visivel('mar') && Motor.S.viagem) desenharCarta(); if (visivel('estaleiro') || visivel('taverna')) hud(); } }, 5000);
 addEventListener('beforeunload', salvar);
 
 // ---------------- início ----------------

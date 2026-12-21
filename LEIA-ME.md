@@ -119,3 +119,12 @@ ganha 50%. Chefes valem 10×. O tempo fora (offline) também dá XP.
 Aba com todos os itens: filtro por tipo, ordem (raridade, nível, força, mais novos), detalhe do item com atributos
 e o ganho do próximo nível, quem usa, equipar em qualquer personagem que tenha espaço compatível (mostra a troca),
 melhorar e vender (EQUIP_CFG.venda). Embaixo: materiais e fragmentos de cada personagem.
+
+## Interface estilo MMORPG (js/janelas.js)
+- O mundo (a ilha) fica sempre na tela, em tela cheia. Tudo o resto abre como **janela flutuante** por cima: Tripulação/Personagem, Mochila, Mapa, Navegação, Caça automática, Taverna, Estaleiro e Configurações.
+- Janelas: arraste pelo cabeçalho (a posição fica salva em `velas-do-abismo-v1-janelas`), minimize (botão – ou duplo clique no cabeçalho), feche no X ou com **Esc** (fecha a de cima). Várias podem ficar abertas; clicar numa traz para a frente. Em telas estreitas (< 760 px) a janela ocupa a tela toda.
+- O endereço (`#mochila`, `#tripulacao`...) segue a janela da frente, então recarregar reabre a mesma janela. `#ilha` fecha todas.
+- **HUD fixo**: status de quem está em campo (retrato, nome, tier, nível, vida, XP, poder, ATQ/DEF/velocidade) e equipe à esquerda; barra de atalhos e recursos no topo; local, minimapa, coordenadas, área e chefe à direita; **monitor de farm** abaixo (tempo, XP, XP/h, abates, abates/min, dobrões, dobrões/h, itens, quedas, tempo no automático, materiais; ↺ zera a sessão); diário embaixo à esquerda; barra de habilidades R F E Q, equipe e botões rápidos embaixo no centro. Diário e monitor podem ser recolhidos (fica salvo em `velas-do-abismo-v1-hud`).
+- Teclas: C personagem, H tripulação, B mochila, M mapa, N navegação, U caça automática, T taverna, Y estaleiro, O configurações; Q E F R habilidades; 1 2 3 troca de personagem; Esc fecha.
+- A tela do personagem dentro da janela usa 3 colunas (boneco com equipamentos e palco | identidade e atributos | habilidades e evolução) e se reorganiza sozinha quando a janela fica estreita (container queries).
+- Tudo no HUD vem de dados reais do jogo (`Motor.sess`, `atributos`, `Ilha.lider`). Sistemas que ainda não existem (missões, eventos, loja, jogadores online, canais) não aparecem.

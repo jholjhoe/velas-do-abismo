@@ -125,7 +125,7 @@ const precoItem = it => Math.round(EQUIP_CFG.venda * (it.r + 1) ** 2 * (1 + (it.
 const custoItem = it => Math.round(EQUIP_CFG.custo * EQUIP_CFG.custoCresce ** (it.lv - 1) * (it.r + 1));
 function novoItem(S, mar) {
   const ps = EQUIP_CFG.pesos.map((w, i) => w * (1 + mar * .6) ** i), r = pick(ps.map((_, i) => i), ps), bs = Object.keys(ITENS), b = bs[Math.floor(Math.random() * bs.length)];
-  S.itens = S.itens || []; S.itemSeq = (S.itemSeq || 0) + 1; const it = {u:S.itemSeq, b, r, lv:1}; S.itens.push(it); ev({t:'item', u:it.u, b, r}); return it;
+  S.itens = S.itens || []; S.itemSeq = (S.itemSeq || 0) + 1; const it = {u:S.itemSeq, b, r, lv:1}; S.itens.push(it); Motor.sess.itens++; ev({t:'item', u:it.u, b, r}); return it;
 }
 // Corpo a corpo: espadas, punhos, garras. O resto ataca de longe.
 const alcance = k => ['corte', 'impacto', 'garra'].includes(PODERES[k].anim) ? 1.5 : 5;
@@ -141,7 +141,7 @@ function inimigoStats(n, chefe) {
 const dano = (atk, def) => Math.max(1, Math.round(atk * atk / (atk + def) * (.9 + Math.random() * .2)));
 
 // ---------------- recompensas (chamadas pela simulação da ilha) ----------------
-const Motor = {S:null, eventos:[], janela:[], onSalvar:null, sess:{t0:Date.now(), abates:0, dob:0, per:0, quedas:0, mats:{madeira:0, ferro:0, lona:0}}};
+const Motor = {S:null, eventos:[], janela:[], onSalvar:null, sess:{t0:Date.now(), abates:0, dob:0, per:0, quedas:0, xp:0, itens:0, autoSeg:0, mats:{madeira:0, ferro:0, lona:0}}};
 function ev(e) { Motor.eventos.push(e); if (Motor.eventos.length > 300) Motor.eventos.shift(); }
 function ganhar(S, dob) { S.dob += dob; Motor.janela.push([Date.now(), dob]); }
 const zonasDe = (S, i) => S.zonas[i] || (S.zonas[i] = [0, 0, 0]);
@@ -171,7 +171,7 @@ function recompensa(S, tipo, z, chefe, quem) {
   if (Math.random() < (chefe ? EQUIP_CFG.chefe : EQUIP_CFG.abate)) novoItem(S, ILHAS[i].mar);
   // XP: quem derrotou ganha tudo, o resto da equipe ganha uma parte
   const xp = Math.ceil(XP_CFG.inimigo * XP_CFG.inimCresce ** nivelZona(i, z) * (chefe ? XP_CFG.chefe : 1)), mata = quem || S.time[0];
-  for (const id of S.time) ganharXp(S, id, id === mata ? xp : Math.ceil(xp * XP_CFG.equipe));
+  for (const id of S.time) { const q = id === mata ? xp : Math.ceil(xp * XP_CFG.equipe); ganharXp(S, id, q); Motor.sess.xp += q; }
   const se = Motor.sess; se.abates++; se.dob += dob; se.per += per; for (const k in mats) se.mats[k] += mats[k];
   ev({t:'abate', tipo, dob, per, mats, chefe});
   if (chefe && Motor.onSalvar) Motor.onSalvar();
@@ -183,7 +183,7 @@ const Acoes = {
   autoCfg(k, v) { const A = Motor.S.autoCfg, p = autoPadrao(); if (!(k in p)) return; A[k] = typeof p[k] === 'number' ? +v : typeof p[k] === 'boolean' ? (v === true || v === 'true') : String(v); },
   autoPerfil(id) { const P = AUTO_PERFIS[id]; if (P) Object.assign(Motor.S.autoCfg, P.cfg); },
   luta(id, v) { const S = Motor.S; S.luta = S.luta || {}; if (v === 'perto' || v === 'longe') S.luta[id] = v; else delete S.luta[id]; Ilha.atualizarTripulacao(); },
-  zerarSessao() { Motor.sess = {t0:Date.now(), abates:0, dob:0, per:0, quedas:0, mats:{madeira:0, ferro:0, lona:0}}; },
+  zerarSessao() { Motor.sess = {t0:Date.now(), abates:0, dob:0, per:0, quedas:0, xp:0, itens:0, autoSeg:0, mats:{madeira:0, ferro:0, lona:0}}; },
   zonaCaca(z) { const S = Motor.S; if (!zonaAberta(S, S.ilha, z)) return 'Esta área ainda está fechada.'; S.zonaCaca = z; S.auto = true; return null; },
   viajar(destino) {
     const S = Motor.S;
