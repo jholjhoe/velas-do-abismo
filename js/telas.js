@@ -187,7 +187,7 @@ function previaFolha() {
   folhaPrevT = setInterval(() => {
     const a = $('folhaPrev'), b = $('espPrev'); if (!a && !b) { clearInterval(folhaPrevT); return; }
     const f = Folhas.de(id), e = Folhas.de(id, 'esp');
-    if (a && f) { const g2 = a.getContext('2d'), lin = Math.floor(k / 8) % 4, col = k % 4; g2.clearRect(0, 0, 160, 160); g2.drawImage(f, col * C, lin * C, C, C, 0, 0, 160, 160); }
+    if (a && f) { const g2 = a.getContext('2d'), lin = Math.floor(k / 8) % Folhas.linhas(f), col = k % 4; g2.clearRect(0, 0, 160, 160); g2.drawImage(f, col * C, lin * C, C, C, 0, 0, 160, 160); }
     if (b && e) { const g3 = b.getContext('2d'), i = k % 20; g3.clearRect(0, 0, 160, 160); if (i < 16) g3.drawImage(e, (i & 3) * C, (i >> 2) * C, C, C, 0, 0, 160, 160); else g3.drawImage(e, 3 * C, 3 * C, C, C, 0, 0, 160, 160); }
     k++; }, 1000 / 12);
 }
@@ -226,7 +226,7 @@ function desenharFicha() {
     </div>
     <div class="folha-box"><h3>Sprite no mapa</h3>
       ${Folhas.de(p.id) ? `<canvas id="folhaPrev" width="160" height="160" class="folha-prev" aria-label="Prévia da folha de sprites"></canvas>` : '<p class="ds">Sem folha de sprites: no mapa aparece o retrato com um corpinho.</p>'}
-      <p class="ds">Envie uma folha 4×4 virada para a direita: linha 1 parado, 2 andando, 3 atacando, 4 caindo. O fundo branco sai sozinho. Fica salva só neste navegador.</p>
+      <p class="ds">Envie uma folha 4×4 (só de lado, virada para a direita: parado, andando, atacando, caindo) ou uma folha 4×6 de quatro direções (parado de frente, andando de frente, de costas, de lado, atacando, caindo). O jogo reconhece pelo formato. O fundo branco sai sozinho. Fica salva só neste navegador.</p>
       <div class="acoes"><button class="bt sec pq" data-a="folhaEnviar" data-v="">Enviar folha de sprites</button>${Salvar.folhaCarregar(p.id) ? '<button class="bt perigo pq" data-a="folhaTirar" data-v="">Remover folha</button>' : ''}</div>
       <h3>Animação da habilidade especial</h3>
       ${Folhas.de(p.id, 'esp') ? `<canvas id="espPrev" width="160" height="160" class="folha-prev" aria-label="Prévia da habilidade especial"></canvas>` : '<p class="ds">Sem animação própria: a habilidade usa o efeito do poder.</p>'}
@@ -424,7 +424,7 @@ document.addEventListener('input', ev => { const k = ev.target.dataset.k; if (!k
 document.addEventListener('change', ev => { if (ev.target.dataset.k && Motor.S) { salvar(); if (ev.target.type === 'checkbox' || tela === 'auto') desenharAuto(); } });
 $('folhaArq').addEventListener('change', ev => {
   const f = ev.target.files[0], id = fichaId, tipo = folhaTipo; ev.target.value = ''; if (!f) return;
-  const im = new Image(); im.onload = () => { const c = Folhas.processar(im); let url = c.toDataURL('image/png'); if (url.length > 2e6) url = c.toDataURL('image/webp', .9);
+  const im = new Image(); im.onload = () => { const c = Folhas.processar(im, tipo); let url = c.toDataURL('image/png'); if (url.length > 2e6) url = c.toDataURL('image/webp', .9);
     if (!Salvar.folhaGravar(id, url, tipo)) { aviso('Não coube no navegador. Tente uma imagem menor.', true); return; }
     Folhas.esquecer(id, tipo); Folhas.cache[id + ':' + tipo] = c; aoMudarFolha(id); aviso(tipo ? `Habilidade de ${PID[id].nome} animada!` : `Folha de ${PID[id].nome} pronta!`); URL.revokeObjectURL(im.src); };
   im.onerror = () => aviso('Não consegui ler essa imagem.', true); im.src = URL.createObjectURL(f);

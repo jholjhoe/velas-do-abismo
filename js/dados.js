@@ -19,7 +19,9 @@ const JOGO = {
 // Folha de sprites dos personagens: 4 colunas × 4 linhas, todos virados para a DIREITA.
 // Linha 1 parado, linha 2 andando, linha 3 atacando, linha 4 caindo/derrotado.
 // Fundo branco (ou transparente) e linhas de grade são removidos sozinhos.
-const FOLHA = {cols:4, linhas:4, parado:0, anda:1, ataque:2, derrota:3, fps:{parado:5, anda:10, ataque:12, derrota:8, especial:14}, altura:96};
+const FOLHA = {cols:4, linhas:4, parado:0, anda:1, ataque:2, derrota:3, fps:{parado:5, anda:10, ataque:12, derrota:8, especial:14}, altura:96,
+  // folha de 4 direções: 4 colunas × 6 linhas (parado de frente, andando de frente, de costas, de lado, ataque de lado, queda)
+  dir4:{linhas:6, parado:0, frente:1, costas:2, lado:3, ataque:4, derrota:5}};
 // "luta": 'perto' (corpo a corpo) ou 'longe'. Vazio = decide pelo tipo do poder.
 //   Também dá para escolher na ficha do personagem.
 // "especial": outra folha 4×4 só da habilidade especial. Os 16 quadros tocam em ordem

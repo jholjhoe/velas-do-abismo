@@ -136,6 +136,27 @@ Arquivo: `img/personagens/quim.png` · em dados.js: `imagem:'img/personagens/qui
 ```
 Depois envie na aba Tripulação (botão **Enviar folha de sprites**) ou preencha `folha` em dados.js.
 
+## 2c. Folha de sprites em 4 direções (4×6) — recomendada
+
+Com ela o personagem anda de frente quando desce, de costas quando sobe e de lado quando vai para os lados. O jogo reconhece a folha 4×6 sozinho (é mais alta que larga).
+
+```
+[ESTILO] Top-down RPG character sprite sheet, 3/4 overhead view like a classic action RPG, ONE character repeated in every frame. Exact grid: 4 columns x 6 rows, 24 equal square cells, no borders, no grid lines, no text, no numbers, plain pure white background. Full body in every cell, same size, same scale, feet at the same height near the bottom of each cell, nothing touching the cell edges.
+Row 1: idle, facing the camera (front view), 4 frames of subtle breathing.
+Row 2: walking DOWN toward the camera (front view), 4-frame walk cycle, alternating legs and arms.
+Row 3: walking UP away from the camera (back view, we see the back of the head and the back), 4-frame walk cycle.
+Row 4: walking to the RIGHT (side view, profile facing right), 4-frame walk cycle.
+Row 5: attack facing RIGHT (side view): wind-up, strike, impact, recover.
+Row 6: hit and fall facing RIGHT: hurt, stagger, falling, lying on the ground.
+Same outfit, colors and proportions in all 24 frames. Character: [descreva aqui o seu personagem: corpo, roupa, cores, cabelo, arma ou estilo de luta]
+```
+
+Dicas:
+- Se o Gemini errar a grade, peça de novo dizendo "exactly 4 columns and 6 rows, 24 frames".
+- Se ele insistir em errar, gere em duas partes (linhas 1 a 3 e linhas 4 a 6, cada uma com 4×3) e junte uma embaixo da outra num editor de imagem.
+- Não precisa da linha andando para a esquerda: o jogo espelha a linha de lado.
+- Se ela vier com linhas de grade fracas, tudo bem: o jogo apara as bordas de cada quadro.
+
 ## 3. Inimigos (corpo inteiro, virado para a ESQUERDA, fundo transparente)
 
 Arquivo `img/inimigos/<id>.png` · em dados.js, dentro de `INIMIGOS.<id>`: `imagem:'img/inimigos/<id>.png'`

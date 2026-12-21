@@ -33,6 +33,8 @@ Formato: **4 colunas × 4 linhas**, personagem virado para a **direita**. Linha 
 - **No código (para todos os jogadores):** ponha o arquivo em `img/personagens/` e preencha `folha:'img/personagens/arquivo.png'` no personagem em `js/dados.js`.
 Sem `imagem`, o retrato do personagem passa a ser o rosto recortado do primeiro quadro da folha.
 
+**Folha de 4 direções (4×6):** linha 1 parado de frente, 2 andando de frente (descendo), 3 andando de costas (subindo), 4 andando de lado (direita), 5 ataque de lado, 6 queda. O jogo reconhece pelo formato (mais alta que larga) e escolhe a linha pela direção do movimento; a esquerda é a linha de lado espelhada. Prompt em PROMPTS-GEMINI.md, parte 2c.
+
 **Animação da habilidade especial:** outra folha 4×4 com 16 quadros, tocados em ordem (linha por linha) quando o personagem usa a habilidade especial (a cada 7 s). Envie pela ficha (**Enviar animação da habilidade**) ou preencha `especial:'img/personagens/arquivo.png'` em `js/dados.js`. A velocidade fica em `FOLHA.fps.especial`. O navegador guarda poucas folhas (uns 5 MB no total); para muitos personagens, use os campos em dados.js.
 
 ## Luta de perto ou de longe e botão da habilidade

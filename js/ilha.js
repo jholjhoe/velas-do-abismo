@@ -91,7 +91,7 @@ function moverI(S, ob, tx, ty, vel, dt) {
   else if (andavelI(S, Math.floor(nx), Math.floor(ob.y))) ob.x = nx;
   else if (andavelI(S, Math.floor(ob.x), Math.floor(ny))) ob.y = ny;
   else return true;
-  if (Math.abs(dx) > .01) ob.dir = dx > 0 ? 1 : -1; ob.anda += st; ob.movT = Date.now();
+  if (Math.abs(dx) > .01) ob.dir = dx > 0 ? 1 : -1; ob.ori = Math.abs(dy) > Math.abs(dx) * 1.2 ? (dy > 0 ? 'frente' : 'costas') : 'lado'; ob.anda += st; ob.movT = Date.now();
   return d <= st + .01;
 }
 
