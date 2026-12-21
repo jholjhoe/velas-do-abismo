@@ -68,6 +68,9 @@ const LINHA = {alc:6.5, larg:.9};
 // Elenco: ids dos personagens que existem no jogo (taverna, tripulação, início). Vazio = todos.
 // Cada jogador também escolhe em Configurações → Personagens no jogo (vale só no navegador dele).
 const ELENCO = [];
+// Momento do impacto (s depois do início da animação): o dano só cai aí, junto com o golpe na tela.
+// golpe = ataque normal; hab = habilidade; entre = intervalo entre golpes/projéteis repetidos.
+const IMPACTO = {golpe:.25, hab:.62, entre:.12};
 const EQUIPE_MAX = 3;
 
 // Tiers (comum → mítico). mult = força base do tier; cor e brilho (0 a 1) = moldura e efeito na tela do personagem.

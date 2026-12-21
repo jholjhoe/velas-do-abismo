@@ -61,7 +61,7 @@ function gerarIlha(i) {
 
 // ---------------- estado da ilha (não é salvo) ----------------
 // trip: os até 3 da equipe (cada um com a sua vida); só trip[ativo] está em campo.
-const Ilha = {m:null, trip:[], ativo:0, descansando:false, pedido:0, pedido2:0, pedido4:0, buffFim:null, ents:[], lider:null, cam:[], alvo:null, nocaute:0, recalc:0, trocaT:0};
+const Ilha = {pend:[], m:null, trip:[], ativo:0, descansando:false, pedido:0, pedido2:0, pedido4:0, buffFim:null, ents:[], lider:null, cam:[], alvo:null, nocaute:0, recalc:0, trocaT:0};
 const TROCA_CD = 2;
 const tipoI = (m, x, y) => x < 0 || y < 0 || x >= IW || y >= IH ? B.AGUA : m.g[y * IW + x];
 function portaoAberto(S, x) { const k = PALICADA_X.indexOf(x); return k < 0 || zonaAberta(S, S.ilha, k + 1); }
@@ -123,7 +123,7 @@ Ilha.entrar = function (S) {
   Ilha.posicionar(S, CAIS_POS.x, CAIS_POS.y);
   ev({t:'entrou', ilha:S.ilha});
 };
-Ilha.sair = function () { Ilha.m = null; Ilha.ents = []; Ilha.trip = []; Ilha.ativo = 0; };
+Ilha.sair = function () { Ilha.pend = []; Ilha.m = null; Ilha.ents = []; Ilha.trip = []; Ilha.ativo = 0; };
 Ilha.posicionar = function (S, x, y) {
   Ilha.trip = S.time.map(id => membro(S, id, x, y));
   Ilha.ativo = 0; Ilha.lider = Ilha.trip[0]; Ilha.cam = []; Ilha.alvo = null;
@@ -213,11 +213,12 @@ function golpe(S, quem, e, skill) {
   const k = skill ? kitHab(quem.id, skill) : null, alvos = k ? alvosHab(quem, e, k) : [e], fb = quem.buff > 0 ? kitHab(quem.id, 3) : null;
   if (skill && PID[quem.id].papel === 'suporte') { const c = Math.round(quem.atk * 2.5); quem.hp = Math.min(quem.max, quem.hp + c); ev({t:'cura', q:c}); }
   if (skill) quem.travado = 16 / FOLHA.fps.especial; // fica parado enquanto a habilidade toca
-  quem.atkT = Date.now(); if (skill === 2) quem.esp2T = quem.atkT; else if (skill === 4) quem.esp3T = quem.atkT; else if (skill) quem.espT = quem.atkT; ev({t:'ataque', de:{x:quem.x, y:quem.y}, para:{x:e.x, y:e.y}, poder:quem.poder, skill:!!skill, hab:skill || 0, perto:quem.alc < 2, linha:k && k.tipo === 'linha', proj:k ? k.proj : 1, id:quem.id, lado:'trip'});
+  quem.atkT = Date.now(); if (skill === 2) quem.esp2T = quem.atkT; else if (skill === 4) quem.esp3T = quem.atkT; else if (skill) quem.espT = quem.atkT; const atraso = skill ? IMPACTO.hab : IMPACTO.golpe;
+  ev({t:'ataque', de:{x:quem.x, y:quem.y}, para:{x:e.x, y:e.y}, poder:quem.poder, skill:!!skill, hab:skill || 0, perto:quem.alc < 2, linha:k && k.tipo === 'linha', proj:k ? k.proj : 1, atraso, id:quem.id, lado:'trip'});
   const prox = quem.prox || 1; quem.prox = 0; // bônus do próximo golpe depois da forma
   const atk = quem.atk * (fb ? 1 + fb.atk / 100 : 1) * (k ? k.dano / 100 : 1) * prox, critM = (quem.critDano || 180) / 100 * (fb ? 1 + fb.crit / 100 : 1);
-  for (const a of alvos) for (let i = 0; i < (k ? Math.max(1, k.proj) : 1); i++) {
-    if (!a.vivo) break;
+  for (const a of alvos) for (let i = 0; i < (k ? Math.max(1, k.proj) : 1); i++) Ilha.pend.push({t:atraso + i * IMPACTO.entre, f:() => {
+    if (!a.vivo) return;
     const crit = Math.random() * 100 < (quem.crit || 10), d = Math.round(dano(atk, a.def * (a.quebraT > 0 ? EFEITOS_HAB.quebra.def : 1)) * (crit ? critM : 1));
     ferir(S, a, d, quem, crit, skill);
     if (a.vivo && k && EFEITOS_HAB[k.efeito] && i === 0 && Math.random() * 100 < k.chance) {
@@ -225,10 +226,12 @@ function golpe(S, quem, e, skill) {
       else a.quebraT = EFEITOS_HAB.quebra.dura;
       ev({t:'status', x:a.x, y:a.y, ef:k.efeito});
     }
-  }
+  }});
 }
 
 Ilha.passo = function (S, dt) {
+  // golpes já lançados: o dano cai no momento do impacto da animação
+  if (Ilha.pend.length) { const pr = []; for (const g of Ilha.pend) { g.t -= dt; if (g.t <= 0) pr.push(g); } if (pr.length) { Ilha.pend = Ilha.pend.filter(g => g.t > 0); pr.forEach(g => g.f()); } }
   const m = Ilha.m; if (!m || !Ilha.trip.length) return;
   const T = Ilha.trip, regen = .04 + .01 * S.barco.cozinha, regenReserva = .02 + .02 * (S.barco.enfermaria || 0);
   Ilha.trocaT = Math.max(0, Ilha.trocaT - dt);
