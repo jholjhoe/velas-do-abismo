@@ -21,6 +21,16 @@ Folhas.processar = function (img, tipo = '', fmt = '') {
     for (let k = 0; k < C; k++) for (const q of [k, (C - 1) * C + k, k * C, k * C + C - 1]) if (!fundo[q] && claro(q)) { fundo[q] = 1; fila.push(q); }
     while (fila.length) { const q = fila.pop(), x = q % C, y = (q / C) | 0;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= C || ny >= C) continue; const n = ny * C + nx; if (!fundo[n] && claro(n)) { fundo[n] = 1; fila.push(n); } } }
+    // buracos brancos fechados (entre o braço e o corpo, entre as pernas): somem se forem branco liso de fundo;
+    // partes brancas do desenho (olhos, barra da roupa) têm sombra e textura e ficam
+    const branco = k => { const i = k * 4; if (px[i + 3] < 20) return false; const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]); return mn > 228 && mx - mn < 20; }; // (CEL = 192)
+    const visto = new Uint8Array(C * C);
+    for (let q0 = 0; q0 < C * C; q0++) { if (fundo[q0] || visto[q0] || !branco(q0)) continue;
+      const comp = [q0], pilha = [q0]; visto[q0] = 1; let puro = 0;
+      while (pilha.length) { const q = pilha.pop(), x = q % C, y = (q / C) | 0; if (Math.min(px[q * 4], px[q * 4 + 1], px[q * 4 + 2]) >= 245) puro++;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= C || ny >= C) continue; const n = ny * C + nx; if (!visto[n] && !fundo[n] && branco(n)) { visto[n] = 1; pilha.push(n); comp.push(n); } } }
+      const n = comp.length, pu = puro / n; // olhos e dentes são pequenos; buracos são maiores e de branco puro
+      if ((n >= 70 && pu >= .6) || (n >= 40 && pu >= .85)) for (const q of comp) fundo[q] = 1; }
     let minY = C, maxY = -1;
     for (let q = 0; q < C * C; q++) {
       if (fundo[q]) { px[q * 4 + 3] = 0; continue; }
