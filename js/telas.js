@@ -244,7 +244,7 @@ function desenharFicha() {
     </div>
     <div class="folha-box"><h3>Sprite no mapa</h3>
       ${Folhas.de(p.id) ? `<canvas id="folhaPrev" width="160" height="160" class="folha-prev" aria-label="Prévia da folha de sprites"></canvas>` : '<p class="ds">Sem folha de sprites: no mapa aparece o retrato com um corpinho.</p>'}
-      <p class="ds">Envie uma folha 4×4 (só de lado, virada para a direita: parado, andando, atacando, caindo) ou uma folha 4×6 de quatro direções (parado de frente, andando de frente, de costas, de lado, atacando, caindo). O jogo reconhece pelo formato. Para as folhas 5×5 (tudo junto) e 5×8 (completa: parado, andando, de costas, golpe, habilidades Q, E e F, ativação da forma), escolha o formato antes de enviar. Ele vale também para a sprite da forma. O fundo branco e a sombra no chão saem sozinhos. Fica salva só neste navegador.</p>
+      <p class="ds">Envie uma folha 4×4 (só de lado, virada para a direita: parado, andando, atacando, caindo) ou uma folha 4×6 de quatro direções (parado de frente, andando de frente, de costas, de lado, atacando, caindo). O jogo reconhece pelo formato. Para as folhas 5×5 (tudo junto) e 5×8 (completa: parado, andando, de costas, golpe, habilidades Q, E e F, ativação da forma), escolha o formato antes de enviar. Ele vale também para a sprite da forma. Na 5×8 dá para enviar a metade de cima (linhas 1–4) e depois a de baixo (5–8): o jogo junta as duas. O fundo branco e a sombra no chão saem sozinhos. Fica salva só neste navegador.</p>
       <div class="acoes"><button class="bt sec pq" data-a="folhaEnviar" data-v="">Enviar folha de sprites</button><label class="fmt-sel">Formato <select id="fmtSel" aria-label="Formato da folha"><option value="">4×4 ou 4×6 (automático)</option><option value="5x5">5×5 tudo junto</option><option value="5x8">5×8 completa</option></select></label>${Salvar.folhaCarregar(p.id) ? '<button class="bt perigo pq" data-a="folhaTirar" data-v="">Remover folha</button>' : ''}</div>
       <h3>Animação da habilidade especial</h3>
       ${Folhas.de(p.id, 'esp') ? `<canvas id="espPrev" width="160" height="160" class="folha-prev" aria-label="Prévia da habilidade especial"></canvas>` : '<p class="ds">Sem animação própria: a habilidade usa o efeito do poder.</p>'}
@@ -454,11 +454,22 @@ document.addEventListener('input', ev => { const k = ev.target.dataset.k; if (!k
 document.addEventListener('change', ev => { if (ev.target.dataset.k && Motor.S) { salvar(); if (ev.target.type === 'checkbox' || tela === 'auto') desenharAuto(); } });
 $('folhaArq').addEventListener('change', ev => {
   const f = ev.target.files[0], id = fichaId, tipo = folhaTipo, fmtEsc = folhaFormato; ev.target.value = ''; if (!f) return;
-  const im = new Image(); im.onload = () => { const c = Folhas.processar(im, tipo, fmtEsc); let url = c.toDataURL('image/png'); if (url.length > 2e6) url = c.toDataURL('image/webp', .9);
-    if (!Salvar.folhaGravar(id, url, tipo)) { aviso('Não coube no navegador. Tente uma imagem menor.', true); return; }
-    Salvar.folhaFmt(id, tipo, c.fmt); Folhas.esquecer(id, tipo); Folhas.cache[id + ':' + tipo] = c; aoMudarFolha(id); aviso(tipo === 'forma' ? `Forma de ${PID[id].nome} pronta!` : tipo ? `${tipo === 'esp3' ? 'Terceira habilidade' : tipo === 'esp2' ? 'Segunda habilidade' : 'Habilidade'} de ${PID[id].nome} animada!` : `Folha de ${PID[id].nome} pronta!`); URL.revokeObjectURL(im.src); };
+  const im = new Image(); im.onload = () => {
+    // 5×8 em duas metades (5×4 cada, mais larga que alta): guarda a de cima e espera a de baixo
+    if (fmtEsc === '5x8' && im.naturalWidth / im.naturalHeight > 1.05) {
+      const ch = id + ':' + tipo;
+      if (!metade || metade.ch !== ch) { metade = {ch, im}; aviso('Metade de cima recebida. Agora envie a metade de baixo (linhas 5 a 8).'); return; }
+      const a = metade.im, W = a.naturalWidth, h1 = a.naturalHeight, h2 = Math.round(im.naturalHeight * W / im.naturalWidth), cv2 = document.createElement('canvas'); cv2.width = W; cv2.height = h1 + h2;
+      const g2 = cv2.getContext('2d'); g2.fillStyle = '#fff'; g2.fillRect(0, 0, W, h1 + h2); g2.drawImage(a, 0, 0); g2.drawImage(im, 0, h1, W, h2); metade = null;
+      const junta = new Image(); junta.onload = () => usarFolha(junta, id, tipo, fmtEsc); junta.src = cv2.toDataURL('image/png'); return;
+    }
+    usarFolha(im, id, tipo, fmtEsc); };
   im.onerror = () => aviso('Não consegui ler essa imagem.', true); im.src = URL.createObjectURL(f);
 });
+let metade = null;
+function usarFolha(im, id, tipo, fmtEsc) { { const c = Folhas.processar(im, tipo, fmtEsc); let url = c.toDataURL('image/png'); if (url.length > 2e6) url = c.toDataURL('image/webp', .9);
+    if (!Salvar.folhaGravar(id, url, tipo)) { aviso('Não coube no navegador. Tente uma imagem menor.', true); return; }
+    Salvar.folhaFmt(id, tipo, c.fmt); Folhas.esquecer(id, tipo); Folhas.cache[id + ':' + tipo] = c; aoMudarFolha(id); aviso(tipo === 'forma' ? `Forma de ${PID[id].nome} pronta!` : tipo ? `${tipo === 'esp3' ? 'Terceira habilidade' : tipo === 'esp2' ? 'Segunda habilidade' : 'Habilidade'} de ${PID[id].nome} animada!` : `Folha de ${PID[id].nome} pronta!`); } }
 $('arqSave').addEventListener('change', async ev => { const f = ev.target.files[0]; if (f) carregarSaveTexto(await f.text()); ev.target.value = ''; });
 window.claude?.hot?.snapshot?.(() => Motor.S);
 
