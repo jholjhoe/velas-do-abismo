@@ -184,5 +184,6 @@ img.retrato-img{border-radius:14px;object-fit:cover}
 .bt-hab kbd{position:absolute;right:3px;bottom:3px}
 .bt-hab.pronto{box-shadow:0 0 0 2px var(--hc,#ffd166),0 0 18px var(--hc,#ffd166)}
 .bt-hab.pedido .hab-ic{filter:brightness(1.4)}
-.bt-hab.hab3{right:186px}
+.bt-hab.hab3{right:272px}
+.bt-hab.hab4{right:186px;bottom:14px}
 .bt-hab.ativa{border-color:#7dffb0;box-shadow:0 0 0 2px #7dffb0,0 0 22px #7dffb0}.bt-hab.ativa b{color:#7dffb0}

@@ -37,7 +37,7 @@ Folhas.processar = function (img, tipo = '') {
 // Folha pronta de um personagem (a enviada no navegador vem primeiro; depois a de dados.js).
 Folhas.de = function (id, tipo = '') {
   const ck = id + ':' + tipo; if (ck in Folhas.cache) return Folhas.cache[ck];
-  const enviada = Salvar.folhaCarregar(id, tipo), src = enviada || (tipo === 'esp' ? PID[id].especial : tipo === 'esp2' ? PID[id].especial2 : tipo === 'forma' ? PID[id].forma : PID[id].folha);
+  const enviada = Salvar.folhaCarregar(id, tipo), src = enviada || (tipo === 'esp' ? PID[id].especial : tipo === 'esp2' ? PID[id].especial2 : tipo === 'esp3' ? PID[id].especial3 : tipo === 'forma' ? PID[id].forma : PID[id].folha);
   if (!src) return Folhas.cache[ck] = null;
   Folhas.cache[ck] = null;
   const im = new Image(); im.onload = () => { Folhas.cache[ck] = enviada ? im : Folhas.processar(im, tipo); if (!tipo) delete Folhas.retratos[id]; if (typeof aoMudarFolha === 'function') aoMudarFolha(id); }; im.src = src;
@@ -87,10 +87,12 @@ Folhas.quadro = function (t, agora, caido, f) {
   return [F.parado, Math.floor(agora / 1000 * F.fps.parado) % 4, true];
 };
 const espDur = () => 16 / FOLHA.fps.especial * 1000;
-// Qual animação de habilidade está tocando agora ('esp', 'esp2' ou '').
-Folhas.tocando = function (t, caido) { if (caido) return ''; const ag = Date.now(), a = ag - (t.espT || 0) < espDur() && Folhas.de(t.id, 'esp') ? t.espT : -1, b = ag - (t.esp2T || 0) < espDur() && Folhas.de(t.id, 'esp2') ? t.esp2T : -1; return b < 0 && a < 0 ? '' : b >= a ? 'esp2' : 'esp'; };
+// Qual animação de habilidade está tocando agora ('esp', 'esp2', 'esp3' ou '').
+Folhas.tocando = function (t, caido) { if (caido) return ''; const ag = Date.now(); let qual = '', ult = -1;
+  for (const [tipo, k] of [['esp', 'espT'], ['esp2', 'esp2T'], ['esp3', 'esp3T']]) { const t0 = t[k] || 0; if (ag - t0 < espDur() && t0 > ult && Folhas.de(t.id, tipo)) { ult = t0; qual = tipo; } }
+  return qual; };
 Folhas.desenhar = function (g, f, t, sx, sy, caido) {
-  const C = Folhas.CEL, h = FOLHA.altura * 1.25, agora = Date.now(), qual = Folhas.tocando(t, caido), esp = qual && Folhas.de(t.id, qual), t0 = qual === 'esp2' ? t.esp2T : t.espT;
+  const C = Folhas.CEL, h = FOLHA.altura * 1.25, agora = Date.now(), qual = Folhas.tocando(t, caido), esp = qual && Folhas.de(t.id, qual), t0 = qual === 'esp3' ? t.esp3T : qual === 'esp2' ? t.esp2T : t.espT;
   const forma = t.buff > 0 && Folhas.de(t.id, 'forma'); if (forma && !esp) f = forma;
   const trans = forma && !caido && agora - (t.formaT || 0) < BUFF.transforma * 1000;
   let lin, col, vira = true; if (trans) { lin = 0; col = Math.min(3, Math.floor((agora - t.formaT) / (BUFF.transforma * 250))); vira = false; } else if (esp) { const i = Math.min(15, Math.floor((agora - t0) / 1000 * FOLHA.fps.especial)); lin = i >> 2; col = i & 3; f = esp; } else [lin, col, vira] = Folhas.quadro(t, agora, caido, f);

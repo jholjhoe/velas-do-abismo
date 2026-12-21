@@ -45,6 +45,7 @@ Sem `imagem`, o retrato do personagem passa a ser o rosto recortado do primeiro 
 - **Quem luta de perto não lança nada:** o ataque normal é um impacto simples no alvo; as habilidades viram um impacto grande na cor do poder. Uma habilidade com sprite própria mostra só a sprite e um impacto no alvo, sem a bola do poder (vale para qualquer personagem).
 - **Ícones:** os botões de habilidade são quadrados e usam o quadro mais cheio da folha da habilidade (o do golpe), recortado. Sem folha, aparece o ícone do poder.
 - **Parado ao usar:** enquanto a animação da habilidade toca (16 quadros em `FOLHA.fps.especial`), o personagem não anda nem dá ataque normal.
+- **Terceira habilidade (tecla F):** golpe único muito forte (`HAB3` em dados.js: recarga 25 s, 6× o ataque). Nome no campo `hab3`; animação pela ficha (**Enviar animação da 3ª habilidade**) ou no campo `especial3`.
 - **Forma / buff (tecla R):** por `BUFF.dura` s o personagem fica mais forte (`BUFF` em dados.js: ataque, velocidade de ataque, passo, recarga). Se tiver a sprite da forma (ficha → **Enviar sprite da forma**, ou o campo `forma`), ela substitui a sprite normal enquanto dura; a linha 1 toca como transformação ao ativar e o personagem fica parado nesse momento. Durante a forma, parado usa só os quadros 2 a 4 da linha 1 (o quadro 1, o da ativação, não se repete). Ao acabar, volta à sprite normal. Nome no campo `buff`.
 - **Caça auto:** a opção **Usar as habilidades sozinho** liga o uso automático das habilidades e da forma. Desligada, elas só saem pelos botões ou pelas teclas Q e E.
 
