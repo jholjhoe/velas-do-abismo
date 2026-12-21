@@ -71,6 +71,9 @@ const ELENCO = [];
 // Momento do impacto (s depois do início da animação): o dano só cai aí, junto com o golpe na tela.
 // golpe = ataque normal; hab = habilidade; entre = intervalo entre golpes/projéteis repetidos.
 const IMPACTO = {golpe:.25, hab:.62, entre:.12};
+// XP: cada inimigo dá xp × crescimento^nível da área (chefe ×chefe). Quem derrota ganha tudo;
+// os outros da equipe (em campo ou na reserva) ganham a parte "equipe". Nível seguinte pede base × cresce^(nível−1).
+const XP_CFG = {inimigo:4, inimCresce:1.07, chefe:10, equipe:.5, base:10, cresce:1.11};
 const EQUIPE_MAX = 3;
 
 // Tiers (comum → mítico). mult = força base do tier; cor e brilho (0 a 1) = moldura e efeito na tela do personagem.
@@ -142,14 +145,15 @@ const ESTILOS = {
 };
 
 // ---------------- EQUIPAMENTOS ----------------
-// Slots de cada personagem: armas (0 a 3, do tipo que ele usa), armadura e dois acessórios.
+// Slots de cada personagem: armas (0 a 3, do tipo que ele usa), chapéu, camisa, calça, sapato e escudo.
 // O padrão sai do estilo de luta (ou "luva" para quem tem fruto); cada personagem pode trocar na ficha
 // (Editar personagem → Personagem salvo: "Arma que usa" e "Quantas armas") ou em dados.js: armas:'espada', nArmas:3.
-const TIPOS_ARMA = {espada:'Espada', luva:'Luvas e faixas', pistola:'Pistola', lanca:'Lança e arpão'};
+const TIPOS_ARMA = {espada:'Espada', luva:'Luvas e faixas', pistola:'Pistola', lanca:'Lança e arpão', bastao:'Bastão'};
 const ARMAS_ESTILO = {espada:['espada', 1], espada2:['espada', 2], punho:['luva', 1], tiro:['pistola', 2], arpao:['lanca', 1], _fruto:['luva', 1]};
 const SLOTS_EQUIP = [
-  {k:'arma1', nome:'Arma principal', cat:'arma'}, {k:'arma2', nome:'Arma secundária', cat:'arma'}, {k:'arma3', nome:'Terceira arma', cat:'arma'},
-  {k:'armadura', nome:'Armadura', cat:'armadura'}, {k:'acess1', nome:'Acessório 1', cat:'acessorio'}, {k:'acess2', nome:'Acessório 2', cat:'acessorio'}];
+  {k:'arma1', nome:'Arma', cat:'arma'}, {k:'arma2', nome:'Segunda arma', cat:'arma'}, {k:'arma3', nome:'Terceira arma', cat:'arma'},
+  {k:'chapeu', nome:'Chapéu', cat:'chapeu'}, {k:'camisa', nome:'Camisa', cat:'camisa'}, {k:'calca', nome:'Calça', cat:'calca'},
+  {k:'sapato', nome:'Sapato', cat:'sapato'}, {k:'escudo', nome:'Escudo', cat:'escudo'}];
 // Itens. st = atributos no nível 1 de um item Comum. atk/def/hp somam; crit, critDano e vel são em %.
 // Cada tier do item multiplica atk/def/hp pelo mult do tier e os % por (1 + 0,25 × tier); cada nível do item +8% (os % +3%).
 const ITENS = {
@@ -161,14 +165,21 @@ const ITENS = {
   pederneira:{nome:'Pistola de Pederneira',  cat:'arma', tipo:'pistola', st:{atk:6, crit:3}},
   bacamarte: {nome:'Bacamarte Curto',        cat:'arma', tipo:'pistola', st:{atk:8}},
   farpado:   {nome:'Arpão Farpado',          cat:'arma', tipo:'lanca',   st:{atk:7}},
-  colete:    {nome:'Colete de Lona',         cat:'armadura', st:{hp:30, def:3}},
-  casaco:    {nome:'Casaco de Capitão',      cat:'armadura', st:{hp:20, def:4, crit:2}},
-  couraca:   {nome:'Couraça de Casco',       cat:'armadura', st:{hp:40, def:5, vel:-3}},
-  bussola:   {nome:'Bússola Rachada',        cat:'acessorio', st:{crit:5}},
-  brinco:    {nome:'Brinco de Pérola Negra', cat:'acessorio', st:{critDano:20}},
-  anel:      {nome:'Anel de Corrente',       cat:'acessorio', st:{def:4, hp:15}},
-  talisma:   {nome:'Talismã das Marés',      cat:'acessorio', st:{vel:6}}
+  bastao:    {nome:'Bastão de Ferro Leve',   cat:'arma', tipo:'bastao',  st:{atk:5, crit:3}},
+  tricornio: {nome:'Tricórnio Gasto',        cat:'chapeu', st:{crit:5}},
+  bandana:   {nome:'Bandana Vermelha',       cat:'chapeu', st:{critDano:20}},
+  palha:     {nome:'Chapéu de Aba Larga',    cat:'chapeu', st:{hp:15, crit:3}},
+  colete:    {nome:'Camisa de Lona',         cat:'camisa', st:{hp:30, def:3}},
+  casaco:    {nome:'Casaco de Capitão',      cat:'camisa', st:{hp:20, def:4, crit:2}},
+  marujo:    {nome:'Calça de Marujo',        cat:'calca',  st:{hp:25, def:2}},
+  bermuda:   {nome:'Bermuda Remendada',      cat:'calca',  st:{hp:15, vel:3}},
+  botas:     {nome:'Botas de Convés',        cat:'sapato', st:{def:3, hp:15}},
+  alpargata: {nome:'Alpargatas Leves',       cat:'sapato', st:{vel:6}},
+  broquel:   {nome:'Broquel de Tampa',       cat:'escudo', st:{def:5, hp:20}},
+  couraca:   {nome:'Escudo de Casco',        cat:'escudo', st:{def:7, hp:35, vel:-3}}
 };
+// Itens antigos que mudaram de tipo (para saves de antes): base antiga → nova.
+const ITENS_ANTIGOS = {bussola:'tricornio', brinco:'bandana', anel:'botas', talisma:'alpargata'};
 // Drops: chance por chefe e por inimigo comum; pesos de tier (Comum → Mítico), puxados para cima a cada mar.
 // Subir o nível do item custa dobrões: custo × crescimento^nível × (tier + 1).
 const EQUIP_CFG = {chefe:.5, abate:.025, pesos:[60, 27, 9, 3, 1, 0], nivelMax:50, custo:20, custoCresce:1.15};

@@ -38,6 +38,12 @@ const ICP = {
   lanca: '<path d="M4 20L18 6M14 3l7 0 0 7"/><path d="M15 9l-3-3"/>',
   armadura: '<path d="M8 3l4 2 4-2 4 3-2 5v9H6v-9L4 6z"/><path d="M12 5v15"/>',
   acessorio: '<circle cx="12" cy="14" r="6"/><path d="M12 8V3M9 3h6"/>',
+  chapeu: '<path d="M3 16c3 2 15 2 18 0"/><path d="M6 15c0-5 2.5-8 6-8s6 3 6 8"/><path d="M6.5 12.5c3 1 8 1 11 0"/>',
+  camisa: '<path d="M8 3l4 3 4-3 5 4-3 3-2-1v12H8V9l-2 1-3-3z"/>',
+  calca: '<path d="M7 3h10l1 18h-4l-2-11-2 11H6z"/><path d="M7 6h10"/>',
+  sapato: '<path d="M4 8v8h16c0-3-3-4-6-4l-3-4z"/><path d="M4 16v2h16v-2"/>',
+  escudo: '<path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/><path d="M12 7v10M8 11h8"/>',
+  bastao: '<path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.5"/><circle cx="19" cy="5" r="1.5"/>',
   bussola: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   ancora: '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M5 15c0 3 3 6 7 6s7-3 7-6"/>',
   fruta: '<path d="M12 7c-4 0-7 3-7 7s3 7 7 7 7-3 7-7-3-7-7-7z"/><path d="M12 7c0-2 1-4 3-4M9 10c1-.8 2-1 3-1"/>',
@@ -47,7 +53,7 @@ const ICP = {
   cadeado: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   ok: '<path d="M5 12l5 5 9-10"/>'
 };
-const icoItem = it => { const B = ITENS[it.b] || {}; return svgI(ICP[B.cat === 'arma' ? B.tipo : it.b === 'bussola' ? 'bussola' : it.b === 'anel' ? 'ancora' : B.cat] || ICP.acessorio, RAR[it.r].cor); };
+const icoItem = it => { const B = ITENS[it.b] || {}; return svgI(ICP[B.cat === 'arma' ? B.tipo : B.cat] || ICP.acessorio, RAR[it.r].cor); };
 const NOME_ST = {hp:'Vida', atk:'Ataque', def:'Defesa', crit:'Crítico', critDano:'Dano crítico', vel:'Velocidade'};
 const fmtSt = (k, v) => (v > 0 ? '+' : '') + (['crit', 'critDano', 'vel'].includes(k) ? String(v).replace('.', ',') + '%' : fmt(v));
 const txtStats = st => Object.entries(st).map(([k, v]) => `${NOME_ST[k]} ${fmtSt(k, v)}`).join(' · ');
@@ -66,8 +72,11 @@ function desenharPersonagem() {
       <div class="pt-setas"><button data-pa="ant" aria-label="Personagem anterior" ${lista.length < 2 ? 'disabled' : ''}>${svgI('<path d="M15 5l-7 7 7 7"/>')}</button><span>${i + 1} / ${lista.length}</span><button data-pa="prox" aria-label="Próximo personagem" ${lista.length < 2 ? 'disabled' : ''}>${svgI('<path d="M9 5l7 7-7 7"/>')}</button></div></div>
     <div class="pt-grid">
       <section class="pt-heroi" aria-label="Personagem">
-        <div class="pt-palco">${rosaDosVentos()}<canvas id="palcoCv" aria-label="Animação de ${esc(p.nome)}"></canvas>
-          <div class="pt-poder"><small>Poder de combate</small><b>${pc.toLocaleString('pt-BR')}</b></div></div>
+        <div class="pt-doll">${colunaEquip(S, p, ['chapeu', 'camisa', 'calca', 'sapato'])}
+          <div class="pt-palco">${rosaDosVentos()}<canvas id="palcoCv" aria-label="Animação de ${esc(p.nome)}"></canvas>
+            <div class="pt-poder"><small>Poder de combate</small><b>${pc.toLocaleString('pt-BR')}</b></div></div>
+          ${colunaEquip(S, p, ['arma1', 'arma2', 'arma3', 'escudo'])}</div>
+        <p class="ds pt-equipinfo">${svgI(ICP.espada)} Usa ${armasDe(S, p.id).n ? armasDe(S, p.id).n + ' × ' + esc(TIPOS_ARMA[armasDe(S, p.id).tipo]) : 'nenhuma arma'} · ${(S.itens || []).filter(it => !donoItem(S, it.u)).length} itens sem dono na bolsa · toque num espaço para equipar</p>
         ${Folhas.de(p.id) ? `<div class="pt-anims" role="group" aria-label="Prévia das animações">${[['parado', 'Parado'], ['andar', 'Andar'], ['golpe', 'Golpe'], ...HABS_P.filter(h => Folhas.temHab(p.id, h.folha)).map(h => [h.folha, h.tecla + ' · ' + (p[h.campo] || h.pad)])].map(([k, t]) => `<button data-pa="anim" data-v="${k}" aria-pressed="${palcoAnim === k}">${esc(t)}</button>`).join('')}</div>` : `<p class="ds pt-semfolha">Sem folha de sprites ainda: envie em <b>Editar personagem</b> para ver ${esc(p.nome)} animado aqui.</p>`}
       </section>
       <section class="pt-id">
@@ -81,13 +90,12 @@ function desenharPersonagem() {
           ${p.tripulacao ? `<div><dt>${svgI(ICP.navio)} Tripulação</dt><dd>${esc(p.tripulacao)}</dd></div>` : ''}
           ${p.recompensa ? `<div><dt>${svgI(ICP.moeda)} Recompensa</dt><dd class="ouro">${esc(p.recompensa)}</dd></div>` : ''}
         </dl>
-        <div class="pt-nivel"><span>Nível <b>${d.lv}</b></span><span class="pt-barra" title="Dobrões para o próximo nível"><i style="width:${Math.min(100, S.dob / custoNivel(d.lv) * 100)}%"></i></span><small>${fmt(Math.min(S.dob, custoNivel(d.lv)))} / ${fmt(custoNivel(d.lv))} dobrões</small></div>
+        <div class="pt-nivel"><span>Nível <b>${d.lv}</b></span><span class="pt-barra xp" title="Experiência"><i style="width:${Math.min(100, (d.xp || 0) / xpNivel(d.lv) * 100)}%"></i></span><small>${fmt(d.xp || 0)} / ${fmt(xpNivel(d.lv))} XP</small></div>
         <div class="pt-poderbox" style="--pc:${P.cor}">${imgFruta(p, 34)}<div><small>${p.fruto ? svgI(ICP.fruta) + ' ' + esc(JOGO.frutoNome) + (FRUTOS[p.fruto].forma ? ' · ' + esc(FRUTOS[p.fruto].forma) : '') : svgI(ICP.estilo) + ' Estilo de luta'}</small><b>${esc(nomeDoPoder(p))}</b><p>${esc(p.fruto ? FRUTOS[p.fruto].desc : ESTILOS[p.estilo].desc)}</p></div></div>
         ${tracos ? `<div class="pt-tracos">${tracos}</div>` : ''}
       </section>
       <section class="pt-painel pt-atr"><h2>Atributos</h2>${painelAtributos(a, b0)}</section>
       <section class="pt-painel pt-habs"><h2>Habilidades</h2><div class="pt-habgrade">${HABS_P.map(h => cartaHab(p, h)).join('')}</div></section>
-      <section class="pt-painel pt-equip"><h2>Equipamentos</h2>${painelEquip(S, p)}</section>
       <section class="pt-painel pt-evo"><h2>Evolução</h2>${painelEvolucao(S, p, d)}</section>
     </div>
     <details class="pt-oficina" ${oficinaAberta ? 'open' : ''}><summary>Editar personagem <small>nomes, identidade, kit, fruta, folhas de sprites, exportar</small></summary><div class="card ficha" id="ficha"></div></details>
@@ -122,24 +130,23 @@ function cartaHab(p, h) {
     <span class="pt-habtx"><small>${Ti.nome}</small><b>${esc(nome)}</b><span class="pt-habnums">${nums.map(x => `<em>${esc(x)}</em>`).join('')}</span><span class="pt-habrc">${svgI('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>')} ${k.recarga} s</span></span></button>`;
 }
 
-function painelEquip(S, p) {
-  const eq = (S.equip || {})[p.id] || {}, A = armasDe(S, p.id), slots = slotsDe(S, p.id), livres = (S.itens || []).filter(it => !donoItem(S, it.u)).length;
-  return `<p class="ds pt-equipinfo">Usa <b>${A.n ? A.n + ' × ' + esc(TIPOS_ARMA[A.tipo]) : 'nenhuma arma'}</b>. ${livres} ite${livres === 1 ? 'm' : 'ns'} sem dono na bolsa.</p>
-    <div class="pt-slots">${slots.map(s => { const it = eq[s.k] && itemDe(S, eq[s.k]), B = it && ITENS[it.b];
-      return `<button class="pt-slot${it ? ' cheio' : ''}" data-pa="slot" data-v="${s.k}" style="--ic:${it ? RAR[it.r].cor : '#3a5670'}">
-        <span class="pt-slotico">${it ? icoItem(it) : svgI(ICP[s.cat === 'arma' ? A.tipo : s.cat], '#4b6a85')}</span>
-        <span class="pt-slottx"><small>${esc(s.nome)}</small>${it ? `<b>${esc(B.nome)}</b><em>${esc(RAR[it.r].nome)} · nv ${it.lv}</em><span>${esc(txtStats(statsItem(it)))}</span>` : '<b class="vazio">Vazio</b><span>Toque para equipar</span>'}</span></button>`; }).join('')}</div>`;
+// Coluna de espaços ao lado do palco (boneco de equipamentos). Só mostra os espaços que o personagem tem.
+function colunaEquip(S, p, ks) {
+  const eq = (S.equip || {})[p.id] || {}, A = armasDe(S, p.id), tem = slotsDe(S, p.id).map(s => s.k);
+  return `<div class="pt-col">${ks.filter(k => tem.includes(k)).map(k => { const s = SLOTS_EQUIP.find(x => x.k === k), it = eq[k] && itemDe(S, eq[k]), B = it && ITENS[it.b];
+    return `<button class="pt-eq${it ? ' cheio' : ''}" data-pa="slot" data-v="${k}" style="--ic:${it ? RAR[it.r].cor : '#3a5670'}" title="${esc(s.nome)}${it ? ': ' + esc(B.nome) + ' · ' + esc(txtStats(statsItem(it))) : ' (vazio)'}">
+      <span class="pt-slotico">${it ? icoItem(it) : svgI(ICP[s.cat === 'arma' ? A.tipo : s.cat], '#4b6a85')}${it ? `<i>${it.lv}</i>` : ''}</span><small>${esc(it ? B.nome : s.nome)}</small></button>`; }).join('')}</div>`;
 }
 
 function painelEvolucao(S, p, d) {
-  const c = custoNivel(d.lv); let c10 = 0, lv = d.lv; for (let k = 0; k < 10; k++) c10 += custoNivel(lv++);
   const a0 = atributos(S, p.id, true); d.lv++; const a1 = atributos(S, p.id, true); d.lv--;
   const e = proximaEvolucao(p.id), f = d.frag || 0;
   const passos = []; for (let t = 0; t < RAR.length; t++) for (let s = 1; s <= 5; s++) passos.push([t, s]);
   const atual = passos.findIndex(([t, s]) => t === d.tier && s === d.est);
   return `<div class="pt-evo-bloco"><h3>Nível ${d.lv} <span>→ ${d.lv + 1}</span></h3>
-      <p class="pt-ganho">Vida +${fmt(a1.hp - a0.hp)} · Ataque +${fmt(a1.atk - a0.atk)} · Defesa +${fmt(a1.def - a0.def)}</p>
-      <div class="acoes"><button class="bt" data-a="nivel" data-v="1" ${S.dob < c ? 'disabled' : ''}>Treinar +1 · ${fmt(c)} dobrões</button><button class="bt sec" data-a="nivel" data-v="10" ${S.dob < c10 ? 'disabled' : ''}>+10 · ${fmt(c10)}</button></div></div>
+      <div class="pt-frag"><span>XP <b>${fmt(d.xp || 0)}</b> / ${fmt(xpNivel(d.lv))}</span><span class="pt-barra xp"><i style="width:${Math.min(100, (d.xp || 0) / xpNivel(d.lv) * 100)}%"></i></span></div>
+      <p class="pt-ganho">No próximo nível: Vida +${fmt(a1.hp - a0.hp)} · Ataque +${fmt(a1.atk - a0.atk)} · Defesa +${fmt(a1.def - a0.def)}</p>
+      <p class="ds">XP vem de derrotar inimigos: quem derrota ganha tudo, e o resto da equipe (em campo ou na reserva) ganha ${Math.round(XP_CFG.equipe * 100)}%.</p></div>
     <div class="pt-evo-bloco"><h3>Estrelas e tier</h3>
       <div class="pt-trilha" aria-label="Trilha de evolução">${RAR.map((r, t) => `<div class="pt-tr${t < d.tier ? ' feito' : t === d.tier ? ' atual' : ' bloq'}" style="--tc:${r.cor}"><span>${t > d.tier ? svgI(ICP.cadeado) : t < d.tier ? svgI(ICP.ok) : ''}${esc(r.nome)}</span><div>${[1, 2, 3, 4, 5].map(s => { const k = t * 5 + s - 1; return `<i class="${k < atual ? 'f' : k === atual ? 'a' : ''}"></i>`; }).join('')}</div></div>`).join('')}</div>
       ${e ? `<div class="pt-frag"><span>Fragmentos <b>${f}</b> / ${e.q}</span><span class="pt-barra"><i style="width:${Math.min(100, f / e.q * 100)}%;background:${RAR[e.tier].cor}"></i></span></div>

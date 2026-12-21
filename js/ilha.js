@@ -195,7 +195,7 @@ function ativarForma(L) {
 // Ferida num inimigo: número na tela e, se zerar a vida, morte e recompensa.
 function ferir(S, a, d, quem, crit, skill) {
   a.hp -= d; if (quem) a.aggro = a.aggro || quem; ev({t:'dano', x:a.x, y:a.y, q:d, crit, skill:!!skill, lado:'ini'});
-  if (a.hp <= 0) { a.vivo = false; a.morto = a.chefe ? EQ.chefeRenasce : EQ.renasce; a.aggro = null; a.sangra = null; a.quebraT = 0; if (Ilha.alvo === a) Ilha.alvo = null; recompensa(S, a.tipo, a.z, a.chefe); ev({t:'morte', x:a.x, y:a.y, chefe:a.chefe}); }
+  if (a.hp <= 0) { a.vivo = false; a.morto = a.chefe ? EQ.chefeRenasce : EQ.renasce; a.aggro = null; a.sangra = null; a.quebraT = 0; if (Ilha.alvo === a) Ilha.alvo = null; recompensa(S, a.tipo, a.z, a.chefe, quem ? quem.id : Ilha.lider && Ilha.lider.id); ev({t:'morte', x:a.x, y:a.y, chefe:a.chefe}); }
 }
 // Quem a habilidade acerta: um alvo, todos em volta do alvo (área) ou todos num corredor reto (linha).
 function alvosHab(quem, e, k) {

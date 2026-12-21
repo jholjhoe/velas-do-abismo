@@ -108,5 +108,9 @@ fruta, folhas, exportar). Tudo vem dos dados do personagem: um personagem novo a
 ## Equipamentos
 SLOTS_EQUIP, ITENS, TIPOS_ARMA, ARMAS_ESTILO e EQUIP_CFG em dados.js. Cada personagem tem 0 a 3 armas do tipo
 que usa (padrão pelo estilo; troque em Editar personagem → "Arma que usa" / "Quantas armas", ou `armas`/`nArmas`
-em dados.js), armadura e 2 acessórios. Itens caem de chefes e, às vezes, de inimigos; melhoram com dobrões.
+em dados.js), chapéu, camisa, calça, sapato e escudo, mostrados em volta do personagem na tela dele. Itens caem de chefes e, às vezes, de inimigos; melhoram com dobrões.
 Atributos novos: chance e dano crítico (ATRIB_BASE) e velocidade de golpe; o combate usa todos.
+
+## XP
+Cada personagem sobe de nível com XP (XP_CFG em dados.js): quem derrota o inimigo ganha tudo e o resto da equipe
+ganha 50%. Chefes valem 10×. O tempo fora (offline) também dá XP.

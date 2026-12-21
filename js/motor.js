@@ -64,7 +64,9 @@ function migrar(d) {
   if (!d || !d.capitao || !PID[d.capitao]) return null;
   const S = Object.assign(novoEstado(d.capitao), d);
   S.barco = Object.assign(novoEstado(d.capitao).barco, d.barco); delete S.barco.canhoes; delete S.barco.alojamento; S.time = S.time.slice(0, EQUIPE_MAX).filter(noElenco);
-  for (const id in S.pers) { const d = S.pers[id]; if (!PID[id]) continue; if (d.tier == null) d.tier = PID[id].r; d.frag = d.frag || 0; d.est = Math.min(5, Math.max(1, d.est || 1)); }
+  for (const it of S.itens || []) if (ITENS_ANTIGOS[it.b]) it.b = ITENS_ANTIGOS[it.b];
+  for (const id in S.equip || {}) { const e = S.equip[id]; for (const k of ['armadura', 'acess1', 'acess2']) if (e[k]) { const it = (S.itens || []).find(x => x.u === e[k]), c = it && ITENS[it.b] && ITENS[it.b].cat; delete e[k]; if (c && !e[c] && c !== 'arma') e[c] = it.u; } }
+  for (const id in S.pers) { const d = S.pers[id]; if (!PID[id]) continue; d.xp = d.xp || 0; if (d.tier == null) d.tier = PID[id].r; d.frag = d.frag || 0; d.est = Math.min(5, Math.max(1, d.est || 1)); }
   if (!S.time.length) { const p = PERSONAGENS.find(p => S.pers[p.id]) || PERSONAGENS[0]; if (!S.pers[p.id]) S.pers[p.id] = {lv:1, est:1}; S.time = [p.id]; }
   delete S.etapa; delete S.prog; if (!S.zonas) S.zonas = {};
   S.mat = Object.assign({madeira:0, ferro:0, lona:0}, d.mat);
@@ -76,6 +78,11 @@ function migrar(d) {
 
 // ---------------- números ----------------
 const vagas = S => EQUIPE_MAX;
+const xpNivel = lv => Math.ceil(XP_CFG.base * XP_CFG.cresce ** (lv - 1) * (1 + lv / 20));
+// XP para um personagem; sobe quantos níveis couberem.
+function ganharXp(S, id, q) { const d = S.pers[id]; if (!d || q <= 0) return 0; d.xp = (d.xp || 0) + q; let n = 0;
+  while (d.xp >= xpNivel(d.lv)) { d.xp -= xpNivel(d.lv); d.lv++; n++; }
+  if (n) { ev({t:'nivel', id, lv:d.lv}); if (typeof Ilha !== 'undefined') Ilha.atualizarTripulacao(); } return n; }
 const custoNivel = lv => Math.ceil(EQ.nivelCusto * EQ.nivelCustoCresce ** (lv - 1) * (1 + lv / 25));
 const custoBarco = (k, lv) => { const B = BARCO[k]; return {dob:Math.ceil(B.base * B.cresce ** lv), mat:B.mat, q:Math.ceil(3 * 1.25 ** lv)}; };
 const velocidade = S => 14 * (1 + .25 * S.barco.velas); // unidades do mapa por segundo
@@ -140,7 +147,7 @@ const zonasDe = (S, i) => S.zonas[i] || (S.zonas[i] = [0, 0, 0]);
 // área z (0, 1, 2 = caça; 3 = covil do chefe) está aberta?
 const zonaAberta = (S, i, z) => z <= 0 || !!S.conc[i] || zonasDe(S, i)[z - 1] >= EQ.zonaMeta;
 const nivelZona = (i, z) => i * 10 + (z >= 3 ? 9 : z * 3); // dificuldade de 0 a 149
-function recompensa(S, tipo, z, chefe) {
+function recompensa(S, tipo, z, chefe, quem) {
   const i = S.ilha, st = inimigoStats(nivelZona(i, z), chefe), mar = ILHAS[i].mar + 1, mats = {};
   const dob = Math.ceil(st.dob * saque(S)); ganhar(S, dob); S.abates++;
   for (const [m, ch] of [['madeira', .3], ['ferro', .15], ['lona', .15]]) if (Math.random() < ch * (chefe ? 6 : 1)) { const q = Math.ceil(mar * (1 + Math.random() * 2) * (chefe ? 3 : 1)); mats[m] = q; S.mat[m] += q; }
@@ -161,6 +168,9 @@ function recompensa(S, tipo, z, chefe) {
   if (chefe && time.length) ganharFragmentos(S, time[Math.floor(Math.random() * time.length)], F.chefe[0] + Math.floor(Math.random() * (F.chefe[1] - F.chefe[0] + 1)) + (per >= 25 ? F.chefePrimeira : 0));
   else if (Math.random() < F.abate && Ilha.lider) ganharFragmentos(S, Ilha.lider.id, 1);
   if (Math.random() < (chefe ? EQUIP_CFG.chefe : EQUIP_CFG.abate)) novoItem(S, ILHAS[i].mar);
+  // XP: quem derrotou ganha tudo, o resto da equipe ganha uma parte
+  const xp = Math.ceil(XP_CFG.inimigo * XP_CFG.inimCresce ** nivelZona(i, z) * (chefe ? XP_CFG.chefe : 1)), mata = quem || S.time[0];
+  for (const id of S.time) ganharXp(S, id, id === mata ? xp : Math.ceil(xp * XP_CFG.equipe));
   const se = Motor.sess; se.abates++; se.dob += dob; se.per += per; for (const k in mats) se.mats[k] += mats[k];
   ev({t:'abate', tipo, dob, per, mats, chefe});
   if (chefe && Motor.onSalvar) Motor.onSalvar();
@@ -266,5 +276,8 @@ function offline(S) {
   const k = Math.floor(seg / 20 * EQ.offlineFator);
   for (const [m, ch] of [['madeira', .35], ['ferro', .18], ['lona', .18]]) { const q = Math.floor(k * ch * (ILHAS[S.ilha].mar + 1) * 2); if (q) { mats[m] = q; S.mat[m] += q; } }
   S.dob += dob;
-  return {seg, dob, mats};
+  // XP de quem ficou caçando: o capitão da equipe como "quem derrota", o resto com a parte da equipe
+  const xp = Math.floor(k * XP_CFG.inimigo * XP_CFG.inimCresce ** nivelZona(S.ilha, S.zonaCaca || 0));
+  if (xp > 0) S.time.forEach((id, j) => ganharXp(S, id, j === 0 ? xp : Math.ceil(xp * XP_CFG.equipe)));
+  return {seg, dob, mats, xp};
 }

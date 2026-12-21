@@ -70,6 +70,7 @@ function processarEventos() {
     if (e.t === 'descansou') { diario('Descansado. De volta à caça.'); continue; }
     if (e.t === 'fragmentos') { diario(`+${e.q} fragmento${e.q > 1 ? 's' : ''} de ${PID[e.id].nome}.`, 'bom'); continue; }
     if (e.t === 'evoluiu') continue;
+    if (e.t === 'nivel') { diario(`${PID[e.id].nome} subiu para o nível ${e.lv}.`, 'bom'); const t = Ilha.trip.find(t => t.id === e.id); if (t && t === Ilha.lider && tela === 'ilha') { const q = px(t); Efeitos.texto(q.x, q.y - 64, 'Nível ' + e.lv + '!', '#ffd166', true); } continue; }
     if (e.t === 'item') { diario(`Item encontrado: ${ITENS[e.b].nome} (${RAR[e.r].nome}).`, 'bom'); continue; }
     if (e.t === 'levantou') { diario(`${PID[e.id].nome} se recuperou na reserva.`); continue; }
     if (!ve) continue;
@@ -664,7 +665,7 @@ addEventListener('beforeunload', salvar);
   if (d) {
     Motor.S = d;
     const off = offline(d);
-    if (off) { const h = Math.floor(off.seg / 3600), m = Math.floor(off.seg % 3600 / 60); diario(`Enquanto você esteve fora (${h ? h + ' h ' : ''}${m} min) a tripulação juntou ${fmt(off.dob)} dobrões${Object.keys(off.mats).length ? ' e ' + Object.entries(off.mats).map(([k, q]) => q + ' de ' + MATERIAIS[k].nome.toLowerCase()).join(', ') : ''}.`, 'bom'); }
+    if (off) { const h = Math.floor(off.seg / 3600), m = Math.floor(off.seg % 3600 / 60); diario(`Enquanto você esteve fora (${h ? h + ' h ' : ''}${m} min) a tripulação juntou ${fmt(off.dob)} dobrões${off.xp ? ', ' + fmt(off.xp) + ' de XP' : ''}${Object.keys(off.mats).length ? ' e ' + Object.entries(off.mats).map(([k, q]) => q + ' de ' + MATERIAIS[k].nome.toLowerCase()).join(', ') : ''}.`, 'bom'); }
   }
   rota(); requestAnimationFrame(quadro);
   // imagens dos personagens vêm do IndexedDB: quando chegam, redesenha
