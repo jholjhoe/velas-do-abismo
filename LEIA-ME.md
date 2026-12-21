@@ -84,3 +84,8 @@ Na forma: ATQ a mais, dano crítico a mais, golpes mais rápidos, duração, rec
 Campo vazio usa o padrão. Também dá para escrever em dados.js (`kit`) e vai junto no pacote exportado.
 Dá também para colar a ficha escrita em texto ("Colar ficha em texto"): o jogo lê habilidades numeradas, dano em %, alvos, projéteis, efeitos, duração e bônus.
 Os efeitos e o alcance da linha ficam em `EFEITOS_HAB` e `LINHA` (dados.js).
+
+## Elenco
+`ELENCO` em dados.js lista os ids que existem no jogo (vazio = todos). Cada jogador também escolhe em
+Configurações → Personagens no jogo. Sem escolha salva, o jogo fica com os personagens que já foram
+personalizados (nomes ou folhas) naquele navegador. Quem sai do elenco não é apagado: volta ao marcar de novo.

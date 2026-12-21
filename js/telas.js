@@ -22,7 +22,8 @@ function hud() {
 // ---------------- início ----------------
 function telaInicio() {
   $('lenda').textContent = JOGO.frutoLenda;
-  $('capitaes').innerHTML = PERSONAGENS.filter(p => p.inicial).map(p => `
+  const ini = PERSONAGENS.filter(p => p.inicial);
+  $('capitaes').innerHTML = (ini.length ? ini : PERSONAGENS).map(p => `
     <button class="card cap" data-a="capitao" data-v="${p.id}">
       ${retratoP(p, 140)}
       <b>${esc(p.nome)}</b><i>${esc(p.titulo)}</i>
@@ -216,10 +217,10 @@ function previaFolha() {
     k++; }, 1000 / 12);
 }
 function desenharTripulacao() {
-  const S = Motor.S, donos = Object.keys(S.pers).length;
+  const S = Motor.S, donos = Object.keys(S.pers).filter(noElenco).length;
   $('tripInfo').textContent = `${donos} de ${PERSONAGENS.length} recrutados · ${S.time.length}/${EQUIPE_MAX} na equipe. Só um joga por vez; troque no painel da ilha.`;
   const ord = [...PERSONAGENS].sort((a, b) => (!!S.pers[b.id] - !!S.pers[a.id]) || b.r - a.r);
-  if (!fichaId) fichaId = S.capitao;
+  if (!fichaId || !noElenco(fichaId)) fichaId = noElenco(S.capitao) ? S.capitao : S.time[0];
   $('pers').innerHTML = ord.map(p => { const d = S.pers[p.id], at = S.time.includes(p.id);
     return `<button class="pcard${d ? '' : ' nao'}${fichaId === p.id ? ' sel' : ''}" data-a="ficha" data-v="${p.id}" style="--rc:${RAR[p.r].cor}">
       ${d ? retratoP(p, 84) : `<div class="sombra">?</div>`}
@@ -402,6 +403,9 @@ function desenharConfig() {
     <div class="acoes"><button class="bt" data-a="exportar">Copiar save</button><button class="bt sec" data-a="importar">Abrir arquivo</button><button class="bt sec" data-a="colar">Carregar texto</button><button class="bt perigo" data-a="apagar">Apagar e recomeçar</button></div>
     <textarea id="saveTxt" class="save-txt" rows="4" hidden aria-label="Texto do save"></textarea>
     ${MODO_TESTE ? `<h2>Modo de teste</h2><p class="ds">Some quando MODO_TESTE for false em dados.js.</p><div class="acoes"><button class="bt sec" data-a="teste">+500 pérolas, +100 mil dobrões e materiais</button></div>` : ''}
+    <h2>Personagens no jogo</h2><p class="ds">Marque quem aparece na taverna, na tripulação e na escolha de capitão. Quem fica de fora some do jogo neste navegador, mas o que você salvou dele (nomes, folhas, nível) fica guardado e volta se marcar de novo.</p>
+    <div class="elenco">${TODOS.map(p => `<label class="chk"><input type="checkbox" data-el="${p.id}" ${noElenco(p.id) ? 'checked' : ''}> ${esc(p.nome)} <small class="ds">${esc(RAR[p.r].nome)}</small></label>`).join('')}</div>
+    <div class="acoes"><button class="bt sec" data-a="elenco">Salvar e recarregar</button><button class="bt sec" data-a="elencoTodos">Todos</button></div>
     <h2>Voz</h2><p class="ds">Quando um golpe tem nome (ficha do personagem → Personagem salvo), ele aparece num balão. Com a voz ligada, o navegador também fala o nome.</p>
     <div class="acoes"><button class="bt sec" data-a="voz">${vozLigada() ? 'Voz: ligada' : 'Voz: desligada'}</button></div>
     <h2>Arte própria</h2><p class="ds">Personagens, inimigos e animações aceitam imagens suas: preencha os campos <code>imagem</code> e <code>efeito</code> em <code>js/dados.js</code>. Veja o LEIA-ME e o PROMPTS-GEMINI.md.</p>`;
@@ -453,6 +457,8 @@ document.addEventListener('click', ev => {
   if (a === 'persoSalvar') { const o = {}; const ant = Salvar.persoCarregar(fichaId) || {}; if (ant.fruto) o.fruto = ant.fruto; if (ant.kit) o.kit = ant.kit; document.querySelectorAll('[data-pk]').forEach(i => { if (i.value.trim()) o[i.dataset.pk] = i.value.trim(); }); Salvar.persoGravar(fichaId, o); aplicarPerso(fichaId); aviso('Nomes salvos.'); desenharTripulacao(); }
   if (a === 'persoOriginal') { Salvar.persoGravar(fichaId, null); aplicarPerso(fichaId); aviso('Nomes originais de volta.'); desenharTripulacao(); }
   if (a === 'voz') { try { localStorage.setItem(VOZ_K, vozLigada() ? '0' : '1'); } catch (e) {} desenharConfig(); }
+  if (a === 'elenco') { const ids = [...document.querySelectorAll('[data-el]')].filter(i => i.checked).map(i => i.dataset.el); if (!ids.length) { aviso('Marque pelo menos um personagem.', true); return; } try { localStorage.setItem(ELENCO_K, JSON.stringify(ids)); } catch (e) {} salvar(); location.reload(); }
+  if (a === 'elencoTodos') document.querySelectorAll('[data-el]').forEach(i => i.checked = true);
   if (a === 'persoExportar') exportarPerso(fichaId);
   if (a === 'frutaSalvar') { const f = {}; document.querySelectorAll('[data-fk]').forEach(i => { f[i.dataset.fk] = i.type === 'checkbox' ? i.checked : i.value.trim(); });
     const o = Salvar.persoCarregar(fichaId) || {}; o.fruto = f; Salvar.persoGravar(fichaId, o); aplicarPerso(fichaId); Folhas.esquecer(fichaId, 'esp'); aviso(`${f.nome || 'Fruta'} salva.`); salvar(); desenharTripulacao(); }
@@ -608,7 +614,7 @@ function importarPerso(id, o, local = true) {
 $('persoArq').addEventListener('change', async ev => { const f = ev.target.files[0], id = fichaId; ev.target.value = ''; if (!f) return;
   try { importarPerso(id, JSON.parse(await f.text())); salvar(); aviso(`${PID[id].nome} importado.`); desenharTripulacao(); } catch (e) { aviso('Esse arquivo não é um personagem exportado, ou não coube no navegador.', true); } });
 // pacotes do repositório (campo "pacote" em dados.js)
-PERSONAGENS.forEach(p => { aplicarPerso(p.id); if (p.pacote) fetch(p.pacote).then(r => r.json()).then(o => importarPerso(p.id, o, false)).catch(() => {}); });
+TODOS.forEach(p => { aplicarPerso(p.id); if (p.pacote) fetch(p.pacote).then(r => r.json()).then(o => importarPerso(p.id, o, false)).catch(() => {}); });
 function usarFolha(im, id, tipo, fmtEsc) {
   if (tipo === 'retrato' || tipo === 'fruta') { const url = Folhas.retratoDe(im); if (!url || !Salvar.folhaGravar(id, url, tipo)) { aviso('Não consegui usar essa imagem.', true); return; } Folhas.esquecer(id, tipo); aoMudarFolha(id); aviso(tipo === 'fruta' ? 'Imagem da fruta salva.' : 'Retrato salvo.'); return; }
   if (!tipo) { const r = Folhas.rostoDe(im, fmtEsc || (im.naturalHeight / im.naturalWidth > 1.25 ? '4x6' : '4x4')); if (r) { Salvar.folhaGravar(id, r, 'rosto'); Folhas.esquecer(id, 'rosto'); } }

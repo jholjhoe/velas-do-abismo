@@ -65,6 +65,9 @@ const BUFF = {dura:20, recarga:45, atk:1.5, vel:1.4, anda:1.25, transforma:1.2};
 const EFEITOS_HAB = {sangra:{dura:4, porSeg:.25, nome:'Sangrando'}, quebra:{dura:6, def:.6, nome:'Defesa reduzida'}};
 // Golpe em linha (projéteis): alcance em blocos e largura do corredor.
 const LINHA = {alc:6.5, larg:.9};
+// Elenco: ids dos personagens que existem no jogo (taverna, tripulação, início). Vazio = todos.
+// Cada jogador também escolhe em Configurações → Personagens no jogo (vale só no navegador dele).
+const ELENCO = [];
 const EQUIPE_MAX = 3;
 
 // Raridades (comum → lendário). mult = força base.

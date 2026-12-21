@@ -6,6 +6,17 @@
 // =====================================================================
 const EQ = EQUILIBRIO, RAR = RARIDADES;
 const PID = {}; PERSONAGENS.forEach(p => PID[p.id] = p);
+// Elenco ativo: escolha do jogador (Configurações) > ELENCO de dados.js > todos.
+// Sem escolha salva, fica com os personagens que o jogador já personalizou (nomes ou folhas) neste navegador.
+const TODOS = PERSONAGENS.slice(), ELENCO_K = 'velas-do-abismo-v1-elenco';
+(function () {
+  let ids = null; try { ids = JSON.parse(localStorage.getItem(ELENCO_K) || 'null'); } catch (e) {}
+  if (!ids) { try { const ks = Object.keys(localStorage), meus = TODOS.filter(p => ks.some(k => k === 'velas-do-abismo-v1-perso-' + p.id || k.startsWith('velas-do-abismo-v1-folha-' + p.id + '-'))).map(p => p.id);
+    if (meus.length) { ids = meus; localStorage.setItem(ELENCO_K, JSON.stringify(ids)); } } catch (e) {} }
+  if (!ids || !ids.length) ids = ELENCO.length ? ELENCO : null;
+  if (ids) { const v = TODOS.filter(p => ids.includes(p.id)); if (v.length) PERSONAGENS.splice(0, PERSONAGENS.length, ...v); }
+})();
+const noElenco = id => PERSONAGENS.some(p => p.id === id);
 const ILHAS = []; MARES.forEach((m, mi) => m.ilhas.forEach((il, ii) => { il.mar = mi; il.ii = ii; il.idx = ILHAS.length; ILHAS.push(il); }));
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -43,7 +54,8 @@ function novoEstado(capitao) {
 function migrar(d) {
   if (!d || !d.capitao || !PID[d.capitao]) return null;
   const S = Object.assign(novoEstado(d.capitao), d);
-  S.barco = Object.assign(novoEstado(d.capitao).barco, d.barco); delete S.barco.canhoes; delete S.barco.alojamento; S.time = S.time.slice(0, EQUIPE_MAX);
+  S.barco = Object.assign(novoEstado(d.capitao).barco, d.barco); delete S.barco.canhoes; delete S.barco.alojamento; S.time = S.time.slice(0, EQUIPE_MAX).filter(noElenco);
+  if (!S.time.length) { const p = PERSONAGENS.find(p => S.pers[p.id]) || PERSONAGENS[0]; if (!S.pers[p.id]) S.pers[p.id] = {lv:1, est:1}; S.time = [p.id]; }
   delete S.etapa; delete S.prog; if (!S.zonas) S.zonas = {};
   S.mat = Object.assign({madeira:0, ferro:0, lona:0}, d.mat);
   S.autoCfg = Object.assign(autoPadrao(), d.autoCfg);
@@ -164,7 +176,7 @@ const Acoes = {
     for (let k = 0; k < q; k++) {
       let r = pick([0, 1, 2, 3, 4], TAVERNA.pesos);
       if (q >= 10 && k === q - 1 && !res.some(x => PID[x.id].r >= 2)) r = Math.max(r, 2); // garantia no 10x
-      const pool = PERSONAGENS.filter(p => p.r === r);
+      let pool = PERSONAGENS.filter(p => p.r === r); if (!pool.length) pool = PERSONAGENS; // elenco pequeno: qualquer um dele
       const p = pool[Math.floor(Math.random() * pool.length)];
       const d = S.pers[p.id];
       if (!d) { S.pers[p.id] = {lv:1, est:1}; res.push({id:p.id, novo:true}); if (S.time.length < vagas(S)) S.time.push(p.id); }
