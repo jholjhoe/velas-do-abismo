@@ -52,13 +52,16 @@ Folhas.modelo = f => FOLHA.modelos[(f && f.fmt) || ((f.height || f.naturalHeight
 Folhas.linhas = f => Folhas.modelo(f).linhas;
 Folhas.colunas = f => Folhas.modelo(f).cols;
 // Folha e quadros de uma habilidade: a folha própria dela, ou a parte certa da folha "tudo junto".
-Folhas.fonteHab = function (id, tipo) {
-  const f = Folhas.de(id, tipo);
-  if (f) { const M = Folhas.modelo(f); return {f, q:tipo === 'forma' ? (M.trans || M.parado) : tipo === 'forma-tudo' ? M.parado : [...Array(16).keys()]}; }
-  const b = Folhas.de(id), M = b && Folhas.modelo(b), k = tipo === 'esp' ? 'esp' : tipo === 'forma' ? 'trans' : '';
-  return M && k && M[k] ? {f:b, q:M[k]} : null;
+// Ordem: folha própria da habilidade; senão os quadros dela na folha atual (a da forma, se ativa, ou a normal).
+// A transformação (tipo 'forma') usa a folha normal primeiro, porque é ela que está na tela quando a forma é ativada.
+Folhas.fonteHab = function (id, tipo, naForma) {
+  const k = {esp:'esp', esp2:'esp2', esp3:'esp3', forma:'trans'}[tipo];
+  const nela = f => { const M = f && Folhas.modelo(f); return M && M[k] ? {f, q:M[k]} : null; };
+  if (tipo === 'forma') { const n = nela(Folhas.de(id)); if (n) return n; const f = Folhas.de(id, 'forma'); return f ? {f, q:Folhas.modelo(f).trans || Folhas.modelo(f).parado} : null; }
+  const own = Folhas.de(id, tipo); if (own) return {f:own, q:[...Array(16).keys()]};
+  return (naForma && nela(Folhas.de(id, 'forma'))) || nela(Folhas.de(id));
 };
-Folhas.temHab = (id, tipo) => !!Folhas.fonteHab(id, tipo);
+Folhas.temHab = (id, tipo, naForma) => !!Folhas.fonteHab(id, tipo, naForma);
 // Ícone quadrado da habilidade: o quadro mais cheio (o do golpe), recortado e centralizado.
 Folhas.icone = function (id, tipo) {
   const ck = id + ':' + tipo; if (Folhas.icones[ck]) return Folhas.icones[ck];
@@ -101,10 +104,10 @@ Folhas.quadro = function (t, agora, caido, f, naForma) {
 const espDur = () => 16 / FOLHA.fps.especial * 1000;
 // Qual animação de habilidade está tocando agora ('esp', 'esp2', 'esp3' ou '').
 Folhas.tocando = function (t, caido) { if (caido) return ''; const ag = Date.now(); let qual = '', ult = -1;
-  for (const [tipo, k] of [['esp', 'espT'], ['esp2', 'esp2T'], ['esp3', 'esp3T']]) { const t0 = t[k] || 0; if (ag - t0 < espDur() && t0 > ult && Folhas.temHab(t.id, tipo)) { ult = t0; qual = tipo; } }
+  for (const [tipo, k] of [['esp', 'espT'], ['esp2', 'esp2T'], ['esp3', 'esp3T']]) { const t0 = t[k] || 0; if (ag - t0 < espDur() && t0 > ult && Folhas.temHab(t.id, tipo, t.buff > 0)) { ult = t0; qual = tipo; } }
   return qual; };
 Folhas.desenhar = function (g, f, t, sx, sy, caido) {
-  const C = Folhas.CEL, h = FOLHA.altura * 1.25, agora = Date.now(), qual = Folhas.tocando(t, caido), esp = qual && Folhas.fonteHab(t.id, qual), t0 = qual === 'esp3' ? t.esp3T : qual === 'esp2' ? t.esp2T : t.espT;
+  const C = Folhas.CEL, h = FOLHA.altura * 1.25, agora = Date.now(), qual = Folhas.tocando(t, caido), esp = qual && Folhas.fonteHab(t.id, qual, t.buff > 0), t0 = qual === 'esp3' ? t.esp3T : qual === 'esp2' ? t.esp2T : t.espT;
   const forma = t.buff > 0 && Folhas.de(t.id, 'forma'); if (forma) f = forma;
   const trans = t.buff > 0 && !caido && agora - (t.formaT || 0) < BUFF.transforma * 1000 && Folhas.fonteHab(t.id, 'forma');
   let i, vira = true;
@@ -114,6 +117,7 @@ Folhas.desenhar = function (g, f, t, sx, sy, caido) {
   const cols = Folhas.colunas(f), col = i % cols, lin = Math.floor(i / cols);
   g.save(); g.translate(sx, sy + 8); if (vira && t.dir < 0) g.scale(-1, 1);
   if (Date.now() - (t.dorT || 0) < 120) g.filter = 'brightness(2.2)';
+  if (caido && Folhas.modelo(f).deitar) { const u = Math.min(1, (agora - (t.downT || agora)) / 400); g.translate(0, -h * .12 * u); g.rotate(-Math.PI / 2 * u); g.globalAlpha = .85; }
   g.drawImage(f, col * C, lin * C, C, C, -h / 2, -h, h, h); g.restore();
   return h;
 };

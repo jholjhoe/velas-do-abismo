@@ -71,7 +71,7 @@ function processarEventos() {
     if (!ve) continue;
     // quem luta de perto dá só o soco/golpe no ataque normal: um impacto simples, sem a magia do poder
     // habilidade com animação própria (sprite): só a sprite e um impacto no alvo, sem a bola do poder
-    const propria = e.t === 'ataque' && e.hab && e.id && Folhas.temHab(e.id, e.hab === 4 ? 'esp3' : e.hab === 2 ? 'esp2' : 'esp');
+    const propria = e.t === 'ataque' && e.hab && e.id && Folhas.temHab(e.id, e.hab === 4 ? 'esp3' : e.hab === 2 ? 'esp2' : 'esp', Ilha.lider && Ilha.lider.id === e.id && Ilha.lider.buff > 0);
     if (propria) Efeitos.lista.push({poder:'golpe', P:{anim:'impacto', cor:'#ffffff', cor2:'#ffd166'}, a:px(e.de), b:px(e.para), t:0, dur:.35, skill:false, seed:Math.random() * 1000});
     else if (e.t === 'ataque' && e.perto && !e.skill) Efeitos.lista.push({poder:'golpe', P:{anim:'impacto', cor:'#ffffff', cor2:'#ffd166'}, a:px(e.de), b:px(e.para), t:0, dur:.28, skill:false, leve:true, seed:Math.random() * 1000});
     // quem luta de perto não lança nada: a habilidade sem sprite própria vira um impacto grande na cor do poder
@@ -244,8 +244,8 @@ function desenharFicha() {
     </div>
     <div class="folha-box"><h3>Sprite no mapa</h3>
       ${Folhas.de(p.id) ? `<canvas id="folhaPrev" width="160" height="160" class="folha-prev" aria-label="Prévia da folha de sprites"></canvas>` : '<p class="ds">Sem folha de sprites: no mapa aparece o retrato com um corpinho.</p>'}
-      <p class="ds">Envie uma folha 4×4 (só de lado, virada para a direita: parado, andando, atacando, caindo) ou uma folha 4×6 de quatro direções (parado de frente, andando de frente, de costas, de lado, atacando, caindo). O jogo reconhece pelo formato. Para a folha 5×5 com tudo junto (linha 1 parado, 2 andando, 3 golpe, 4 habilidade Q, 5 transformação ×2, dor e queda ×2), use o outro botão. O fundo branco e a sombra no chão saem sozinhos. Fica salva só neste navegador.</p>
-      <div class="acoes"><button class="bt sec pq" data-a="folhaEnviar" data-v="">Enviar folha de sprites</button><button class="bt sec pq" data-a="folhaEnviar" data-v="" data-f="5x5">Enviar folha 5×5 (tudo junto)</button>${Salvar.folhaCarregar(p.id) ? '<button class="bt perigo pq" data-a="folhaTirar" data-v="">Remover folha</button>' : ''}</div>
+      <p class="ds">Envie uma folha 4×4 (só de lado, virada para a direita: parado, andando, atacando, caindo) ou uma folha 4×6 de quatro direções (parado de frente, andando de frente, de costas, de lado, atacando, caindo). O jogo reconhece pelo formato. Para as folhas 5×5 (tudo junto) e 5×8 (completa: parado, andando, de costas, golpe, habilidades Q, E e F, ativação da forma), escolha o formato antes de enviar. Ele vale também para a sprite da forma. O fundo branco e a sombra no chão saem sozinhos. Fica salva só neste navegador.</p>
+      <div class="acoes"><button class="bt sec pq" data-a="folhaEnviar" data-v="">Enviar folha de sprites</button><label class="fmt-sel">Formato <select id="fmtSel" aria-label="Formato da folha"><option value="">4×4 ou 4×6 (automático)</option><option value="5x5">5×5 tudo junto</option><option value="5x8">5×8 completa</option></select></label>${Salvar.folhaCarregar(p.id) ? '<button class="bt perigo pq" data-a="folhaTirar" data-v="">Remover folha</button>' : ''}</div>
       <h3>Animação da habilidade especial</h3>
       ${Folhas.de(p.id, 'esp') ? `<canvas id="espPrev" width="160" height="160" class="folha-prev" aria-label="Prévia da habilidade especial"></canvas>` : '<p class="ds">Sem animação própria: a habilidade usa o efeito do poder.</p>'}
       <p class="ds">Folha 4×4 com 16 quadros, tocados em ordem (linha por linha) quando ${esc(p.nome)} usa a habilidade especial. O efeito do poder continua por cima, no alvo.</p>
@@ -434,7 +434,7 @@ document.addEventListener('click', ev => {
   if (a === 'demo') demoPoder();
   if (a === 'luta') { Acoes.luta(fichaId, v); salvar(); desenharFicha(); previaFolha(); }
   if (a === 'hab') usarHab(+v || 1);
-  if (a === 'folhaEnviar') { folhaTipo = v || ''; folhaFormato = el.dataset.f || ''; $('folhaArq').click(); }
+  if (a === 'folhaEnviar') { folhaTipo = v || ''; folhaFormato = /^(|forma)$/.test(folhaTipo) && $('fmtSel') ? $('fmtSel').value : ''; $('folhaArq').click(); }
   if (a === 'folhaTirar') { Salvar.folhaGravar(fichaId, null, v || ''); Salvar.folhaFmt(fichaId, v || '', ''); Folhas.esquecer(fichaId, v || ''); aoMudarFolha(fichaId); aviso(v ? 'Animação removida.' : 'Folha removida.'); }
   if (a === 'recrutar') { const r = Acoes.recrutar(+v); if (r.erro) aviso(r.erro, true); else { ultimaRecruta = r.res; const novos = r.res.filter(x => x.novo).length; if (novos) aviso(`${novos} novo${novos > 1 ? "s" : ""} pirata${novos > 1 ? "s" : ""} recrutado${novos > 1 ? "s" : ""}!`); salvar(); } desenharTaverna(); }
   if (a === 'barco') { const e = Acoes.melhorarBarco(v); if (e) aviso(e, true); else aviso(`${BARCO[v].nome} melhorado!`); salvar(); desenharEstaleiro(); }

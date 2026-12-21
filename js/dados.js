@@ -9,7 +9,7 @@
 // "especial": folha 4×4 (16 quadros) da habilidade especial (tecla Q).
 // "hab2": nome da segunda habilidade (tecla E); "especial2": a folha 4×4 dela.
 // "hab3": nome da terceira habilidade (tecla F); "especial3": a folha 4×4 dela.
-// "formato": deixe "" (o jogo reconhece 4×4 e 4×6) ou "5x5" para a folha com tudo junto (veja FOLHA.modelos).
+// "formato": deixe "" (o jogo reconhece 4×4 e 4×6) ou "5x5" (tudo junto) ou "5x8" (completa) (veja FOLHA.modelos).
 // "buff": nome da forma/buff (tecla R); "forma": folha 4×4 ou 4×6 usada enquanto a forma dura
 //   (a linha 1 toca como transformação quando a forma é ativada).
 // =====================================================================
@@ -34,7 +34,10 @@ const FOLHA = {cols:4, linhas:4, parado:0, anda:1, ataque:2, derrota:3, fps:{par
     '4x4':{cols:4, linhas:4, parado:[0,1,2,3], anda:[4,5,6,7], ataque:[8,9,10,11], derrota:[12,13,14,15]},
     '4x6':{cols:4, linhas:6, parado:[0,1,2,3], frente:[4,5,6,7], costas:[8,9,10,11], lado:[12,13,14,15], ataque:[16,17,18,19], derrota:[20,21,22,23], semVirar:['parado','frente','costas']},
     // tudo junto: parado, andando, golpe, habilidade (Q), transformação da forma, dor e queda
-    '5x5':{cols:5, linhas:5, parado:[0,1,2,3,4], anda:[5,6,7,8,9], ataque:[10,11,12,13,14], esp:[15,16,17,18,19], trans:[20,21], dor:[22], derrota:[23,24]}
+    '5x5':{cols:5, linhas:5, parado:[0,1,2,3,4], anda:[5,6,7,8,9], ataque:[10,11,12,13,14], esp:[15,16,17,18,19], trans:[20,21], dor:[22], derrota:[23,24]},
+    // completa: parado, andando de lado, de costas, golpe, habilidades Q, E e F, ativação da forma (R).
+    // Não tem linha de queda: ao cair, o jogo deita o 1º quadro de "parado" (deitar:true).
+    '5x8':{cols:5, linhas:8, parado:[0,1,2,3,4], lado:[5,6,7,8,9], costas:[10,11,12,13,14], ataque:[15,16,17,18,19], esp:[20,21,22,23,24], esp2:[25,26,27,28,29], esp3:[30,31,32,33,34], trans:[35,36,37,38,39], derrota:[0], deitar:true, semVirar:['costas']}
   }};
 // "luta": 'perto' (corpo a corpo) ou 'longe'. Vazio = decide pelo tipo do poder.
 //   Também dá para escolher na ficha do personagem.

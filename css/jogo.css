@@ -203,3 +203,4 @@ body.na-ilha main.wrap{max-width:none;padding:0 10px}
 .ov-log p:nth-child(n+2){opacity:.75}.ov-log p:nth-child(n+3){opacity:.5}
 @media (max-width:700px){.ov-esq{width:150px}.ov-dir{width:130px}.ov-log{display:none}.ov-cab{top:auto;bottom:100px}}
 body.na-ilha #t-ilha{padding:8px 0 0}
+.fmt-sel{display:inline-flex;gap:6px;align-items:center;font-size:.85rem;color:var(--ds)}.fmt-sel select{background:#0d2233;color:#fff;border:1px solid var(--borda);border-radius:6px;padding:3px 6px}

@@ -35,6 +35,8 @@ Sem `imagem`, o retrato do personagem passa a ser o rosto recortado do primeiro 
 
 **Folha 5×5 com tudo junto:** linha 1 parado (5 quadros), 2 andando, 3 golpe normal, 4 habilidade Q, 5: transformação da forma (2 quadros), dor e queda (2). Envie pelo botão **Enviar folha 5×5 (tudo junto)** ou use `formato:'5x5'` com `folha` em dados.js. Com ela, a habilidade Q e a transformação da forma (R) usam os próprios quadros da folha, sem precisar de outra. A sombra cinza do chão sai sozinha. Os quadros de cada animação ficam em `FOLHA.modelos` (dá para criar outros formatos ali).
 
+**Folha completa 5×8:** linhas: parado, andando de lado, de costas, golpe, habilidades Q, E e F, ativação da forma. Escolha **Formato: 5×8 completa** na ficha antes de enviar (ou `formato:'5x8'`). Na sprite da forma o mesmo formato vale: enquanto a forma dura, as habilidades usam as linhas dela. Sem linha de queda: o personagem deita o 1º quadro. Prompt em PROMPTS-GEMINI.md, parte 2d.
+
 **Folha de 4 direções (4×6):** linha 1 parado de frente, 2 andando de frente (descendo), 3 andando de costas (subindo), 4 andando de lado (direita), 5 ataque de lado, 6 queda. O jogo reconhece pelo formato (mais alta que larga) e escolhe a linha pela direção do movimento; a esquerda é a linha de lado espelhada. Prompt em PROMPTS-GEMINI.md, parte 2c.
 
 **Animação da habilidade especial:** outra folha 4×4 com 16 quadros, tocados em ordem (linha por linha) quando o personagem usa a habilidade especial (a cada 7 s). Envie pela ficha (**Enviar animação da habilidade**) ou preencha `especial:'img/personagens/arquivo.png'` em `js/dados.js`. A velocidade fica em `FOLHA.fps.especial`. O navegador guarda poucas folhas (uns 5 MB no total); para muitos personagens, use os campos em dados.js.

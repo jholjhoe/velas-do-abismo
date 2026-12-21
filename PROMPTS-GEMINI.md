@@ -157,6 +157,50 @@ Dicas:
 - Não precisa da linha andando para a esquerda: o jogo espelha a linha de lado.
 - Se ela vier com linhas de grade fracas, tudo bem: o jogo apara as bordas de cada quadro.
 
+## 2d. Folha completa 5×8 (movimento, golpe, 3 habilidades e ativação da forma)
+
+No jogo: ficha do personagem → **Formato: 5×8 completa** → **Enviar folha de sprites**. Para a versão com a forma ativa, use o mesmo formato em **Enviar sprite da forma**.
+
+| Linha | O que é | Quando o jogo usa |
+|---|---|---|
+| 1 | Parado (5 quadros, com um gesto à toa, como coçar a cabeça) | parado |
+| 2 | Andando de lado, virado para a direita | andando (espelhada para a esquerda; também ao descer) |
+| 3 | Andando de costas | subindo |
+| 4 | Golpe normal | ataque normal |
+| 5 | Habilidade 1 | tecla Q |
+| 6 | Habilidade 2 | tecla E |
+| 7 | Habilidade 3 | tecla F |
+| 8 | Ativação da forma | tecla R (toca uma vez, na folha normal) |
+
+Na folha da forma ativa, as linhas 1 a 7 são usadas enquanto a forma dura; a linha 8 dela não é usada (pode repetir a pose da forma).
+
+O Gemini erra grades muito grandes. O mais seguro é pedir **duas metades de 5×4** e juntar uma embaixo da outra num editor (linhas 1–4 em cima, 5–8 embaixo).
+
+**Metade de cima (linhas 1–4):**
+```
+[ESTILO] Game character sprite sheet, ONE character repeated in every frame. Exact grid: 5 columns x 4 rows, 20 equal square cells, no borders, no grid lines, no text, no numbers, plain pure white background, no floor shadow. Full body in every cell, same size and scale, feet at the same height near the bottom of each cell, nothing touching the cell edges. 3/4 view.
+Row 1: idle, facing the camera, 5 frames: relaxed fighting stance, slight breathing, and one casual gesture such as scratching the head.
+Row 2: walking to the RIGHT (side view, profile facing right), 5-frame walk cycle.
+Row 3: walking UP away from the camera (back view), 5-frame walk cycle.
+Row 4: basic punch facing RIGHT, 5 frames: wind-up, strike, impact flash, follow-through, recover.
+Same outfit, colors and proportions in all 20 frames. Character: [descreva o personagem]
+```
+
+**Metade de baixo (linhas 5–8):**
+```
+[ESTILO] Game character sprite sheet, the SAME character as before, repeated in every frame. Exact grid: 5 columns x 4 rows, 20 equal square cells, no borders, no grid lines, no text, no numbers, plain pure white background, no floor shadow. Full body in every cell, same size and scale, feet at the same height near the bottom of each cell, effects may extend sideways but must stay inside their cell. Facing RIGHT.
+Row 1 (skill 1): [descreva o golpe; ex.: wind-up, then a single long-range punch with the arm extending far to the right, impact burst, recoil, recover].
+Row 2 (skill 2): [descreva o golpe; ex.: rapid barrage of many fists blurring forward, motion lines, multiple impact sparks].
+Row 3 (skill 3): [descreva o golpe; ex.: both arms pulled back, then a two-palm push forward with a large shockwave].
+Row 4 (power-up activation): [descreva a ativação; ex.: crouching and gathering energy, skin turning red, thick steam bursting around the body, standing up powered].
+Same outfit, colors and proportions in all 20 frames. Character: [descreva o personagem]
+```
+
+**Versão com a forma ativa:** use os mesmos dois prompts e acrescente no fim de cada um:
+```
+Powered-up state in EVERY frame: [descreva a forma; ex.: reddish skin, glowing red aura outline and white steam rising around the body].
+```
+
 ## 3. Inimigos (corpo inteiro, virado para a ESQUERDA, fundo transparente)
 
 Arquivo `img/inimigos/<id>.png` · em dados.js, dentro de `INIMIGOS.<id>`: `imagem:'img/inimigos/<id>.png'`
