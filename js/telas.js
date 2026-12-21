@@ -154,7 +154,7 @@ function botaoHabN(n) {
   if (b.dataset.ic !== icK) { b.dataset.ic = icK; $('habIc' + sx).innerHTML = ic ? `<img src="${ic}" alt="">` : Arte.iconePoder(poderChave(p), 40); b.classList.toggle('com-img', !!ic); habSig[n] = ''; }
   if (sig === habSig[n]) return; habSig[n] = sig;
   if (b.dataset.id !== L.id) { b.dataset.id = L.id; b.style.setProperty('--hc', n === 2 ? (poderDe(p).cor2 || poderDe(p).cor) : poderDe(p).cor);
-    const nome = n === 4 ? (p.hab3 || 'Terceira habilidade') : n === 3 ? (p.buff || 'Forma') : n === 2 ? (p.hab2 || 'Segunda habilidade') : 'Habilidade especial'; b.title = nome + ' (tecla ' + 'QERF'[n - 1] + ')'; b.setAttribute('aria-label', 'Usar ' + b.title); }
+    const nome = n === 4 ? (p.hab3 || 'Terceira habilidade') : n === 3 ? (p.buff || 'Forma') : n === 2 ? (p.hab2 || 'Segunda habilidade') : (p.hab1 || 'Habilidade especial'); b.title = nome + ' (tecla ' + 'QERF'[n - 1] + ')'; b.setAttribute('aria-label', 'Usar ' + b.title); }
   b.style.setProperty('--p', pct + '%'); b.classList.toggle('ativa', ativa); b.classList.toggle('pronto', pronto && !ativa); b.classList.toggle('pedido', ped > 0);
   $('habTxt' + sx).textContent = ativa ? Math.ceil(L.buff) + '' : ped > 0 ? '…' : pronto ? '' : Math.ceil(sk) + '';
 }
@@ -242,6 +242,11 @@ function desenharFicha() {
       <button class="bt sec" data-a="nivel" data-v="10" ${S.dob < c10 ? 'disabled' : ''}>+10 (${fmt(c10)})</button>
       <button class="bt sec" data-a="escalar">${at ? 'Tirar da equipe' : 'Pôr na equipe'}</button>
     </div>
+    <div class="folha-box perso-box"><h3>Personagem salvo</h3>
+      <p class="ds">Dê nome ao personagem e às habilidades. <b>Exportar personagem</b> gera um arquivo com tudo (nomes, distância de luta e todas as folhas) para guardar ou levar a outro navegador; <b>Importar</b> carrega de volta neste personagem. Para valer para todos os jogadores, ponha o arquivo no repositório (ex.: <code>personagens/${esc(p.id)}.json</code>) e preencha <code>pacote</code> em dados.js.</p>
+      <div class="perso-campos">${[['nome', 'Nome'], ['titulo', 'Título'], ['hab1', 'Habilidade Q'], ['hab2', 'Habilidade E'], ['hab3', 'Habilidade F'], ['buff', 'Forma R']].map(([k, t]) => `<label>${t}<input data-pk="${k}" value="${esc(p[k] || '')}" maxlength="40"></label>`).join('')}</div>
+      <div class="acoes"><button class="bt pq" data-a="persoSalvar">Salvar nomes</button><button class="bt sec pq" data-a="persoExportar">Exportar personagem</button><button class="bt sec pq" data-a="persoImportar">Importar personagem</button>${Salvar.persoCarregar(p.id) ? '<button class="bt perigo pq" data-a="persoOriginal">Voltar aos nomes originais</button>' : ''}</div>
+      <textarea id="persoTxt" class="save-txt" hidden aria-label="Pacote do personagem"></textarea></div>
     <div class="folha-box"><h3>Sprite no mapa</h3>
       ${Folhas.de(p.id) ? `<canvas id="folhaPrev" width="160" height="160" class="folha-prev" aria-label="Prévia da folha de sprites"></canvas>` : '<p class="ds">Sem folha de sprites: no mapa aparece o retrato com um corpinho.</p>'}
       <p class="ds">Envie uma folha 4×4 (só de lado, virada para a direita: parado, andando, atacando, caindo) ou uma folha 4×6 de quatro direções (parado de frente, andando de frente, de costas, de lado, atacando, caindo). O jogo reconhece pelo formato. Para as folhas 5×5 (tudo junto) e 5×8 (completa: parado, andando, de costas, golpe, habilidades Q, E e F, ativação da forma), escolha o formato antes de enviar. Ele vale também para a sprite da forma. Na 5×8 dá para enviar a metade de cima (linhas 1–4) e depois a de baixo (5–8): o jogo junta as duas. O fundo branco e a sombra no chão saem sozinhos. Fica salva só neste navegador.</p>
@@ -434,6 +439,10 @@ document.addEventListener('click', ev => {
   if (a === 'demo') demoPoder();
   if (a === 'luta') { Acoes.luta(fichaId, v); salvar(); desenharFicha(); previaFolha(); }
   if (a === 'hab') usarHab(+v || 1);
+  if (a === 'persoSalvar') { const o = {}; document.querySelectorAll('[data-pk]').forEach(i => { if (i.value.trim()) o[i.dataset.pk] = i.value.trim(); }); Salvar.persoGravar(fichaId, o); aplicarPerso(fichaId); aviso('Nomes salvos.'); desenharTripulacao(); }
+  if (a === 'persoOriginal') { Salvar.persoGravar(fichaId, null); aplicarPerso(fichaId); aviso('Nomes originais de volta.'); desenharTripulacao(); }
+  if (a === 'persoExportar') exportarPerso(fichaId);
+  if (a === 'persoImportar') $('persoArq').click();
   if (a === 'folhaEnviar') { folhaTipo = v || ''; folhaFormato = /^(|forma)$/.test(folhaTipo) && $('fmtSel') ? $('fmtSel').value : ''; $('folhaArq').click(); }
   if (a === 'folhaTirar') { Salvar.folhaGravar(fichaId, null, v || ''); Salvar.folhaFmt(fichaId, v || '', ''); Folhas.esquecer(fichaId, v || ''); aoMudarFolha(fichaId); aviso(v ? 'Animação removida.' : 'Folha removida.'); }
   if (a === 'recrutar') { const r = Acoes.recrutar(+v); if (r.erro) aviso(r.erro, true); else { ultimaRecruta = r.res; const novos = r.res.filter(x => x.novo).length; if (novos) aviso(`${novos} novo${novos > 1 ? "s" : ""} pirata${novos > 1 ? "s" : ""} recrutado${novos > 1 ? "s" : ""}!`); salvar(); } desenharTaverna(); }
@@ -467,6 +476,40 @@ $('folhaArq').addEventListener('change', ev => {
   im.onerror = () => aviso('Não consegui ler essa imagem.', true); im.src = URL.createObjectURL(f);
 });
 let metade = null;
+// ---------------- personagem salvo (pacote) ----------------
+const CAMPOS_PERSO = ['nome', 'titulo', 'hab1', 'hab2', 'hab3', 'buff'], TIPOS_FOLHA = ['', 'esp', 'esp2', 'esp3', 'forma'];
+// Aplica nomes: os originais de dados.js, depois os do pacote do repositório, depois os salvos neste navegador.
+function aplicarPerso(id) {
+  const p = PID[id]; if (!p._orig) { p._orig = {}; CAMPOS_PERSO.forEach(k => p._orig[k] = p[k] || ''); }
+  Object.assign(p, p._orig, p._pacote || {}, Salvar.persoCarregar(id) || {});
+  ['btHab', 'btHab2', 'btHab3', 'btHab4'].forEach(b => { const e = $(b); if (e) e.dataset.id = ''; }); sigTime = '';
+}
+function pacoteDe(id) {
+  const p = PID[id], o = {tipo:'velas-do-abismo-personagem', v:1, base:id, luta:(Motor.S && Motor.S.luta || {})[id] || p.luta || '', folhas:{}};
+  CAMPOS_PERSO.forEach(k => { if (p[k]) o[k] = p[k]; });
+  for (const t of TIPOS_FOLHA) { const url = Salvar.folhaCarregar(id, t) || (Folhas.extra[id + ':' + t] || {}).url; if (url) o.folhas[t || 'mapa'] = {url, fmt:Salvar.folhaCarregar(id, t) ? Salvar.folhaFmt(id, t) : (Folhas.extra[id + ':' + t] || {}).fmt || ''}; }
+  return o;
+}
+function exportarPerso(id) {
+  const txt = JSON.stringify(pacoteDe(id)), nome = id + '.json';
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], {type:'application/json'})); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } catch (e) {}
+  const t = $('persoTxt'); if (t) { t.value = txt; t.hidden = false; }
+  navigator.clipboard?.writeText(txt).then(() => aviso(`Arquivo ${nome} gerado e texto copiado. Se o download não abrir, cole o texto num arquivo ${nome}.`), () => aviso(`Arquivo ${nome} gerado. Se o download não abrir, copie o texto do quadro.`));
+}
+function importarPerso(id, o, local = true) {
+  if (!o || o.tipo !== 'velas-do-abismo-personagem') throw 0;
+  const nomes = {}; CAMPOS_PERSO.forEach(k => { if (o[k]) nomes[k] = o[k]; });
+  if (local) { Salvar.persoGravar(id, nomes);
+    for (const t of TIPOS_FOLHA) { const f = o.folhas && o.folhas[t || 'mapa']; Salvar.folhaGravar(id, f ? f.url : null, t); Salvar.folhaFmt(id, t, f ? f.fmt : ''); Folhas.esquecer(id, t); }
+    if (o.luta && Motor.S) Acoes.luta(id, o.luta); }
+  else { PID[id]._pacote = nomes; if (o.luta && !PID[id].luta) PID[id].luta = o.luta;
+    for (const t of TIPOS_FOLHA) { const f = o.folhas && o.folhas[t || 'mapa']; if (f) { Folhas.extra[id + ':' + t] = f; Folhas.esquecer(id, t); } } }
+  aplicarPerso(id); aoMudarFolha(id);
+}
+$('persoArq').addEventListener('change', async ev => { const f = ev.target.files[0], id = fichaId; ev.target.value = ''; if (!f) return;
+  try { importarPerso(id, JSON.parse(await f.text())); salvar(); aviso(`${PID[id].nome} importado.`); desenharTripulacao(); } catch (e) { aviso('Esse arquivo não é um personagem exportado, ou não coube no navegador.', true); } });
+// pacotes do repositório (campo "pacote" em dados.js)
+PERSONAGENS.forEach(p => { aplicarPerso(p.id); if (p.pacote) fetch(p.pacote).then(r => r.json()).then(o => importarPerso(p.id, o, false)).catch(() => {}); });
 function usarFolha(im, id, tipo, fmtEsc) { { const c = Folhas.processar(im, tipo, fmtEsc); let url = c.toDataURL('image/png'); if (url.length > 2e6) url = c.toDataURL('image/webp', .9);
     if (!Salvar.folhaGravar(id, url, tipo)) { aviso('Não coube no navegador. Tente uma imagem menor.', true); return; }
     Salvar.folhaFmt(id, tipo, c.fmt); Folhas.esquecer(id, tipo); Folhas.cache[id + ':' + tipo] = c; aoMudarFolha(id); aviso(tipo === 'forma' ? `Forma de ${PID[id].nome} pronta!` : tipo ? `${tipo === 'esp3' ? 'Terceira habilidade' : tipo === 'esp2' ? 'Segunda habilidade' : 'Habilidade'} de ${PID[id].nome} animada!` : `Folha de ${PID[id].nome} pronta!`); } }

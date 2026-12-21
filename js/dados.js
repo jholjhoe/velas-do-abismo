@@ -9,6 +9,9 @@
 // "especial": folha 4×4 (16 quadros) da habilidade especial (tecla Q).
 // "hab2": nome da segunda habilidade (tecla E); "especial2": a folha 4×4 dela.
 // "hab3": nome da terceira habilidade (tecla F); "especial3": a folha 4×4 dela.
+// "pacote": arquivo .json exportado pela ficha (Exportar personagem), como "personagens/kaio.json":
+//   traz nome, título, nomes das habilidades, distância de luta e todas as folhas, para todos os jogadores.
+// "hab1": nome da habilidade especial (tecla Q).
 // "formato": deixe "" (o jogo reconhece 4×4 e 4×6) ou "5x5" (tudo junto) ou "5x8" (completa) (veja FOLHA.modelos).
 // "buff": nome da forma/buff (tecla R); "forma": folha 4×4 ou 4×6 usada enquanto a forma dura
 //   (a linha 1 toca como transformação quando a forma é ativada).

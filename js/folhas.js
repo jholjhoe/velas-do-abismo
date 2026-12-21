@@ -3,7 +3,7 @@
 // Lê uma folha 4×4 (veja FOLHA em dados.js), apaga o fundo branco e as
 // linhas de grade, alinha os pés de todos os quadros e guarda o resultado.
 // =====================================================================
-const Folhas = {cache:{}, retratos:{}, icones:{}, CEL:192};
+const Folhas = {cache:{}, retratos:{}, icones:{}, extra:{}, CEL:192}; // extra: folhas prontas vindas de um pacote (arquivo .json) do repositório
 
 // Recebe uma imagem carregada e devolve um canvas limpo (4×4 quadros de CEL px).
 // Formatos: '4x4' (só de lado), '4x6' (quatro direções, mais alta que larga) e '5x5' (tudo junto; o jogador escolhe).
@@ -67,10 +67,10 @@ function corDeFundo(img) {
 // Folha pronta de um personagem (a enviada no navegador vem primeiro; depois a de dados.js).
 Folhas.de = function (id, tipo = '') {
   const ck = id + ':' + tipo; if (ck in Folhas.cache) return Folhas.cache[ck];
-  const enviada = Salvar.folhaCarregar(id, tipo), src = enviada || (tipo === 'esp' ? PID[id].especial : tipo === 'esp2' ? PID[id].especial2 : tipo === 'esp3' ? PID[id].especial3 : tipo === 'forma' ? PID[id].forma : PID[id].folha);
+  const ext = Folhas.extra[ck], enviada = Salvar.folhaCarregar(id, tipo) || (ext && ext.url), src = enviada || (tipo === 'esp' ? PID[id].especial : tipo === 'esp2' ? PID[id].especial2 : tipo === 'esp3' ? PID[id].especial3 : tipo === 'forma' ? PID[id].forma : PID[id].folha);
   if (!src) return Folhas.cache[ck] = null;
   Folhas.cache[ck] = null;
-  const fmt = enviada ? Salvar.folhaFmt(id, tipo) : (!tipo ? PID[id].formato : '') || '';
+  const fmt = enviada ? (Salvar.folhaCarregar(id, tipo) ? Salvar.folhaFmt(id, tipo) : ext.fmt || '') : (!tipo ? PID[id].formato : '') || '';
   const im = new Image(); im.onload = () => { if (enviada) im.fmt = fmt; Folhas.cache[ck] = enviada ? im : Folhas.processar(im, tipo, fmt); if (!tipo) delete Folhas.retratos[id]; if (typeof aoMudarFolha === 'function') aoMudarFolha(id); }; im.src = src;
   return null;
 };

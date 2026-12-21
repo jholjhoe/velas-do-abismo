@@ -43,6 +43,12 @@ Sem `imagem`, o retrato do personagem passa a ser o rosto recortado do primeiro 
 
 **Animação da habilidade especial:** outra folha 4×4 com 16 quadros, tocados em ordem (linha por linha) quando o personagem usa a habilidade especial (a cada 7 s). Envie pela ficha (**Enviar animação da habilidade**) ou preencha `especial:'img/personagens/arquivo.png'` em `js/dados.js`. A velocidade fica em `FOLHA.fps.especial`. O navegador guarda poucas folhas (uns 5 MB no total); para muitos personagens, use os campos em dados.js.
 
+## Personagem salvo (pacote)
+
+Na ficha, a caixa **Personagem salvo** guarda nome, título e os nomes das habilidades (Q, E, F e forma R) neste navegador. **Exportar personagem** gera `<id>.json` com tudo: nomes, distância de luta e todas as folhas (mapa, habilidades e forma), já limpas e com o formato. **Importar personagem** carrega esse arquivo de volta no personagem aberto.
+
+Para valer para todos os jogadores: ponha o arquivo no repositório (ex.: `personagens/kaio.json`) e preencha `pacote:'personagens/kaio.json'` no personagem em `js/dados.js`. O que o jogador salvar no navegador tem prioridade sobre o pacote. (O pacote é lido pela rede, então só funciona com a página servida por um servidor, não aberta direto do disco.)
+
 ## Luta de perto ou de longe e botão da habilidade
 
 - **Distância de luta:** na ficha do personagem (aba Tripulação) escolha **De perto** (corpo a corpo, encosta no inimigo), **De longe** ou **Pelo poder** (decide pelo tipo do fruto). No código, use `luta:'perto'` ou `luta:'longe'` no personagem em `js/dados.js`.
