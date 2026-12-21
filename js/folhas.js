@@ -94,6 +94,8 @@ Folhas.desenhar = function (g, f, t, sx, sy, caido) {
   const forma = t.buff > 0 && Folhas.de(t.id, 'forma'); if (forma && !esp) f = forma;
   const trans = forma && !caido && agora - (t.formaT || 0) < BUFF.transforma * 1000;
   let lin, col, vira = true; if (trans) { lin = 0; col = Math.min(3, Math.floor((agora - t.formaT) / (BUFF.transforma * 250))); vira = false; } else if (esp) { const i = Math.min(15, Math.floor((agora - t0) / 1000 * FOLHA.fps.especial)); lin = i >> 2; col = i & 3; f = esp; } else [lin, col, vira] = Folhas.quadro(t, agora, caido, f);
+  // na forma, o quadro 1 (o da ativação) só toca na transformação: parado usa os quadros 2 a 4
+  if (forma && f === forma && !esp && !trans && !caido && lin === 0) col = [1, 2, 3, 2][Math.floor(agora / 1000 * FOLHA.fps.parado) % 4];
   g.save(); g.translate(sx, sy + 8); if (vira && t.dir < 0) g.scale(-1, 1);
   if (Date.now() - (t.dorT || 0) < 120) g.filter = 'brightness(2.2)';
   g.drawImage(f, col * C, lin * C, C, C, -h / 2, -h, h, h); g.restore();
