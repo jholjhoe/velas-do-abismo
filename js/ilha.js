@@ -258,7 +258,7 @@ Ilha.passo = function (S, dt) {
   if (habAuto && L.sk3 <= 0 && !L.buff && !L.travado && a && d < 5) ativarForma(L);
   // botão de habilidade sem alvo: procura o inimigo mais perto
   if (((Ilha.pedido > 0 && L.sk <= 0) || (Ilha.pedido2 > 0 && L.sk2 <= 0) || (Ilha.pedido4 > 0 && L.sk4 <= 0)) && !a) { let b = null, bd = 6; for (const e of Ilha.ents) if (e.vivo && naoNoCais(L.x)) { const dd = Math.hypot(e.x - L.x, e.y - L.y); if (dd < bd) { bd = dd; b = e; } } if (b) Ilha.alvo = b; }
-  const alcH = n => kitHab(L.id, n).tipo === 'linha' ? Math.max(L.alc, LINHA.alc - 1) : L.alc, perto = d <= L.alc + .3;
+  const alcH = n => kitHab(L.id, n).tipo === 'linha' && L.alc >= 2 ? Math.max(L.alc, LINHA.alc - 1) : L.alc /* quem luta de perto encosta antes de qualquer golpe; a linha segue atrás do alvo */, perto = d <= L.alc + .3;
   if (a && d <= Math.max(alcH(1), alcH(2), alcH(4)) + .3) { L.dir = a.x > L.x ? 1 : -1;
     if (L.sk4 <= 0 && (habAuto || Ilha.pedido4 > 0) && d <= alcH(4) + .3) { L.sk4 = L.sk4Max; L.cd = L.vel; Ilha.pedido4 = 0; golpe(S, L, a, 4); }
     else if (L.sk2 <= 0 && (habAuto || Ilha.pedido2 > 0) && d <= alcH(2) + .3) { L.sk2 = L.sk2Max; L.cd = L.vel; Ilha.pedido2 = 0; golpe(S, L, a, 2); }
