@@ -61,7 +61,7 @@ function gerarIlha(i) {
 
 // ---------------- estado da ilha (não é salvo) ----------------
 // trip: os até 3 da equipe (cada um com a sua vida); só trip[ativo] está em campo.
-const Ilha = {m:null, trip:[], ativo:0, descansando:false, ents:[], lider:null, cam:[], alvo:null, nocaute:0, recalc:0, trocaT:0};
+const Ilha = {m:null, trip:[], ativo:0, descansando:false, pedido:0, ents:[], lider:null, cam:[], alvo:null, nocaute:0, recalc:0, trocaT:0};
 const TROCA_CD = 2;
 const tipoI = (m, x, y) => x < 0 || y < 0 || x >= IW || y >= IH ? B.AGUA : m.g[y * IW + x];
 function portaoAberto(S, x) { const k = PALICADA_X.indexOf(x); return k < 0 || zonaAberta(S, S.ilha, k + 1); }
@@ -146,6 +146,13 @@ Ilha.tocar = function (S, tx, ty) {
   if (e && Math.hypot(e.x - tx, e.y - ty) < 1.2) { Ilha.alvo = e; Ilha.cam = []; return 'alvo'; }
   S.auto = false; Ilha.descansando = false; Ilha.alvo = null; return Ilha.ir(S, tx, ty) ? 'andar' : null;
 };
+// Botão de habilidade: pede o golpe especial; ele sai assim que houver um inimigo ao alcance.
+Ilha.usarHabilidade = function (S) {
+  const L = Ilha.lider; if (!L || L.down || S.viagem) return 'Ninguém em campo.';
+  if (L.sk > 0) return `Habilidade recarregando: ${Math.ceil(L.sk)} s.`;
+  if (!Ilha.ents.some(e => e.vivo && Math.hypot(e.x - L.x, e.y - L.y) < 6) || !naoNoCais(L.x)) return 'Nenhum inimigo por perto.';
+  Ilha.pedido = 3; return null;
+};
 Ilha.irZona = function (S, z) { const m = Ilha.m; if (!m) return; const L = m.spawns[Math.min(z, 2)]; if (z >= 3) Ilha.ir(S, ARENA_POS.x - 4, ARENA_POS.y); else if (L.length) { const p = L[Math.floor(L.length / 2)]; Ilha.ir(S, p[0], p[1]); } };
 
 function escolherAlvo(S) {
@@ -202,9 +209,12 @@ Ilha.passo = function (S, dt) {
   if (a) { if (d > L.alc - .2) { Ilha.recalc -= dt; if (!Ilha.cam.length || Ilha.recalc <= 0) { Ilha.recalc = .5; if (!Ilha.ir(S, a.x, a.y)) Ilha.alvo = null; } } else Ilha.cam = []; }
   if (Ilha.cam.length) { const [tx, ty] = Ilha.cam[0]; if (moverI(S, L, tx, ty, VEL_TRIP, dt)) Ilha.cam.shift(); }
   // ataque e habilidade especial
-  L.cd -= dt; L.sk -= dt;
+  L.cd -= dt; L.sk -= dt; Ilha.pedido = Math.max(0, Ilha.pedido - dt);
+  const habAuto = S.auto && S.autoCfg.habilidade;
+  // botão de habilidade sem alvo: procura o inimigo mais perto
+  if (Ilha.pedido > 0 && L.sk <= 0 && !a) { let b = null, bd = 6; for (const e of Ilha.ents) if (e.vivo && naoNoCais(L.x)) { const dd = Math.hypot(e.x - L.x, e.y - L.y); if (dd < bd) { bd = dd; b = e; } } if (b) Ilha.alvo = b; }
   if (a && d <= L.alc + .3) { L.dir = a.x > L.x ? 1 : -1;
-    if (L.sk <= 0) { L.sk = L.skMax; L.cd = L.vel; golpe(S, L, a, true); }
+    if (L.sk <= 0 && (habAuto || Ilha.pedido > 0)) { L.sk = L.skMax; L.cd = L.vel; Ilha.pedido = 0; golpe(S, L, a, true); }
     else if (L.cd <= 0) { L.cd = L.vel; golpe(S, L, a, false); } }
   else { L.cd = Math.max(L.cd, 0); L.sk = Math.max(L.sk, 0); }
   // inimigos: só enxergam quem está em campo

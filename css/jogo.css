@@ -164,3 +164,11 @@ h2.sub{margin-top:18px}
 .folha-box{margin:12px 0;padding:10px;border-radius:10px;background:#0006}.folha-box h3{margin:0 0 6px}
 .folha-prev{width:160px;height:160px;background:repeating-conic-gradient(#14324b 0 25%,#0d2233 0 50%) 0 0/20px 20px;border-radius:10px;display:block}
 img.retrato-img{border-radius:14px;object-fit:cover}
+.palco-cv{position:relative}
+.bt-hab{position:absolute;right:14px;bottom:14px;width:92px;height:92px;border-radius:50%;border:3px solid #06111b;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#fff;
+  background:radial-gradient(circle,#0d2233 58%,transparent 60%),conic-gradient(var(--hc,#ffd166) var(--p,0%),#ffffff22 0);box-shadow:0 4px 14px #0008}
+.bt-hab b{font-size:.78rem}.bt-hab kbd{font:800 .65rem Cinzel;background:#0008;border-radius:4px;padding:0 4px;color:var(--ouro)}
+.bt-hab.pronto{box-shadow:0 0 0 3px var(--hc,#ffd166),0 0 22px var(--hc,#ffd166);animation:pulsa 1.4s ease-in-out infinite}
+.bt-hab.pedido{filter:brightness(1.3)}.bt-hab:active{transform:scale(.95)}
+.luta{margin:10px 0}.luta .seg{margin:4px 0}
+@media (prefers-reduced-motion:reduce){.bt-hab.pronto{animation:none}}

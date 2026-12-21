@@ -35,6 +35,12 @@ Sem `imagem`, o retrato do personagem passa a ser o rosto recortado do primeiro 
 
 **Animação da habilidade especial:** outra folha 4×4 com 16 quadros, tocados em ordem (linha por linha) quando o personagem usa a habilidade especial (a cada 7 s). Envie pela ficha (**Enviar animação da habilidade**) ou preencha `especial:'img/personagens/arquivo.png'` em `js/dados.js`. A velocidade fica em `FOLHA.fps.especial`. O navegador guarda poucas folhas (uns 5 MB no total); para muitos personagens, use os campos em dados.js.
 
+## Luta de perto ou de longe e botão da habilidade
+
+- **Distância de luta:** na ficha do personagem (aba Tripulação) escolha **De perto** (corpo a corpo, encosta no inimigo), **De longe** ou **Pelo poder** (decide pelo tipo do fruto). No código, use `luta:'perto'` ou `luta:'longe'` no personagem em `js/dados.js`.
+- **Botão de habilidade:** no canto de baixo à direita do mapa da ilha, ou a tecla **Q**. O anel mostra a recarga.
+- **Caça auto:** a opção **Usar a habilidade especial sozinho** liga o uso automático. Desligada, a habilidade só sai pelo botão ou pela tecla Q.
+
 ## Trocar personagens e arte
 Em `js/dados.js`, cada personagem tem `nome`, `titulo`, `r` (raridade 0–4), `fruto` **ou** `estilo`, `papel` e `imagem`. Ponha a imagem em `img/personagens/` e escreva o caminho em `imagem`. O mesmo vale para `INIMIGOS[...].imagem`.
 

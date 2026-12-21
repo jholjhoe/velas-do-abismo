@@ -24,18 +24,19 @@ function autoPadrao() {
     chefe:false,         // entra no covil e enfrenta o chefe sozinho
     trocar:30,           // troca de personagem abaixo desta % de vida (0 = nunca)
     descansar:0,         // volta ao cais para se curar abaixo desta % (0 = nunca)
-    recuar:true};        // se a equipe toda cair, volta uma área
+    recuar:true,         // se a equipe toda cair, volta uma área
+    habilidade:true};    // usa a habilidade especial sozinho (desligado: só pelo botão)
 }
 const AUTO_PERFIS = {
-  seguro:     {nome:'Seguro',      desc:'Troca cedo, descansa no cais, recua se cair.', cfg:{alvo:'fraco', raio:10, avancar:true, chefe:false, trocar:45, descansar:35, recuar:true}},
-  equilibrado:{nome:'Equilibrado', desc:'O padrão: caça o mais perto e troca com 30%.', cfg:{alvo:'perto', raio:12, avancar:true, chefe:false, trocar:30, descansar:0, recuar:true}},
-  agressivo:  {nome:'Agressivo',   desc:'Vai atrás dos fortes e do chefe. Mais risco.', cfg:{alvo:'forte', raio:18, avancar:true, chefe:true, trocar:15, descansar:0, recuar:false}}
+  seguro:     {nome:'Seguro',      desc:'Troca cedo, descansa no cais, recua se cair.', cfg:{alvo:'fraco', raio:10, avancar:true, chefe:false, trocar:45, descansar:35, recuar:true, habilidade:true}},
+  equilibrado:{nome:'Equilibrado', desc:'O padrão: caça o mais perto e troca com 30%.', cfg:{alvo:'perto', raio:12, avancar:true, chefe:false, trocar:30, descansar:0, recuar:true, habilidade:true}},
+  agressivo:  {nome:'Agressivo',   desc:'Vai atrás dos fortes e do chefe. Mais risco.', cfg:{alvo:'forte', raio:18, avancar:true, chefe:true, trocar:15, descansar:0, recuar:false, habilidade:true}}
 };
 function novoEstado(capitao) {
   const S = {v:1, capitao, dob:EQ.dobroesInicio, per:EQ.perolasInicio, mat:{madeira:0, ferro:0, lona:0},
     pers:{}, time:[capitao], ilha:0, zonas:{}, zonaCaca:0, conc:{}, liberada:0,
     barco:{casco:0, cozinha:0, velas:0, enfermaria:0, porao:0, carranca:0},
-    viagem:null, auto:true, autoCfg:autoPadrao(), last:Date.now(), taxa:0, recrutas:0, abates:0, primeiros:{}};
+    viagem:null, auto:true, autoCfg:autoPadrao(), luta:{}, last:Date.now(), taxa:0, recrutas:0, abates:0, primeiros:{}};
   S.pers[capitao] = {lv:1, est:1};
   return S;
 }
@@ -67,11 +68,14 @@ function atributos(S, id) {
     atk: Math.round(12 * f * pa.atk * (1 + .06 * S.barco.carranca)),
     def: Math.round(4 * f * pa.def),
     vel: p.papel === 'tanque' ? 1.5 : p.papel === 'suporte' ? 1.3 : 1.1, // segundos entre ataques
-    alc: alcance(poderChave(p))  // alcance em blocos
+    alc: alcanceDe(S, p)  // alcance em blocos
   };
 }
 // Corpo a corpo: espadas, punhos, garras. O resto ataca de longe.
 const alcance = k => ['corte', 'impacto', 'garra'].includes(PODERES[k].anim) ? 1.5 : 5;
+// Distância de luta: escolha na ficha (fica no save) > campo "luta" em dados.js > tipo do poder.
+const lutaDe = (S, p) => (S.luta && S.luta[p.id]) || p.luta || (alcance(poderChave(p)) < 2 ? 'perto' : 'longe');
+const alcanceDe = (S, p) => lutaDe(S, p) === 'perto' ? 1.5 : 5;
 const poderTime = S => S.time.reduce((a, id) => { const t = atributos(S, id); return a + t.atk * 3 + t.hp * .4 + t.def * 2; }, 0);
 function inimigoStats(n, chefe) {
   const g = EQ.inimCresce ** n;
@@ -114,6 +118,7 @@ const Acoes = {
   alternarAuto() { Motor.S.auto = !Motor.S.auto; Ilha.alvo = null; Ilha.descansando = false; },
   autoCfg(k, v) { const A = Motor.S.autoCfg, p = autoPadrao(); if (!(k in p)) return; A[k] = typeof p[k] === 'number' ? +v : typeof p[k] === 'boolean' ? (v === true || v === 'true') : String(v); },
   autoPerfil(id) { const P = AUTO_PERFIS[id]; if (P) Object.assign(Motor.S.autoCfg, P.cfg); },
+  luta(id, v) { const S = Motor.S; S.luta = S.luta || {}; if (v === 'perto' || v === 'longe') S.luta[id] = v; else delete S.luta[id]; Ilha.atualizarTripulacao(); },
   zerarSessao() { Motor.sess = {t0:Date.now(), abates:0, dob:0, per:0, quedas:0, mats:{madeira:0, ferro:0, lona:0}}; },
   zonaCaca(z) { const S = Motor.S; if (!zonaAberta(S, S.ilha, z)) return 'Esta área ainda está fechada.'; S.zonaCaca = z; S.auto = true; return null; },
   viajar(destino) {

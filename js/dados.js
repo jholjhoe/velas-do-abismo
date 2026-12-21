@@ -20,6 +20,8 @@ const JOGO = {
 // Linha 1 parado, linha 2 andando, linha 3 atacando, linha 4 caindo/derrotado.
 // Fundo branco (ou transparente) e linhas de grade são removidos sozinhos.
 const FOLHA = {cols:4, linhas:4, parado:0, anda:1, ataque:2, derrota:3, fps:{parado:5, anda:10, ataque:12, derrota:8, especial:14}, altura:96};
+// "luta": 'perto' (corpo a corpo) ou 'longe'. Vazio = decide pelo tipo do poder.
+//   Também dá para escolher na ficha do personagem.
 // "especial": outra folha 4×4 só da habilidade especial. Os 16 quadros tocam em ordem
 // (linha por linha, da esquerda para a direita) quando o personagem usa a habilidade.
 
@@ -95,25 +97,25 @@ const PAPEIS = {
 // Personagens. Quem tem "fruto" usa o poder do fruto; quem tem "estilo" luta com o estilo.
 // visual: pele, cabelo, roupa, chapeu (tricorne | bandana | chapeu | nenhum), cab (0-3, corte de cabelo).
 const PERSONAGENS = [
-  {id:'tino',   nome:'Tino Remendo',     titulo:'o cozinheiro brigão',  r:0, estilo:'punho',  papel:'tanque',   imagem:'', folha:'', especial:'', visual:{pele:'#e0ac7e',cabelo:'#3b2a1a',roupa:'#d9d2c3',chapeu:'bandana',cab:1}},
-  {id:'bia',    nome:'Bia Corda',        titulo:'a gajeira',            r:0, estilo:'arpao',  papel:'atacante', imagem:'', folha:'', especial:'', visual:{pele:'#8d5a3b',cabelo:'#1b1410',roupa:'#4b7a5a',chapeu:'nenhum',cab:2}},
-  {id:'duda',   nome:'Duda Pólvora',     titulo:'o canhoneiro',         r:0, estilo:'tiro',   papel:'atacante', imagem:'', folha:'', especial:'', visual:{pele:'#f1c9a5',cabelo:'#c4692e',roupa:'#6b4a35',chapeu:'chapeu',cab:0}},
-  {id:'gaspar', nome:'Gaspar Lasca',     titulo:'o carpinteiro',        r:0, estilo:'espada', papel:'tanque',   imagem:'', folha:'', especial:'', visual:{pele:'#c68a5e',cabelo:'#5a5a5a',roupa:'#8a6a40',chapeu:'nenhum',cab:3}},
-  {id:'nara',   nome:'Nara Brisa',       titulo:'a navegadora',         r:1, fruto:'nevoa',   papel:'suporte',  imagem:'', folha:'', especial:'', visual:{pele:'#f4d2b8',cabelo:'#9fb6d6',roupa:'#2f4a6d',chapeu:'nenhum',cab:2}},
-  {id:'otto',   nome:'Otto Ferrugem',    titulo:'o ferreiro do convés', r:1, fruto:'ima',     papel:'tanque',   imagem:'', folha:'', especial:'', visual:{pele:'#d49a6a',cabelo:'#7a3b22',roupa:'#59606a',chapeu:'bandana',cab:0}},
-  {id:'lia',    nome:'Lia Garra',        titulo:'a caçadora',           r:1, fruto:'lince',   papel:'atacante', imagem:'', folha:'', especial:'', visual:{pele:'#a86b45',cabelo:'#e3b04b',roupa:'#7a4a2a',chapeu:'nenhum',cab:1}},
-  {id:'rufo',   nome:'Rufo Casco',       titulo:'o muro do porto',      r:1, estilo:'punho',  papel:'tanque',   imagem:'', folha:'', especial:'', visual:{pele:'#6e4630',cabelo:'#141414',roupa:'#9c3b3b',chapeu:'nenhum',cab:3}},
-  {id:'kaio',   nome:'Kaio Brandão',     titulo:'o Sem-Âncora',         r:2, fruto:'brasa',   papel:'atacante', imagem:'', folha:'', especial:'', visual:{pele:'#e7b48b',cabelo:'#2a1810',roupa:'#b8322a',chapeu:'tricorne',cab:1}, inicial:true},
-  {id:'iara',   nome:'Iara Geada',       titulo:'a Rainha do Inverno',  r:2, fruto:'geada',   papel:'suporte',  imagem:'', folha:'', especial:'', visual:{pele:'#f6dccb',cabelo:'#e8f6ff',roupa:'#3a6fa8',chapeu:'nenhum',cab:2}, inicial:true},
-  {id:'salvio', nome:'Sálvio Dente-Fino',titulo:'o duelista',           r:2, estilo:'espada2',papel:'atacante', imagem:'', folha:'', especial:'', visual:{pele:'#c98f63',cabelo:'#1f3b2a',roupa:'#1d2430',chapeu:'bandana',cab:0}, inicial:true},
-  {id:'mel',    nome:'Mel Coral',        titulo:'a mergulhadora',       r:2, fruto:'coral',   papel:'tanque',   imagem:'', folha:'', especial:'', visual:{pele:'#7a4a33',cabelo:'#ff7f6e',roupa:'#1f6f78',chapeu:'nenhum',cab:2}},
-  {id:'ravi',   nome:'Ravi Tormenta',    titulo:'o Céu Partido',        r:3, fruto:'trovao',  papel:'atacante', imagem:'', folha:'', especial:'', visual:{pele:'#b37850',cabelo:'#f2f2f2',roupa:'#2b2f6b',chapeu:'tricorne',cab:1}},
-  {id:'odete',  nome:'Odete Vitral',     titulo:'a artesã de vidro',    r:3, fruto:'vidro',   papel:'suporte',  imagem:'', folha:'', especial:'', visual:{pele:'#f0c6a8',cabelo:'#c45ab3',roupa:'#e8e3d3',chapeu:'chapeu',cab:2}},
-  {id:'bento',  nome:'Bento Sino',       titulo:'o tocador de sinos',   r:3, fruto:'eco',     papel:'tanque',   imagem:'', folha:'', especial:'', visual:{pele:'#8a5a3c',cabelo:'#d9a441',roupa:'#6b2f5a',chapeu:'chapeu',cab:3}},
-  {id:'selene', nome:'Selene Abissal',   titulo:'a Âncora do Céu',      r:4, fruto:'gravidade',papel:'atacante',imagem:'', folha:'', especial:'', visual:{pele:'#d8b4a0',cabelo:'#3a1f5c',roupa:'#14112a',chapeu:'tricorne',cab:2}},
-  {id:'toran',  nome:'Toran Maré-Negra', titulo:'o Gigante das Ondas',  r:4, fruto:'baleia',  papel:'tanque',   imagem:'', folha:'', especial:'', visual:{pele:'#5d3b2a',cabelo:'#0e2a3a',roupa:'#1c4b5e',chapeu:'nenhum',cab:3}},
-  {id:'vesper', nome:'Vesper Lâmina-Rubra', titulo:'a espada sem bandeira', r:4, estilo:'espada', papel:'atacante', imagem:'', folha:'', especial:'', visual:{pele:'#efd0bb',cabelo:'#a3121f',roupa:'#2a2a2a',chapeu:'chapeu',cab:1}},
-  {id:'quim',   nome:'Quim Borrão',      titulo:'o escriba fugitivo',   r:3, fruto:'tinta',   papel:'atacante', imagem:'', folha:'', especial:'', visual:{pele:'#e6be98',cabelo:'#101010',roupa:'#3d3326',chapeu:'nenhum',cab:0}}
+  {id:'tino',   nome:'Tino Remendo',     titulo:'o cozinheiro brigão',  r:0, estilo:'punho',  papel:'tanque',   imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#e0ac7e',cabelo:'#3b2a1a',roupa:'#d9d2c3',chapeu:'bandana',cab:1}},
+  {id:'bia',    nome:'Bia Corda',        titulo:'a gajeira',            r:0, estilo:'arpao',  papel:'atacante', imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#8d5a3b',cabelo:'#1b1410',roupa:'#4b7a5a',chapeu:'nenhum',cab:2}},
+  {id:'duda',   nome:'Duda Pólvora',     titulo:'o canhoneiro',         r:0, estilo:'tiro',   papel:'atacante', imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#f1c9a5',cabelo:'#c4692e',roupa:'#6b4a35',chapeu:'chapeu',cab:0}},
+  {id:'gaspar', nome:'Gaspar Lasca',     titulo:'o carpinteiro',        r:0, estilo:'espada', papel:'tanque',   imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#c68a5e',cabelo:'#5a5a5a',roupa:'#8a6a40',chapeu:'nenhum',cab:3}},
+  {id:'nara',   nome:'Nara Brisa',       titulo:'a navegadora',         r:1, fruto:'nevoa',   papel:'suporte',  imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#f4d2b8',cabelo:'#9fb6d6',roupa:'#2f4a6d',chapeu:'nenhum',cab:2}},
+  {id:'otto',   nome:'Otto Ferrugem',    titulo:'o ferreiro do convés', r:1, fruto:'ima',     papel:'tanque',   imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#d49a6a',cabelo:'#7a3b22',roupa:'#59606a',chapeu:'bandana',cab:0}},
+  {id:'lia',    nome:'Lia Garra',        titulo:'a caçadora',           r:1, fruto:'lince',   papel:'atacante', imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#a86b45',cabelo:'#e3b04b',roupa:'#7a4a2a',chapeu:'nenhum',cab:1}},
+  {id:'rufo',   nome:'Rufo Casco',       titulo:'o muro do porto',      r:1, estilo:'punho',  papel:'tanque',   imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#6e4630',cabelo:'#141414',roupa:'#9c3b3b',chapeu:'nenhum',cab:3}},
+  {id:'kaio',   nome:'Kaio Brandão',     titulo:'o Sem-Âncora',         r:2, fruto:'brasa',   papel:'atacante', imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#e7b48b',cabelo:'#2a1810',roupa:'#b8322a',chapeu:'tricorne',cab:1}, inicial:true},
+  {id:'iara',   nome:'Iara Geada',       titulo:'a Rainha do Inverno',  r:2, fruto:'geada',   papel:'suporte',  imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#f6dccb',cabelo:'#e8f6ff',roupa:'#3a6fa8',chapeu:'nenhum',cab:2}, inicial:true},
+  {id:'salvio', nome:'Sálvio Dente-Fino',titulo:'o duelista',           r:2, estilo:'espada2',papel:'atacante', imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#c98f63',cabelo:'#1f3b2a',roupa:'#1d2430',chapeu:'bandana',cab:0}, inicial:true},
+  {id:'mel',    nome:'Mel Coral',        titulo:'a mergulhadora',       r:2, fruto:'coral',   papel:'tanque',   imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#7a4a33',cabelo:'#ff7f6e',roupa:'#1f6f78',chapeu:'nenhum',cab:2}},
+  {id:'ravi',   nome:'Ravi Tormenta',    titulo:'o Céu Partido',        r:3, fruto:'trovao',  papel:'atacante', imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#b37850',cabelo:'#f2f2f2',roupa:'#2b2f6b',chapeu:'tricorne',cab:1}},
+  {id:'odete',  nome:'Odete Vitral',     titulo:'a artesã de vidro',    r:3, fruto:'vidro',   papel:'suporte',  imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#f0c6a8',cabelo:'#c45ab3',roupa:'#e8e3d3',chapeu:'chapeu',cab:2}},
+  {id:'bento',  nome:'Bento Sino',       titulo:'o tocador de sinos',   r:3, fruto:'eco',     papel:'tanque',   imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#8a5a3c',cabelo:'#d9a441',roupa:'#6b2f5a',chapeu:'chapeu',cab:3}},
+  {id:'selene', nome:'Selene Abissal',   titulo:'a Âncora do Céu',      r:4, fruto:'gravidade',papel:'atacante',imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#d8b4a0',cabelo:'#3a1f5c',roupa:'#14112a',chapeu:'tricorne',cab:2}},
+  {id:'toran',  nome:'Toran Maré-Negra', titulo:'o Gigante das Ondas',  r:4, fruto:'baleia',  papel:'tanque',   imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#5d3b2a',cabelo:'#0e2a3a',roupa:'#1c4b5e',chapeu:'nenhum',cab:3}},
+  {id:'vesper', nome:'Vesper Lâmina-Rubra', titulo:'a espada sem bandeira', r:4, estilo:'espada', papel:'atacante', imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#efd0bb',cabelo:'#a3121f',roupa:'#2a2a2a',chapeu:'chapeu',cab:1}},
+  {id:'quim',   nome:'Quim Borrão',      titulo:'o escriba fugitivo',   r:3, fruto:'tinta',   papel:'atacante', imagem:'', folha:'', especial:'', luta:'', visual:{pele:'#e6be98',cabelo:'#101010',roupa:'#3d3326',chapeu:'nenhum',cab:0}}
 ];
 
 // Inimigos. corpo: pirata | caranguejo | enguia | polvo | tubarao | esqueleto. poder: animação do ataque.
