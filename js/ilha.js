@@ -108,9 +108,9 @@ function novoInimigo(S, z, chefe) {
 function kitHab(id, n) {
   const p = PID[id] || {}, k = p.kit || {}, P = PODERES[poderChave(p)] || {};
   const pad = n === 3 ? {atk:Math.round((BUFF.atk - 1) * 100), crit:0, vel:Math.round((BUFF.vel - 1) * 100), dura:BUFF.dura, recarga:BUFF.recarga, prox:0}
-    : n === 2 ? {tipo:'area', dano:HAB2.mult * 100, alvos:0, proj:1, recarga:HAB2.recarga, efeito:'', chance:0}
-    : n === 4 ? {tipo:HAB3.raio ? 'area' : 'alvo', dano:HAB3.mult * 100, alvos:0, proj:1, recarga:HAB3.recarga, efeito:'', chance:0}
-    : {tipo:P.area ? 'area' : 'alvo', dano:P.area ? 220 : 320, alvos:0, proj:1, recarga:7, efeito:'', chance:0};
+    : n === 2 ? {tipo:'area', dano:HAB2.mult * 100, alvos:0, proj:1, recarga:HAB2.recarga, efeito:'', chance:0, alcance:''}
+    : n === 4 ? {tipo:HAB3.raio ? 'area' : 'alvo', dano:HAB3.mult * 100, alvos:0, proj:1, recarga:HAB3.recarga, efeito:'', chance:0, alcance:''}
+    : {tipo:P.area ? 'area' : 'alvo', dano:P.area ? 220 : 320, alvos:0, proj:1, recarga:7, efeito:'', chance:0, alcance:''};
   const o = k['_qerf'[n]] || {}, r = {...pad}; for (const c in o) if (o[c] !== '' && o[c] != null) r[c] = typeof pad[c] === 'number' ? +o[c] : o[c];
   return r;
 }
@@ -214,7 +214,7 @@ function golpe(S, quem, e, skill) {
   if (skill && PID[quem.id].papel === 'suporte') { const c = Math.round(quem.atk * 2.5); quem.hp = Math.min(quem.max, quem.hp + c); ev({t:'cura', q:c}); }
   if (skill) quem.travado = 16 / FOLHA.fps.especial; // fica parado enquanto a habilidade toca
   quem.atkT = Date.now(); if (skill === 2) quem.esp2T = quem.atkT; else if (skill === 4) quem.esp3T = quem.atkT; else if (skill) quem.espT = quem.atkT; const atraso = skill ? IMPACTO.hab : IMPACTO.golpe;
-  ev({t:'ataque', de:{x:quem.x, y:quem.y}, para:{x:e.x, y:e.y}, poder:quem.poder, skill:!!skill, hab:skill || 0, perto:quem.alc < 2, linha:k && k.tipo === 'linha', proj:k ? k.proj : 1, atraso, id:quem.id, lado:'trip'});
+  ev({t:'ataque', de:{x:quem.x, y:quem.y}, para:{x:e.x, y:e.y}, poder:quem.poder, skill:!!skill, hab:skill || 0, perto:k && k.alcance ? k.alcance === 'perto' : quem.alc < 2, linha:k && k.tipo === 'linha', proj:k ? k.proj : 1, atraso, id:quem.id, lado:'trip'});
   const prox = quem.prox || 1; quem.prox = 0; // bônus do próximo golpe depois da forma
   const atk = quem.atk * (fb ? 1 + fb.atk / 100 : 1) * (k ? k.dano / 100 : 1) * prox, critM = (quem.critDano || 180) / 100 * (fb ? 1 + fb.crit / 100 : 1);
   for (const a of alvos) for (let i = 0; i < (k ? Math.max(1, k.proj) : 1); i++) Ilha.pend.push({t:atraso + i * IMPACTO.entre, f:() => {
@@ -261,7 +261,8 @@ Ilha.passo = function (S, dt) {
   if (habAuto && L.sk3 <= 0 && !L.buff && !L.travado && a && d < 5) ativarForma(L);
   // botão de habilidade sem alvo: procura o inimigo mais perto
   if (((Ilha.pedido > 0 && L.sk <= 0) || (Ilha.pedido2 > 0 && L.sk2 <= 0) || (Ilha.pedido4 > 0 && L.sk4 <= 0)) && !a) { let b = null, bd = 6; for (const e of Ilha.ents) if (e.vivo && naoNoCais(L.x)) { const dd = Math.hypot(e.x - L.x, e.y - L.y); if (dd < bd) { bd = dd; b = e; } } if (b) Ilha.alvo = b; }
-  const alcH = n => kitHab(L.id, n).tipo === 'linha' && L.alc >= 2 ? Math.max(L.alc, LINHA.alc - 1) : L.alc /* quem luta de perto encosta antes de qualquer golpe; a linha segue atrás do alvo */, perto = d <= L.alc + .3;
+  const alcH = n => { const k = kitHab(L.id, n), longe = k.alcance ? k.alcance === 'longe' : L.alc >= 2; // distância da habilidade: a do kit ou a do personagem
+    return !longe ? Math.min(L.alc, 1.5) : k.tipo === 'linha' ? Math.max(5, LINHA.alc - 1) : 5; }, perto = d <= L.alc + .3;
   if (a && d <= Math.max(alcH(1), alcH(2), alcH(4)) + .3) { L.dir = a.x > L.x ? 1 : -1;
     if (L.sk4 <= 0 && (habAuto || Ilha.pedido4 > 0) && d <= alcH(4) + .3) { L.sk4 = L.sk4Max; L.cd = L.vel; Ilha.pedido4 = 0; golpe(S, L, a, 4); }
     else if (L.sk2 <= 0 && (habAuto || Ilha.pedido2 > 0) && d <= alcH(2) + .3) { L.sk2 = L.sk2Max; L.cd = L.vel; Ilha.pedido2 = 0; golpe(S, L, a, 2); }

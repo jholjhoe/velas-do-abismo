@@ -116,7 +116,7 @@ function painelAtributos(a, b) {
 function cartaHab(p, h) {
   const k = kitHab(p.id, h.n), tipo = h.n === 3 ? 'buff' : k.tipo, Ti = TIPO_HAB[tipo], ic = Folhas.icone(p.id, h.folha), nome = p[h.campo] || h.pad;
   const nums = h.n === 3 ? [k.atk && `ATQ +${k.atk}%`, k.crit && `Crítico +${k.crit}%`, k.vel && `Velocidade +${k.vel}%`, k.prox && `Próximo golpe +${k.prox}%`, `${k.dura} s`].filter(Boolean)
-    : [`${k.dano}% do ATQ`, k.alvos ? `até ${k.alvos} alvos` : tipo === 'alvo' ? '1 alvo' : 'todos no alcance', k.proj > 1 ? `${k.proj}× por alvo` : '', k.efeito && EFEITOS_HAB[k.efeito] ? `${EFEITOS_HAB[k.efeito].nome.split(' ')[0]} ${k.chance}%` : ''].filter(Boolean);
+    : [`${k.dano}% do ATQ`, k.alvos ? `até ${k.alvos} alvos` : tipo === 'alvo' ? '1 alvo' : 'todos no alcance', k.proj > 1 ? `${k.proj}× por alvo` : '', k.efeito && EFEITOS_HAB[k.efeito] ? `${EFEITOS_HAB[k.efeito].nome.split(' ')[0]} ${k.chance}%` : '', k.alcance === 'longe' ? 'à distância' : k.alcance === 'perto' ? 'de perto' : ''].filter(Boolean);
   return `<button class="pt-hab" data-pa="hab" data-v="${h.n}" style="--hc:${Ti.cor}">
     <span class="pt-habico">${ic ? `<img src="${ic}" alt="">` : svgI(ICP[tipo], Ti.cor)}<i>${h.tecla}</i></span>
     <span class="pt-habtx"><small>${Ti.nome}</small><b>${esc(nome)}</b><span class="pt-habnums">${nums.map(x => `<em>${esc(x)}</em>`).join('')}</span><span class="pt-habrc">${svgI('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>')} ${k.recarga} s</span></span></button>`;
@@ -158,7 +158,7 @@ function abrirModal(tipo, v, recriar) {
     const h = HABS_P.find(x => x.n === +v), k = kitHab(p.id, h.n), t = h.n === 3 ? 'buff' : k.tipo, Ti = TIPO_HAB[t], tem = Folhas.temHab(p.id, h.folha);
     const linha = (r, val) => val === '' || val == null ? '' : `<div><dt>${r}</dt><dd>${val}</dd></div>`;
     const st = h.n === 3 ? [linha('Ataque a mais', `+${k.atk}%`), linha('Dano crítico a mais', `+${k.crit}%`), linha('Golpes mais rápidos', `+${k.vel}%`), linha('Duração', `${k.dura} s`), linha('Recarga', `${k.recarga} s`), linha('Próximo golpe', k.prox ? `+${k.prox}% de dano` : 'normal')]
-      : [linha('Dano', `${k.dano}% do ATQ`), linha('Alvos', k.alvos ? `até ${k.alvos}` : t === 'alvo' ? '1' : 'todos no alcance'), linha(t === 'linha' ? 'Projéteis por alvo' : 'Golpes por alvo', k.proj || 1), linha('Recarga', `${k.recarga} s`),
+      : [linha('Dano', `${k.dano}% do ATQ`), linha('Alvos', k.alvos ? `até ${k.alvos}` : t === 'alvo' ? '1' : 'todos no alcance'), linha(t === 'linha' ? 'Projéteis por alvo' : 'Golpes por alvo', k.proj || 1), linha('Recarga', `${k.recarga} s`), linha('Distância', k.alcance === 'longe' ? 'de longe' : k.alcance === 'perto' ? 'de perto' : 'igual ao personagem'),
         linha('Efeito', k.efeito && EFEITOS_HAB[k.efeito] ? EFEITOS_HAB[k.efeito].nome : 'nenhum'), k.efeito ? linha('Chance do efeito', `${k.chance}%`) : '', t === 'linha' ? linha('Alcance da linha', `${LINHA.alc} blocos`) : '', t === 'area' ? linha('Raio', '3 blocos em volta do alvo') : ''];
     html = `<div class="pt-mcab" style="--hc:${Ti.cor}"><span class="pt-habico grande">${Folhas.icone(p.id, h.folha) ? `<img src="${Folhas.icone(p.id, h.folha)}" alt="">` : svgI(ICP[t], Ti.cor)}<i>${h.tecla}</i></span><div><small>${Ti.nome}</small><h2>${esc(p[h.campo] || h.pad)}</h2></div></div>
       ${tem ? `<canvas id="modalCv" class="pt-mcv" aria-label="Prévia da habilidade"></canvas>` : '<p class="ds pt-mvazio">Sem animação própria ainda. Envie a folha em Editar personagem.</p>'}

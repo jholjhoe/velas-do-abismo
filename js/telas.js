@@ -548,7 +548,8 @@ function caixaKit(p) {
       <label>Tipo<select data-kk="${h}.tipo">${[['', 'Padrão (' + {alvo:'um alvo', area:'área', linha:'linha'}[pad.tipo] + ')'], ['alvo', 'Um alvo'], ['area', 'Área em volta do alvo'], ['linha', 'Linha (projéteis que atravessam)']].map(([x, t]) => `<option value="${x}" ${(v.tipo || '') === x ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       ${num(h, 'dano', 'Dano (% do ATQ)', n, 1, 5000)}${num(h, 'alvos', 'Alvos no máximo (0 = todos)', n, 0, 50)}${num(h, 'proj', 'Golpes/projéteis por alvo', n, 1, 10)}${num(h, 'recarga', 'Recarga (s)', n, 1, 300)}
       <label>Efeito<select data-kk="${h}.efeito">${[['', 'Nenhum'], ['sangra', 'Sangramento'], ['quebra', 'Reduz a defesa']].map(([x, t]) => `<option value="${x}" ${(v.efeito || '') === x ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      ${num(h, 'chance', 'Chance do efeito (%)', n, 0, 100)}</div>
+      ${num(h, 'chance', 'Chance do efeito (%)', n, 0, 100)}
+      <label>Distância<select data-kk="${h}.alcance">${[['', 'Igual ao personagem'], ['perto', 'De perto'], ['longe', 'De longe']].map(([x, t]) => `<option value="${x}" ${(v.alcance || '') === x ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
       <label class="perso-desc">Descrição<textarea data-kk="${h}.desc" rows="2" maxlength="300">${esc(v.desc || '')}</textarea></label></div>`; };
   return `<div class="folha-box perso-box"><h3>Kit de habilidades</h3>
     <p class="ds">Os números de cada habilidade deste personagem. Campo vazio usa o padrão (o número cinza). Sangramento tira ${EFEITOS_HAB.sangra.porSeg * 100}% do ATQ por segundo por ${EFEITOS_HAB.sangra.dura} s; reduzir a defesa tira ${Math.round((1 - EFEITOS_HAB.quebra.def) * 100)}% da defesa por ${EFEITOS_HAB.quebra.dura} s. A linha alcança ${LINHA.alc} blocos. O kit vai junto ao exportar o personagem.</p>
@@ -584,6 +585,7 @@ function lerFicha(txt) {
     const alv = qtd(tl, /at[ée]\s+(\d+|\p{L}+)\s+inimigos/u); if (alv) h.alvos = alv;
     const pj = qtd(tl, /(\d+|\p{L}+)\s+(?:proj[ée]teis|cortes|golpes|socos|tiros|disparos)/u); if (pj && pj > 1 && h.tipo === 'linha') h.proj = pj;
     if (/sangr/.test(tl)) h.efeito = 'sangra'; else if (/defesa/.test(tl)) h.efeito = 'quebra';
+    if (/longo alcance|[àa] dist[âa]ncia|de longe|proj[ée]t/.test(tl)) h.alcance = 'longe';
     if (h.efeito) h.chance = pct(tl, /chance[^\n%]*?(\d+(?:[.,]\d+)?)\s*%/) ?? 30;
     const rc = tempo(/recarga[^\d\n]*(\d+(?:[.,]\d+)?)/); if (rc) h.recarga = rc; if (b.desc.length) h.desc = b.desc.join(' ').slice(0, 300);
     ataques.push([nome, h]);
