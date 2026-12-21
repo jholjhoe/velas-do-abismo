@@ -180,6 +180,7 @@ function cuidarVida(S) {
 function golpe(S, quem, e, skill) {
   const P = PODERES[quem.poder], raio = skill === 2 ? HAB2.raio : skill && P.area ? 3 : 0, alvos = raio ? Ilha.ents.filter(o => o.vivo && Math.hypot(o.x - e.x, o.y - e.y) < raio) : [e];
   if (skill && PID[quem.id].papel === 'suporte') { const c = Math.round(quem.atk * 2.5); quem.hp = Math.min(quem.max, quem.hp + c); ev({t:'cura', q:c}); }
+  if (skill) quem.travado = 16 / FOLHA.fps.especial; // fica parado enquanto a habilidade toca
   quem.atkT = Date.now(); if (skill === 2) quem.esp2T = quem.atkT; else if (skill) quem.espT = quem.atkT; ev({t:'ataque', de:{x:quem.x, y:quem.y}, para:{x:e.x, y:e.y}, poder:quem.poder, skill:!!skill, hab:skill || 0, lado:'trip'});
   for (const a of alvos) {
     const crit = Math.random() < .1, d = Math.round(dano(quem.atk * (skill === 2 ? HAB2.mult : skill ? (P.area ? 2.2 : 3.2) : 1), a.def) * (crit ? 1.8 : 1));
@@ -209,7 +210,8 @@ Ilha.passo = function (S, dt) {
   if (S.auto && !Ilha.alvo && !Ilha.descansando) { Ilha.alvo = escolherAlvo(S); if (!Ilha.alvo && !Ilha.cam.length && zonaX(L.x) !== S.zonaCaca) Ilha.irZona(S, S.zonaCaca); }
   const a = Ilha.alvo, d = a ? Math.hypot(a.x - L.x, a.y - L.y) : 99;
   if (a) { if (d > L.alc - .2) { Ilha.recalc -= dt; if (!Ilha.cam.length || Ilha.recalc <= 0) { Ilha.recalc = .5; if (!Ilha.ir(S, a.x, a.y)) Ilha.alvo = null; } } else Ilha.cam = []; }
-  if (Ilha.cam.length) { const [tx, ty] = Ilha.cam[0]; if (moverI(S, L, tx, ty, VEL_TRIP, dt)) Ilha.cam.shift(); }
+  L.travado = Math.max(0, (L.travado || 0) - dt);
+  if (Ilha.cam.length && !L.travado) { const [tx, ty] = Ilha.cam[0]; if (moverI(S, L, tx, ty, VEL_TRIP, dt)) Ilha.cam.shift(); }
   // ataque e habilidade especial
   L.cd -= dt; L.sk -= dt; L.sk2 -= dt; Ilha.pedido = Math.max(0, Ilha.pedido - dt); Ilha.pedido2 = Math.max(0, Ilha.pedido2 - dt);
   const habAuto = S.auto && S.autoCfg.habilidade;
@@ -218,7 +220,7 @@ Ilha.passo = function (S, dt) {
   if (a && d <= L.alc + .3) { L.dir = a.x > L.x ? 1 : -1;
     if (L.sk2 <= 0 && (habAuto || Ilha.pedido2 > 0)) { L.sk2 = L.sk2Max; L.cd = L.vel; Ilha.pedido2 = 0; golpe(S, L, a, 2); }
     else if (L.sk <= 0 && (habAuto || Ilha.pedido > 0)) { L.sk = L.skMax; L.cd = L.vel; Ilha.pedido = 0; golpe(S, L, a, 1); }
-    else if (L.cd <= 0) { L.cd = L.vel; golpe(S, L, a, false); } }
+    else if (L.cd <= 0 && !L.travado) { L.cd = L.vel; golpe(S, L, a, false); } }
   else { L.cd = Math.max(L.cd, 0); L.sk = Math.max(L.sk, 0); L.sk2 = Math.max(L.sk2, 0); }
   // inimigos: só enxergam quem está em campo
   for (const e of Ilha.ents) {

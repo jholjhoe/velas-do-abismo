@@ -173,4 +173,14 @@ img.retrato-img{border-radius:14px;object-fit:cover}
 .luta{margin:10px 0}.luta .seg{margin:4px 0}
 @media (prefers-reduced-motion:reduce){.bt-hab.pronto{animation:none}}
 
-.bt-hab.hab2{right:118px;width:80px;height:80px;bottom:18px}
+/* botões de habilidade quadrados, com ícone tirado da folha da habilidade */
+.bt-hab{width:76px;height:76px;border-radius:10px;padding:0;overflow:hidden;background:#07121c;border:2px solid var(--hc,#ffd166);box-shadow:0 4px 14px #000a,inset 0 0 0 2px #06111b}
+.bt-hab.hab2{right:100px;bottom:14px;width:76px;height:76px}
+.bt-hab .hab-ic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.bt-hab .hab-ic img{width:100%;height:100%;object-fit:cover;display:block}
+.bt-hab .hab-cd{position:absolute;inset:0;background:conic-gradient(transparent var(--p,0%),#000b 0);pointer-events:none}
+.bt-hab.pronto .hab-cd{background:none}
+.bt-hab b{position:relative;font:800 1.5rem Cinzel;text-shadow:0 2px 4px #000,0 0 2px #000}
+.bt-hab kbd{position:absolute;right:3px;bottom:3px}
+.bt-hab.pronto{box-shadow:0 0 0 2px var(--hc,#ffd166),0 0 18px var(--hc,#ffd166)}
+.bt-hab.pedido .hab-ic{filter:brightness(1.4)}

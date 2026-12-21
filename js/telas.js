@@ -141,11 +141,13 @@ function botaoHabN(n) {
   if (!L || S.viagem) { b.hidden = true; return; } b.hidden = false;
   const sk = n === 2 ? L.sk2 : L.sk, max = n === 2 ? L.sk2Max : L.skMax, ped = n === 2 ? Ilha.pedido2 : Ilha.pedido;
   const p = PID[L.id], pronto = sk <= 0, pct = pronto ? 100 : Math.round((1 - sk / max) * 100), sig = L.id + ':' + pct + ':' + (ped > 0);
+  const ic = Folhas.icone(L.id, n === 2 ? 'esp2' : 'esp'), icK = L.id + ':' + (ic ? ic.length : 0);
+  if (b.dataset.ic !== icK) { b.dataset.ic = icK; $('habIc' + sx).innerHTML = ic ? `<img src="${ic}" alt="">` : Arte.iconePoder(poderChave(p), 40); b.classList.toggle('com-img', !!ic); habSig[n] = ''; }
   if (sig === habSig[n]) return; habSig[n] = sig;
-  if (b.dataset.id !== L.id) { b.dataset.id = L.id; $('habIc' + sx).innerHTML = Arte.iconePoder(poderChave(p), n === 2 ? 26 : 30); b.style.setProperty('--hc', n === 2 ? (poderDe(p).cor2 || poderDe(p).cor) : poderDe(p).cor);
+  if (b.dataset.id !== L.id) { b.dataset.id = L.id; b.style.setProperty('--hc', n === 2 ? (poderDe(p).cor2 || poderDe(p).cor) : poderDe(p).cor);
     const nome = n === 2 ? (p.hab2 || 'Segunda habilidade') : 'Habilidade especial'; b.title = nome + (n === 2 ? ' (tecla E)' : ' (tecla Q)'); b.setAttribute('aria-label', 'Usar ' + b.title); }
   b.style.setProperty('--p', pct + '%'); b.classList.toggle('pronto', pronto); b.classList.toggle('pedido', ped > 0);
-  $('habTxt' + sx).textContent = ped > 0 ? 'Indo…' : pronto ? 'Pronta' : Math.ceil(sk) + ' s';
+  $('habTxt' + sx).textContent = ped > 0 ? '…' : pronto ? '' : Math.ceil(sk) + '';
 }
 function desenharLog() { $('log').innerHTML = LOG.map(l => `<p class="${l.cls}">${esc(l.txt)}</p>`).join('') || '<p class="ds">A tripulação está pronta.</p>'; }
 

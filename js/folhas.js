@@ -3,7 +3,7 @@
 // Lê uma folha 4×4 (veja FOLHA em dados.js), apaga o fundo branco e as
 // linhas de grade, alinha os pés de todos os quadros e guarda o resultado.
 // =====================================================================
-const Folhas = {cache:{}, retratos:{}, CEL:192};
+const Folhas = {cache:{}, retratos:{}, icones:{}, CEL:192};
 
 // Recebe uma imagem carregada e devolve um canvas limpo (4×4 quadros de CEL px).
 // Uma folha mais alta que larga (proporção 4×6) é a folha de 4 direções (FOLHA.dir4).
@@ -43,7 +43,23 @@ Folhas.de = function (id, tipo = '') {
   const im = new Image(); im.onload = () => { Folhas.cache[ck] = enviada ? im : Folhas.processar(im, tipo); if (!tipo) delete Folhas.retratos[id]; if (typeof aoMudarFolha === 'function') aoMudarFolha(id); }; im.src = src;
   return null;
 };
-Folhas.esquecer = function (id, tipo = '') { delete Folhas.cache[id + ':' + tipo]; if (!tipo) delete Folhas.retratos[id]; };
+Folhas.esquecer = function (id, tipo = '') { delete Folhas.cache[id + ':' + tipo]; delete Folhas.icones[id + ':' + tipo]; if (!tipo) delete Folhas.retratos[id]; };
+// Ícone quadrado da habilidade: o quadro mais cheio da folha (o do golpe), recortado e centralizado.
+Folhas.icone = function (id, tipo) {
+  const ck = id + ':' + tipo; if (Folhas.icones[ck]) return Folhas.icones[ck];
+  const f = Folhas.de(id, tipo); if (!f) return null;
+  const C = Folhas.CEL, t = document.createElement('canvas'); t.width = C * 4; t.height = C * 4; const g = t.getContext('2d', {willReadFrequently:true}); g.drawImage(f, 0, 0);
+  const d = g.getImageData(0, 0, C * 4, C * 4).data; let mel = null;
+  for (let i = 0; i < 16; i++) { const ox = (i & 3) * C, oy = (i >> 2) * C; let n = 0, x0 = C, x1 = -1, y0 = C, y1 = -1;
+    for (let y = 0; y < C; y += 2) for (let x = 0; x < C; x += 2) if (d[((oy + y) * C * 4 + ox + x) * 4 + 3] > 60) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (n && (!mel || n > mel.n)) mel = {n, ox, oy, x0, x1, y0, y1}; }
+  if (!mel) return null;
+  const lado = Math.max(mel.x1 - mel.x0, mel.y1 - mel.y0) + 12, cx = mel.ox + (mel.x0 + mel.x1) / 2, cy = mel.oy + (mel.y0 + mel.y1) / 2, T = 128;
+  const c = document.createElement('canvas'); c.width = c.height = T; const r = c.getContext('2d');
+  const gr = r.createRadialGradient(T / 2, T / 2, 8, T / 2, T / 2, T * .75); gr.addColorStop(0, '#1c3a52'); gr.addColorStop(1, '#07121c'); r.fillStyle = gr; r.fillRect(0, 0, T, T);
+  r.drawImage(t, cx - lado / 2, cy - lado / 2, lado, lado, 4, 4, T - 8, T - 8);
+  return Folhas.icones[ck] = c.toDataURL('image/png');
+};
 // Rosto recortado do primeiro quadro, para usar como retrato quando não há "imagem".
 Folhas.retrato = function (id) {
   if (Folhas.retratos[id]) return Folhas.retratos[id];
