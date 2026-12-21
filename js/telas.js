@@ -41,7 +41,7 @@ function imagemDe(chave, svg, src) {
 }
 const imgAliado = id => { const p = PID[id], fr = !p.imagem && Folhas.retrato(id); return imagemDe('p:' + id + (fr ? ':f' : ''), p.imagem || fr ? '' : Arte.retrato(p, 120), p.imagem || fr || null); };
 // Retrato em HTML: imagem própria, rosto da folha de sprites ou o desenho do jogo.
-function retratoP(p, tam) { const fr = !p.imagem && Folhas.retrato(p.id); return fr ? `<img class="retrato-img" src="${fr}" alt="${esc(p.nome)}" width="${tam}" height="${tam}">` : Arte.retrato(p, tam); }
+function retratoP(p, tam) { const fr = !p.imagem && Folhas.retrato(p.id); return fr ? `<img class="retrato-img" src="${fr}" alt="${esc(p.nome)}" width="${tam}" height="${tam}" style="--rc:${RAR[p.r].cor}">` : Arte.retrato(p, tam); }
 function aoMudarFolha(id) { sigTime = ''; if (tela === 'tripulacao') desenharTripulacao(); }
 const imgInimigo = t => { const e = INIMIGOS[t]; return imagemDe('i:' + t, e.imagem ? '' : Arte.inimigo(t, 120), e.imagem || null); };
 function tamanhoCanvas() { if (tela === 'ilha') { const topo = cv.getBoundingClientRect().top + scrollY; cv.style.height = Math.max(360, innerHeight - topo - 10) + 'px'; } const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; const w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv._dpr = d; } }
@@ -82,7 +82,9 @@ function processarEventos() {
       if (e.lado === 'ini') { const alvo = Ilha.ents.find(o => Math.abs(o.x - e.x) < .01 && Math.abs(o.y - e.y) < .01); if (alvo) alvo._dor = .15; } }
     if (e.t === 'cura') { const p = px(Ilha.lider); Efeitos.texto(p.x, p.y - 30, '+' + fmt(e.q), '#7dff9a'); }
     if (e.t === 'caiu') { const t = Ilha.trip.find(t => t.id === e.id); if (t) { const p = px(t); Efeitos.texto(p.x, p.y - 30, 'Caiu!', '#ff8a8a', true); } }
-    if (e.t === 'buff') { const p = px(e); Efeitos.lista.push({poder:'eco', P:{anim:'onda', cor:'#ffffff', cor2:'#ff9a8a'}, a:{x:p.x - 50, y:p.y}, b:{x:p.x + 50, y:p.y}, t:0, dur:.8, skill:true, seed:3}); Efeitos.texto(p.x, p.y - 70, PID[e.id].buff || 'Forma!', '#7dffb0', true); diario(`${PID[e.id].nome} ativou ${PID[e.id].buff || 'a forma'}.`); }
+    if (e.t === 'ataque' && e.hab && e.id) { const n = {1:PID[e.id].hab1, 2:PID[e.id].hab2, 4:PID[e.id].hab3}[e.hab]; if (n) gritar(n, px(e.de)); }
+    if (e.t === 'buff' && PID[e.id].buff) gritar(PID[e.id].buff, px(e));
+    if (e.t === 'buff') { const p = px(e); Efeitos.lista.push({poder:'eco', P:{anim:'onda', cor:'#ffffff', cor2:'#ff9a8a'}, a:{x:p.x - 50, y:p.y}, b:{x:p.x + 50, y:p.y}, t:0, dur:.8, skill:true, seed:3}); if (!PID[e.id].buff) Efeitos.texto(p.x, p.y - 70, 'Forma!', '#7dffb0', true); diario(`${PID[e.id].nome} ativou ${PID[e.id].buff || 'a forma'}.`); }
     if (e.t === 'buffFim') diario(`${PID[e.id].nome} voltou ao normal.`);
     if (e.t === 'troca') { const p = px(Ilha.lider); Efeitos.lista.push({poder:'eco', P:{anim:'onda', cor:'#ffd166', cor2:'#fff'}, a:{x:p.x - 30, y:p.y}, b:{x:p.x + 30, y:p.y}, t:0, dur:.5, skill:false, seed:1}); Efeitos.texto(p.x, p.y - 50, PID[e.id].nome, '#ffd166'); }
   }
@@ -231,7 +233,7 @@ function desenharFicha() {
       <h2>${esc(p.nome)}</h2><p class="tit">${esc(p.titulo)}</p>
       <p><span class="rar" style="color:${RAR[p.r].cor}">${RAR[p.r].nome}</span> · ${PAPEIS[p.papel].nome} · ${'★'.repeat(d.est)}${'☆'.repeat(5 - d.est)}</p>
       <p>Nível <b>${d.lv}</b></p></div></div>
-    <div class="poder" style="--pc:${P.cor}">${Arte.iconePoder(poderChave(p), 30)}<div><b>${esc(nomeDoPoder(p))}</b> <small>${p.fruto ? esc(JOGO.frutoNome) + ' · ' + esc(FRUTOS[p.fruto].forma) : 'Estilo de luta'}</small>
+    <div class="poder" style="--pc:${P.cor}">${imgFruta(p, 30)}<div><b>${esc(nomeDoPoder(p))}</b> <small>${p.fruto ? esc(JOGO.frutoNome) + ' · ' + esc(FRUTOS[p.fruto].forma) : 'Estilo de luta'}</small>
       <p>${esc(p.fruto ? FRUTOS[p.fruto].desc : ESTILOS[p.estilo].desc)}</p>
       <p class="ds">Habilidade especial (recarga de 7 s, botão ou tecla Q na ilha): ${P.area ? 'acerta todos os inimigos em volta do alvo' : 'golpe forte num alvo'}${p.papel === 'suporte' ? ' e cura quem está em campo' : ''}.</p></div></div>
     <div class="luta"><span class="ds">Distância de luta</span><div class="seg" role="group">${[['perto', 'De perto'], ['longe', 'De longe'], ['', 'Pelo poder']].map(([v, t]) => `<button data-a="luta" data-v="${v}" aria-pressed="${((S.luta || {})[p.id] || '') === v}">${t}</button>`).join('')}</div>
@@ -246,7 +248,9 @@ function desenharFicha() {
       <p class="ds">Dê nome ao personagem e às habilidades. <b>Exportar personagem</b> gera um arquivo com tudo (nomes, distância de luta e todas as folhas) para guardar ou levar a outro navegador; <b>Importar</b> carrega de volta neste personagem. Para valer para todos os jogadores, ponha o arquivo no repositório (ex.: <code>personagens/${esc(p.id)}.json</code>) e preencha <code>pacote</code> em dados.js.</p>
       <div class="perso-campos">${[['nome', 'Nome'], ['titulo', 'Título'], ['hab1', 'Habilidade Q'], ['hab2', 'Habilidade E'], ['hab3', 'Habilidade F'], ['buff', 'Forma R']].map(([k, t]) => `<label>${t}<input data-pk="${k}" value="${esc(p[k] || '')}" maxlength="40"></label>`).join('')}</div>
       <div class="acoes"><button class="bt pq" data-a="persoSalvar">Salvar nomes</button><button class="bt sec pq" data-a="persoExportar">Exportar personagem</button><button class="bt sec pq" data-a="persoImportar">Importar personagem</button>${Salvar.persoCarregar(p.id) ? '<button class="bt perigo pq" data-a="persoOriginal">Voltar aos nomes originais</button>' : ''}</div>
+      <div class="acoes"><button class="bt sec pq" data-a="folhaEnviar" data-v="retrato">Enviar retrato</button>${Salvar.folhaCarregar(p.id, 'retrato') ? '<button class="bt perigo pq" data-a="folhaTirar" data-v="retrato">Remover retrato</button>' : ''}<span class="ds">Sem retrato enviado, o jogo usa o busto da folha de sprites (em alta, tirado da imagem original).</span></div>
       <textarea id="persoTxt" class="save-txt" hidden aria-label="Pacote do personagem"></textarea></div>
+    ${caixaFruta(p)}
     <div class="folha-box"><h3>Sprite no mapa</h3>
       ${Folhas.de(p.id) ? `<canvas id="folhaPrev" width="160" height="160" class="folha-prev" aria-label="Prévia da folha de sprites"></canvas>` : '<p class="ds">Sem folha de sprites: no mapa aparece o retrato com um corpinho.</p>'}
       <p class="ds">Envie uma folha 4×4 (só de lado, virada para a direita: parado, andando, atacando, caindo) ou uma folha 4×6 de quatro direções (parado de frente, andando de frente, de costas, de lado, atacando, caindo). O jogo reconhece pelo formato. Para as folhas 5×5 (tudo junto) e 5×8 (completa: parado, andando, de costas, golpe, habilidades Q, E e F, ativação da forma), escolha o formato antes de enviar. Ele vale também para a sprite da forma. Na 5×8 dá para enviar a metade de cima (linhas 1–4) e depois a de baixo (5–8): o jogo junta as duas. O fundo branco e a sombra no chão saem sozinhos. Fica salva só neste navegador.</p>
@@ -393,6 +397,8 @@ function desenharConfig() {
     <div class="acoes"><button class="bt" data-a="exportar">Copiar save</button><button class="bt sec" data-a="importar">Abrir arquivo</button><button class="bt sec" data-a="colar">Carregar texto</button><button class="bt perigo" data-a="apagar">Apagar e recomeçar</button></div>
     <textarea id="saveTxt" class="save-txt" rows="4" hidden aria-label="Texto do save"></textarea>
     ${MODO_TESTE ? `<h2>Modo de teste</h2><p class="ds">Some quando MODO_TESTE for false em dados.js.</p><div class="acoes"><button class="bt sec" data-a="teste">+500 pérolas, +100 mil dobrões e materiais</button></div>` : ''}
+    <h2>Voz</h2><p class="ds">Quando um golpe tem nome (ficha do personagem → Personagem salvo), ele aparece num balão. Com a voz ligada, o navegador também fala o nome.</p>
+    <div class="acoes"><button class="bt sec" data-a="voz">${vozLigada() ? 'Voz: ligada' : 'Voz: desligada'}</button></div>
     <h2>Arte própria</h2><p class="ds">Personagens, inimigos e animações aceitam imagens suas: preencha os campos <code>imagem</code> e <code>efeito</code> em <code>js/dados.js</code>. Veja o LEIA-ME e o PROMPTS-GEMINI.md.</p>`;
 }
 
@@ -439,9 +445,13 @@ document.addEventListener('click', ev => {
   if (a === 'demo') demoPoder();
   if (a === 'luta') { Acoes.luta(fichaId, v); salvar(); desenharFicha(); previaFolha(); }
   if (a === 'hab') usarHab(+v || 1);
-  if (a === 'persoSalvar') { const o = {}; document.querySelectorAll('[data-pk]').forEach(i => { if (i.value.trim()) o[i.dataset.pk] = i.value.trim(); }); Salvar.persoGravar(fichaId, o); aplicarPerso(fichaId); aviso('Nomes salvos.'); desenharTripulacao(); }
+  if (a === 'persoSalvar') { const o = {}; const ant = Salvar.persoCarregar(fichaId) || {}; if (ant.fruto) o.fruto = ant.fruto; document.querySelectorAll('[data-pk]').forEach(i => { if (i.value.trim()) o[i.dataset.pk] = i.value.trim(); }); Salvar.persoGravar(fichaId, o); aplicarPerso(fichaId); aviso('Nomes salvos.'); desenharTripulacao(); }
   if (a === 'persoOriginal') { Salvar.persoGravar(fichaId, null); aplicarPerso(fichaId); aviso('Nomes originais de volta.'); desenharTripulacao(); }
+  if (a === 'voz') { try { localStorage.setItem(VOZ_K, vozLigada() ? '0' : '1'); } catch (e) {} desenharConfig(); }
   if (a === 'persoExportar') exportarPerso(fichaId);
+  if (a === 'frutaSalvar') { const f = {}; document.querySelectorAll('[data-fk]').forEach(i => { f[i.dataset.fk] = i.type === 'checkbox' ? i.checked : i.value.trim(); });
+    const o = Salvar.persoCarregar(fichaId) || {}; o.fruto = f; Salvar.persoGravar(fichaId, o); aplicarPerso(fichaId); Folhas.esquecer(fichaId, 'esp'); aviso(`${f.nome || 'Fruta'} salva.`); salvar(); desenharTripulacao(); }
+  if (a === 'frutaTirar') { const o = Salvar.persoCarregar(fichaId) || {}; delete o.fruto; Salvar.persoGravar(fichaId, Object.keys(o).length ? o : null); aplicarPerso(fichaId); aviso('Fruta própria removida.'); desenharTripulacao(); }
   if (a === 'persoImportar') $('persoArq').click();
   if (a === 'folhaEnviar') { folhaTipo = v || ''; folhaFormato = /^(|forma)$/.test(folhaTipo) && $('fmtSel') ? $('fmtSel').value : ''; $('folhaArq').click(); }
   if (a === 'folhaTirar') { Salvar.folhaGravar(fichaId, null, v || ''); Salvar.folhaFmt(fichaId, v || '', ''); Folhas.esquecer(fichaId, v || ''); aoMudarFolha(fichaId); aviso(v ? 'Animação removida.' : 'Folha removida.'); }
@@ -476,17 +486,46 @@ $('folhaArq').addEventListener('change', ev => {
   im.onerror = () => aviso('Não consegui ler essa imagem.', true); im.src = URL.createObjectURL(f);
 });
 let metade = null;
+// O personagem grita o nome do golpe: balão sobre ele e, se ligado em Configurações, a voz do navegador.
+const VOZ_K = CHAVE_SAVE + '-voz', vozLigada = () => { try { return localStorage.getItem(VOZ_K) !== '0'; } catch (e) { return true; } };
+function gritar(nome, p) {
+  Efeitos.fala(p.x, p.y, nome);
+  if (!vozLigada() || !window.speechSynthesis) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(nome); u.lang = 'pt-BR'; u.rate = 1.15; u.pitch = 1.15; u.volume = .9;
+    const v = speechSynthesis.getVoices().find(v => /pt[-_]BR/i.test(v.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {}
+}
+const imgFruta = (p, tam) => { const u = Salvar.folhaCarregar(p.id, 'fruta') || (Folhas.extra[p.id + ':fruta'] || {}).url; return u ? `<img class="fruta-img" src="${u}" alt="" width="${tam * 1.6}" height="${tam * 1.6}">` : Arte.iconePoder(poderChave(p), tam); };
+const ANIMS = [['projetil', 'Projétil'], ['raio', 'Raio'], ['onda', 'Onda'], ['corte', 'Corte'], ['impacto', 'Impacto (soco)'], ['espinhos', 'Espinhos do chão'], ['nuvem', 'Nuvem'], ['garra', 'Garra'], ['corrente', 'Corrente'], ['esfera', 'Esfera']];
+// Editor da fruta criada pelo jogador.
+function caixaFruta(p) {
+  const f = (Salvar.persoCarregar(p.id) || {}).fruto || (p._pacote || {}).fruto || {}, P = poderDe(p), tem = !!f.nome;
+  const campo = (k, t, v, extra = '') => `<label>${t}<input data-fk="${k}" value="${esc(v || '')}" maxlength="60" ${extra}></label>`;
+  return `<div class="folha-box perso-box"><h3>Fruta própria</h3>
+    <p class="ds">Crie a fruta deste personagem: nome, tipo, descrição, o poder e como ele aparece. Ela substitui o fruto ou estilo atual e vai junto ao exportar o personagem.</p>
+    <div class="perso-campos">${campo('nome', 'Nome da fruta', f.nome)}${campo('forma', 'Tipo (ex.: Corpo, Elemento, Fera)', f.forma)}${campo('poder', 'Nome do poder', f.poder)}
+      <label>Animação do golpe<select data-fk="anim">${ANIMS.map(([k, t]) => `<option value="${k}" ${(f.anim || P.anim) === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label>Cor principal<input type="color" data-fk="cor" value="${f.cor || P.cor}"></label><label>Cor do brilho<input type="color" data-fk="cor2" value="${f.cor2 || P.cor2 || '#ffffff'}"></label>
+      <label class="chk"><input type="checkbox" data-fk="area" ${(f.nome ? f.area : P.area) ? 'checked' : ''}> Habilidade Q acerta em área</label></div>
+    <label class="perso-desc">Descrição<textarea data-fk="desc" rows="2" maxlength="300">${esc(f.desc || '')}</textarea></label>
+    <div class="acoes"><button class="bt pq" data-a="frutaSalvar">Salvar fruta</button><button class="bt sec pq" data-a="folhaEnviar" data-v="fruta">Enviar imagem da fruta</button>${Salvar.folhaCarregar(p.id, 'fruta') ? '<button class="bt perigo pq" data-a="folhaTirar" data-v="fruta">Remover imagem</button>' : ''}${tem ? '<button class="bt perigo pq" data-a="frutaTirar">Voltar ao fruto original</button>' : ''}</div></div>`;
+}
 // ---------------- personagem salvo (pacote) ----------------
-const CAMPOS_PERSO = ['nome', 'titulo', 'hab1', 'hab2', 'hab3', 'buff'], TIPOS_FOLHA = ['', 'esp', 'esp2', 'esp3', 'forma'];
+const CAMPOS_PERSO = ['nome', 'titulo', 'hab1', 'hab2', 'hab3', 'buff'], TIPOS_FOLHA = ['', 'esp', 'esp2', 'esp3', 'forma', 'retrato', 'rosto', 'fruta'];
 // Aplica nomes: os originais de dados.js, depois os do pacote do repositório, depois os salvos neste navegador.
 function aplicarPerso(id) {
-  const p = PID[id]; if (!p._orig) { p._orig = {}; CAMPOS_PERSO.forEach(k => p._orig[k] = p[k] || ''); }
-  Object.assign(p, p._orig, p._pacote || {}, Salvar.persoCarregar(id) || {});
+  const p = PID[id]; if (!p._orig) { p._orig = {fruto:p.fruto, estilo:p.estilo}; CAMPOS_PERSO.forEach(k => p._orig[k] = p[k] || ''); }
+  const loc = Salvar.persoCarregar(id) || {}, pac = p._pacote || {}, so = o => { const r = {}; CAMPOS_PERSO.forEach(k => { if (o[k]) r[k] = o[k]; }); return r; };
+  Object.assign(p, p._orig, so(pac), so(loc));
+  // fruta criada pelo jogador: vira um fruto e um poder próprios deste personagem
+  const fr = loc.fruto || pac.fruto, k = 'meu_' + id;
+  if (fr) { PODERES[k] = {nome:fr.poder || fr.nome || 'Poder', anim:fr.anim || 'projetil', cor:fr.cor || '#ffd166', cor2:fr.cor2 || '#ffffff', area:!!fr.area, efeito:''};
+    FRUTOS[k] = {nome:fr.nome || 'Fruto', poder:k, forma:fr.forma || '', desc:fr.desc || ''}; p.fruto = k; }
+  if (Motor.S && Ilha.trip && Ilha.trip.length) Ilha.atualizarTripulacao(Motor.S);
   ['btHab', 'btHab2', 'btHab3', 'btHab4'].forEach(b => { const e = $(b); if (e) e.dataset.id = ''; }); sigTime = '';
 }
 function pacoteDe(id) {
   const p = PID[id], o = {tipo:'velas-do-abismo-personagem', v:1, base:id, luta:(Motor.S && Motor.S.luta || {})[id] || p.luta || '', folhas:{}};
-  CAMPOS_PERSO.forEach(k => { if (p[k]) o[k] = p[k]; });
+  CAMPOS_PERSO.forEach(k => { if (p[k]) o[k] = p[k]; }); const fr = (Salvar.persoCarregar(id) || {}).fruto || (p._pacote || {}).fruto; if (fr) o.fruto = fr;
   for (const t of TIPOS_FOLHA) { const url = Salvar.folhaCarregar(id, t) || (Folhas.extra[id + ':' + t] || {}).url; if (url) o.folhas[t || 'mapa'] = {url, fmt:Salvar.folhaCarregar(id, t) ? Salvar.folhaFmt(id, t) : (Folhas.extra[id + ':' + t] || {}).fmt || ''}; }
   return o;
 }
@@ -498,7 +537,7 @@ function exportarPerso(id) {
 }
 function importarPerso(id, o, local = true) {
   if (!o || o.tipo !== 'velas-do-abismo-personagem') throw 0;
-  const nomes = {}; CAMPOS_PERSO.forEach(k => { if (o[k]) nomes[k] = o[k]; });
+  const nomes = {}; CAMPOS_PERSO.forEach(k => { if (o[k]) nomes[k] = o[k]; }); if (o.fruto) nomes.fruto = o.fruto;
   if (local) { Salvar.persoGravar(id, nomes);
     for (const t of TIPOS_FOLHA) { const f = o.folhas && o.folhas[t || 'mapa']; Salvar.folhaGravar(id, f ? f.url : null, t); Salvar.folhaFmt(id, t, f ? f.fmt : ''); Folhas.esquecer(id, t); }
     if (o.luta && Motor.S) Acoes.luta(id, o.luta); }
@@ -510,7 +549,10 @@ $('persoArq').addEventListener('change', async ev => { const f = ev.target.files
   try { importarPerso(id, JSON.parse(await f.text())); salvar(); aviso(`${PID[id].nome} importado.`); desenharTripulacao(); } catch (e) { aviso('Esse arquivo não é um personagem exportado, ou não coube no navegador.', true); } });
 // pacotes do repositório (campo "pacote" em dados.js)
 PERSONAGENS.forEach(p => { aplicarPerso(p.id); if (p.pacote) fetch(p.pacote).then(r => r.json()).then(o => importarPerso(p.id, o, false)).catch(() => {}); });
-function usarFolha(im, id, tipo, fmtEsc) { { const c = Folhas.processar(im, tipo, fmtEsc); let url = c.toDataURL('image/png'); if (url.length > 2e6) url = c.toDataURL('image/webp', .9);
+function usarFolha(im, id, tipo, fmtEsc) {
+  if (tipo === 'retrato' || tipo === 'fruta') { const url = Folhas.retratoDe(im); if (!url || !Salvar.folhaGravar(id, url, tipo)) { aviso('Não consegui usar essa imagem.', true); return; } Folhas.esquecer(id, tipo); aoMudarFolha(id); aviso(tipo === 'fruta' ? 'Imagem da fruta salva.' : 'Retrato salvo.'); return; }
+  if (!tipo) { const r = Folhas.rostoDe(im, fmtEsc || (im.naturalHeight / im.naturalWidth > 1.25 ? '4x6' : '4x4')); if (r) { Salvar.folhaGravar(id, r, 'rosto'); Folhas.esquecer(id, 'rosto'); } }
+  { const c = Folhas.processar(im, tipo, fmtEsc); let url = c.toDataURL('image/png'); if (url.length > 2e6) url = c.toDataURL('image/webp', .9);
     if (!Salvar.folhaGravar(id, url, tipo)) { aviso('Não coube no navegador. Tente uma imagem menor.', true); return; }
     Salvar.folhaFmt(id, tipo, c.fmt); Folhas.esquecer(id, tipo); Folhas.cache[id + ':' + tipo] = c; aoMudarFolha(id); aviso(tipo === 'forma' ? `Forma de ${PID[id].nome} pronta!` : tipo ? `${tipo === 'esp3' ? 'Terceira habilidade' : tipo === 'esp2' ? 'Segunda habilidade' : 'Habilidade'} de ${PID[id].nome} animada!` : `Folha de ${PID[id].nome} pronta!`); } }
 $('arqSave').addEventListener('change', async ev => { const f = ev.target.files[0]; if (f) carregarSaveTexto(await f.text()); ev.target.value = ''; });

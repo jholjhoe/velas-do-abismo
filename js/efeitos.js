@@ -20,6 +20,14 @@ Efeitos.novo = function (poder, a, b, skill) {
   const P = PODERES[poder]; if (!P) return;
   Efeitos.lista.push({poder, P, a, b, t:0, dur:(skill ? .85 : .5) * (P.anim === 'corrente' ? 1.2 : 1), skill, seed:Math.random() * 1000});
 };
+// Balão de fala sobre o personagem (nome do golpe).
+Efeitos.fala = function (x, y, txt) { Efeitos.lista = Efeitos.lista.filter(e => !e.fala); Efeitos.lista.push({fala:txt, a:{x, y}, t:0, dur:1.7}); };
+function desenharFala(g, e, t) {
+  const sobe = Math.min(1, t * 6), al = t > .8 ? (1 - t) / .2 : 1; g.save(); g.globalAlpha = al * sobe; g.font = '800 17px Cinzel, serif';
+  const w = g.measureText(e.fala).width + 22, h = 30, x = e.a.x - w / 2, y = e.a.y - 118 - 8 * sobe;
+  g.fillStyle = '#fffdf6'; g.strokeStyle = '#1a2633'; g.lineWidth = 3; g.beginPath(); g.roundRect(x, y, w, h, 12); g.moveTo(e.a.x - 7, y + h); g.lineTo(e.a.x, y + h + 10); g.lineTo(e.a.x + 7, y + h); g.fill(); g.stroke();
+  g.fillStyle = '#fffdf6'; g.fillRect(e.a.x - 6, y + h - 3, 12, 4); g.fillStyle = '#16202b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e.fala, e.a.x, y + h / 2 + 1); g.restore();
+}
 Efeitos.texto = function (x, y, txt, cor, grande) { Efeitos.lista.push({texto:txt, a:{x, y}, cor, grande, t:0, dur:1}); };
 Efeitos.flash = function (cor) { Efeitos.lista.push({flash:cor, t:0, dur:.25}); };
 
@@ -27,7 +35,8 @@ Efeitos.desenhar = function (g, dt, W, H, ox = 0, oy = 0) {
   const L = Efeitos.lista;
   for (let i = L.length - 1; i >= 0; i--) {
     const e = L[i]; e.t += dt; const t = Math.min(1, e.t / e.dur);
-    if (e.texto) { g.save(); g.translate(-ox, -oy); g.globalAlpha = 1 - t; g.font = `800 ${e.grande ? 30 : 20}px Cinzel, serif`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#08121c'; g.strokeText(e.texto, e.a.x, e.a.y - 40 * ease(t)); g.fillStyle = e.cor; g.fillText(e.texto, e.a.x, e.a.y - 40 * ease(t)); g.restore(); }
+    if (e.fala) { g.save(); g.translate(-ox, -oy); desenharFala(g, e, t); g.restore(); }
+    else if (e.texto) { g.save(); g.translate(-ox, -oy); g.globalAlpha = 1 - t; g.font = `800 ${e.grande ? 30 : 20}px Cinzel, serif`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#08121c'; g.strokeText(e.texto, e.a.x, e.a.y - 40 * ease(t)); g.fillStyle = e.cor; g.fillText(e.texto, e.a.x, e.a.y - 40 * ease(t)); g.restore(); }
     else if (e.flash) { g.save(); g.globalAlpha = .35 * (1 - t); g.fillStyle = e.flash; g.fillRect(0, 0, W, H); g.restore(); }
     else { g.save(); g.translate(-ox, -oy); const fo = folhaDe(e.poder); if (fo) desenharFolha(g, fo, e, t); else (ANIM[e.P.anim] || ANIM.projetil)(g, e, t); g.restore(); }
     if (e.t >= e.dur) L.splice(i, 1);

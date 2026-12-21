@@ -49,6 +49,12 @@ Na ficha, a caixa **Personagem salvo** guarda nome, título e os nomes das habil
 
 Para valer para todos os jogadores: ponha o arquivo no repositório (ex.: `personagens/kaio.json`) e preencha `pacote:'personagens/kaio.json'` no personagem em `js/dados.js`. O que o jogador salvar no navegador tem prioridade sobre o pacote. (O pacote é lido pela rede, então só funciona com a página servida por um servidor, não aberta direto do disco.)
 
+**Retrato:** ao enviar a folha do mapa, o jogo recorta um busto em alta da imagem original (cabeça e ombros, fundo removido) e mostra sobre um fundo na cor da raridade. Para usar outra imagem, **Enviar retrato** na ficha (o fundo branco ou verde sai sozinho).
+
+**Fruta própria:** na ficha, a caixa **Fruta própria** cria a fruta do personagem: nome, tipo, descrição, nome do poder, animação do golpe (10 tipos), cores, se a habilidade Q acerta em área e uma imagem da fruta. Ela substitui o fruto/estilo do personagem e vai junto no **Exportar personagem** (campo `fruto` do pacote).
+
+**Nome dos golpes:** se as habilidades tiverem nome (Personagem salvo), o personagem grita o nome num balão ao usar; com **Voz: ligada** (Configurações), o navegador também fala.
+
 ## Luta de perto ou de longe e botão da habilidade
 
 - **Distância de luta:** na ficha do personagem (aba Tripulação) escolha **De perto** (corpo a corpo, encosta no inimigo), **De longe** ou **Pelo poder** (decide pelo tipo do fruto). No código, use `luta:'perto'` ou `luta:'longe'` no personagem em `js/dados.js`.

@@ -16,44 +16,75 @@ Folhas.processar = function (img, tipo = '', fmt = '') {
   for (let r = 0; r < F.linhas; r++) for (let c = 0; c < F.cols; c++) {
     t.clearRect(0, 0, C, C);
     t.drawImage(img, c * cw + borda, r * ch + borda, cw - borda * 2, ch - borda * 2, 0, 0, C, C);
-    const d = t.getImageData(0, 0, C, C), px = d.data, fundo = new Uint8Array(C * C), fila = [];
-    if (chave) { // fundo de cor chapada (verde, magenta…): some em qualquer lugar, até nos buracos, e a borda perde o tom da cor
-      const [kr, kg, kb] = chave; let minY = C, maxY = -1;
-      for (let q = 0; q < C * C; q++) { const i = q * 4, dd = Math.hypot(px[i] - kr, px[i + 1] - kg, px[i + 2] - kb);
-        if (dd < 80) { px[i + 3] = 0; continue; }
-        if (dd < 170) { const al = (dd - 80) / 90; for (let j = 0; j < 3; j++) px[i + j] = Math.max(0, Math.min(255, (px[i + j] - (1 - al) * chave[j]) / al)); px[i + 3] = Math.round(px[i + 3] * al); }
-        if (px[i + 3] > 40) { const y = (q / C) | 0; if (y < minY) minY = y; if (y > maxY) maxY = y; } }
-      t.putImageData(d, 0, 0); o.drawImage(tmp, c * C, r * C + (maxY >= 0 ? (C - 4) - maxY : 0)); continue;
-    }
-    // fundo: transparente, branco, ou a sombra cinza meio transparente desenhada no chão (só na parte de baixo)
-    const claro = k => { const i = k * 4; if (px[i + 3] < 20) return true; const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]); return (mn > 222 && mx - mn < 26) || (px[i + 3] < 215 && mx - mn < 18 && k / C > C * .62); };
-    for (let k = 0; k < C; k++) for (const q of [k, (C - 1) * C + k, k * C, k * C + C - 1]) if (!fundo[q] && claro(q)) { fundo[q] = 1; fila.push(q); }
-    while (fila.length) { const q = fila.pop(), x = q % C, y = (q / C) | 0;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= C || ny >= C) continue; const n = ny * C + nx; if (!fundo[n] && claro(n)) { fundo[n] = 1; fila.push(n); } } }
-    // buracos brancos fechados (entre o braço e o corpo, entre as pernas): somem se forem branco liso de fundo;
-    // partes brancas do desenho (olhos, barra da roupa) têm sombra e textura e ficam
-    const branco = k => { const i = k * 4; if (px[i + 3] < 20) return false; const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]); return mn > 228 && mx - mn < 20; }; // (CEL = 192)
-    const visto = new Uint8Array(C * C);
-    for (let q0 = 0; q0 < C * C; q0++) { if (fundo[q0] || visto[q0] || !branco(q0)) continue;
-      const comp = [q0], pilha = [q0]; visto[q0] = 1; let puro = 0;
-      while (pilha.length) { const q = pilha.pop(), x = q % C, y = (q / C) | 0; if (Math.min(px[q * 4], px[q * 4 + 1], px[q * 4 + 2]) >= 245) puro++;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= C || ny >= C) continue; const n = ny * C + nx; if (!visto[n] && !fundo[n] && branco(n)) { visto[n] = 1; pilha.push(n); comp.push(n); } } }
-      const n = comp.length, pu = puro / n; // olhos e dentes são pequenos; buracos são maiores e de branco puro
-      if ((n >= 80 && pu >= .3) || (n >= 40 && pu >= .85)) for (const q of comp) fundo[q] = 1; }
-    let minY = C, maxY = -1;
-    for (let q = 0; q < C * C; q++) {
-      if (fundo[q]) { px[q * 4 + 3] = 0; continue; }
-      // borda suave: pixel claro encostado no fundo fica meio transparente
-      const x = q % C, y = (q / C) | 0;
-      if ((x && fundo[q - 1]) || (x < C - 1 && fundo[q + 1]) || (y && fundo[q - C]) || (y < C - 1 && fundo[q + C])) { const i = q * 4, b = (px[i] + px[i + 1] + px[i + 2]) / 3; if (b > 200) px[i + 3] = Math.min(px[i + 3], 140); }
-      if (px[q * 4 + 3] > 40) { if (y < minY) minY = y; if (y > maxY) maxY = y; }
-    }
-    t.putImageData(d, 0, 0);
+    const maxY = Folhas.limpar(t, C, chave);
     // pés no mesmo lugar em todos os quadros
     const desce = maxY >= 0 ? (C - 4) - maxY : 0;
     o.drawImage(tmp, c * C, r * C + desce);
   }
   return out;
+};
+// Limpa o fundo de um quadro já desenhado em t (C×C). Devolve a linha mais baixa do desenho (-1 se vazio).
+Folhas.limpar = function (t, C, chave) {
+  const d = t.getImageData(0, 0, C, C), px = d.data, fundo = new Uint8Array(C * C), fila = [];
+  if (chave) { // fundo de cor chapada (verde, magenta…): some em qualquer lugar, até nos buracos, e a borda perde o tom da cor
+    const [kr, kg, kb] = chave; let minY = C, maxY = -1;
+    for (let q = 0; q < C * C; q++) { const i = q * 4, dd = Math.hypot(px[i] - kr, px[i + 1] - kg, px[i + 2] - kb);
+      if (dd < 80) { px[i + 3] = 0; continue; }
+      if (dd < 170) { const al = (dd - 80) / 90; for (let j = 0; j < 3; j++) px[i + j] = Math.max(0, Math.min(255, (px[i + j] - (1 - al) * chave[j]) / al)); px[i + 3] = Math.round(px[i + 3] * al); }
+      if (px[i + 3] > 40) { const y = (q / C) | 0; if (y < minY) minY = y; if (y > maxY) maxY = y; } }
+    t.putImageData(d, 0, 0); return maxY;
+  }
+  // fundo: transparente, branco, ou a sombra cinza meio transparente desenhada no chão (só na parte de baixo)
+  const claro = k => { const i = k * 4; if (px[i + 3] < 20) return true; const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]); return (mn > 222 && mx - mn < 26) || (px[i + 3] < 215 && mx - mn < 18 && k / C > C * .62); };
+  for (let k = 0; k < C; k++) for (const q of [k, (C - 1) * C + k, k * C, k * C + C - 1]) if (!fundo[q] && claro(q)) { fundo[q] = 1; fila.push(q); }
+  while (fila.length) { const q = fila.pop(), x = q % C, y = (q / C) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= C || ny >= C) continue; const n = ny * C + nx; if (!fundo[n] && claro(n)) { fundo[n] = 1; fila.push(n); } } }
+  // buracos brancos fechados (entre o braço e o corpo, entre as pernas): somem se forem branco liso de fundo;
+  // partes brancas do desenho (olhos, barra da roupa) têm sombra e textura e ficam
+  const branco = k => { const i = k * 4; if (px[i + 3] < 20) return false; const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]); return mn > 228 && mx - mn < 20; };
+  const visto = new Uint8Array(C * C);
+  for (let q0 = 0; q0 < C * C; q0++) { if (fundo[q0] || visto[q0] || !branco(q0)) continue;
+    const comp = [q0], pilha = [q0]; visto[q0] = 1; let puro = 0;
+    while (pilha.length) { const q = pilha.pop(), x = q % C, y = (q / C) | 0; if (Math.min(px[q * 4], px[q * 4 + 1], px[q * 4 + 2]) >= 245) puro++;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= C || ny >= C) continue; const n = ny * C + nx; if (!visto[n] && !fundo[n] && branco(n)) { visto[n] = 1; pilha.push(n); comp.push(n); } } }
+    const n = comp.length, pu = puro / n; // olhos e dentes são pequenos; buracos são maiores e de branco puro
+    const e = (C / 192) ** 2; if ((n >= 80 * e && pu >= .3) || (n >= 40 * e && pu >= .85)) for (const q of comp) fundo[q] = 1; }
+  let minY = C, maxY = -1;
+  for (let q = 0; q < C * C; q++) {
+    if (fundo[q]) { px[q * 4 + 3] = 0; continue; }
+    // borda suave: pixel claro encostado no fundo fica meio transparente
+    const x = q % C, y = (q / C) | 0;
+    if ((x && fundo[q - 1]) || (x < C - 1 && fundo[q + 1]) || (y && fundo[q - C]) || (y < C - 1 && fundo[q + C])) { const i = q * 4, b = (px[i] + px[i + 1] + px[i + 2]) / 3; if (b > 200) px[i + 3] = Math.min(px[i + 3], 140); }
+    if (px[q * 4 + 3] > 40) { if (y < minY) minY = y; if (y > maxY) maxY = y; }
+  }
+  t.putImageData(d, 0, 0); return maxY;
+};
+// Rosto/busto em alta a partir da imagem original (1º quadro da folha), com fundo transparente.
+Folhas.rostoDe = function (img, fmt) {
+  const M = FOLHA.modelos[fmt || '4x4'], cw = img.naturalWidth / M.cols, ch = img.naturalHeight / M.linhas, C = 384, b = Math.round(Math.min(cw, ch) * .02);
+  const c = document.createElement('canvas'); c.width = c.height = C; const t = c.getContext('2d', {willReadFrequently:true});
+  t.drawImage(img, b, b, cw - b * 2, ch - b * 2, 0, 0, C, C); Folhas.limpar(t, C, corDeFundo(img));
+  return Folhas.enquadrar(c, true);
+};
+// Retrato enviado pelo jogador: tira o fundo (branco ou chapado) e enquadra.
+Folhas.retratoDe = function (img) {
+  const C = 512, esc = Math.min(C / img.naturalWidth, C / img.naturalHeight), c = document.createElement('canvas'); c.width = c.height = C; const t = c.getContext('2d', {willReadFrequently:true});
+  const w = img.naturalWidth * esc, h = img.naturalHeight * esc; t.drawImage(img, (C - w) / 2, (C - h) / 2, w, h);
+  const cs = corDeFundo(img), d = t.getImageData(0, 0, 1, 1).data; if (cs || d[3] < 20 || Math.min(d[0], d[1], d[2]) > 222) Folhas.limpar(t, C, cs);
+  return Folhas.enquadrar(c, false);
+};
+// Recorta o desenho num quadrado de 256 px; busto = só cabeça e ombros.
+Folhas.enquadrar = function (c, busto) {
+  const C = c.width, d = c.getContext('2d').getImageData(0, 0, C, C).data; let x0 = C, x1 = -1, y0 = C, y1 = -1;
+  for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) if (d[(y * C + x) * 4 + 3] > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return null;
+  let lado, cx, top;
+  if (busto) { // cabeça e ombros: a parte de cima do desenho, centrada na cabeça
+    const alt = (y1 - y0) * .5; let a = C, b = -1; for (let y = y0; y < y0 + alt * .45; y++) for (let x = 0; x < C; x++) if (d[(y * C + x) * 4 + 3] > 60) { if (x < a) a = x; if (x > b) b = x; }
+    lado = Math.max(alt, (b - a) * 1.25); cx = (a + b) / 2; top = y0 - lado * .06; }
+  else { lado = Math.max(x1 - x0, y1 - y0) * 1.08; cx = (x0 + x1) / 2; top = (y0 + y1) / 2 - lado / 2; }
+  const T = 256, o = document.createElement('canvas'); o.width = o.height = T; o.getContext('2d').drawImage(c, cx - lado / 2, top, lado, lado, 0, 0, T, T);
+  return o.toDataURL('image/png');
 };
 // Cor de fundo chapada e saturada (chroma key), lida nos cantos da imagem; null se o fundo for branco ou transparente.
 function corDeFundo(img) {
@@ -74,7 +105,7 @@ Folhas.de = function (id, tipo = '') {
   const im = new Image(); im.onload = () => { if (enviada) im.fmt = fmt; Folhas.cache[ck] = enviada ? im : Folhas.processar(im, tipo, fmt); if (!tipo) delete Folhas.retratos[id]; if (typeof aoMudarFolha === 'function') aoMudarFolha(id); }; im.src = src;
   return null;
 };
-Folhas.esquecer = function (id, tipo = '') { delete Folhas.cache[id + ':' + tipo]; delete Folhas.icones[id + ':' + tipo]; if (!tipo) { delete Folhas.retratos[id]; for (const k in Folhas.icones) if (k.startsWith(id + ':')) delete Folhas.icones[k]; } };
+Folhas.esquecer = function (id, tipo = '') { delete Folhas.cache[id + ':' + tipo]; delete Folhas.icones[id + ':' + tipo]; if (tipo === 'retrato' || tipo === 'rosto') delete Folhas.retratos[id]; if (!tipo) { delete Folhas.retratos[id]; for (const k in Folhas.icones) if (k.startsWith(id + ':')) delete Folhas.icones[k]; } };
 // Modelo (formato) de uma folha pronta.
 Folhas.modelo = f => FOLHA.modelos[(f && f.fmt) || ((f.height || f.naturalHeight) / (f.width || f.naturalWidth) > 1.25 ? '4x6' : '4x4')];
 Folhas.linhas = f => Folhas.modelo(f).linhas;
@@ -110,6 +141,7 @@ Folhas.icone = function (id, tipo) {
 // Rosto recortado do primeiro quadro, para usar como retrato quando não há "imagem".
 Folhas.retrato = function (id) {
   if (Folhas.retratos[id]) return Folhas.retratos[id];
+  for (const t of ['retrato', 'rosto']) { const u = Salvar.folhaCarregar(id, t) || (Folhas.extra[id + ':' + t] || {}).url; if (u) return Folhas.retratos[id] = u; }
   const f = Folhas.de(id); if (!f) return null;
   const C = Folhas.CEL, t = document.createElement('canvas'); t.width = t.height = C; const g = t.getContext('2d', {willReadFrequently:true}); g.drawImage(f, 0, 0, C, C, 0, 0, C, C);
   const d = g.getImageData(0, 0, C, C).data; let minX = C, maxX = 0, minY = C;
