@@ -91,7 +91,7 @@ function moverI(S, ob, tx, ty, vel, dt) {
   else if (andavelI(S, Math.floor(nx), Math.floor(ob.y))) ob.x = nx;
   else if (andavelI(S, Math.floor(ob.x), Math.floor(ny))) ob.y = ny;
   else return true;
-  if (Math.abs(dx) > .01) ob.dir = dx > 0 ? 1 : -1; ob.anda += st;
+  if (Math.abs(dx) > .01) ob.dir = dx > 0 ? 1 : -1; ob.anda += st; ob.movT = Date.now();
   return d <= st + .01;
 }
 
@@ -171,7 +171,7 @@ function cuidarVida(S) {
 function golpe(S, quem, e, skill) {
   const P = PODERES[quem.poder], alvos = skill && P.area ? Ilha.ents.filter(o => o.vivo && Math.hypot(o.x - e.x, o.y - e.y) < 3) : [e];
   if (skill && PID[quem.id].papel === 'suporte') { const c = Math.round(quem.atk * 2.5); quem.hp = Math.min(quem.max, quem.hp + c); ev({t:'cura', q:c}); }
-  ev({t:'ataque', de:{x:quem.x, y:quem.y}, para:{x:e.x, y:e.y}, poder:quem.poder, skill, lado:'trip'});
+  quem.atkT = Date.now(); ev({t:'ataque', de:{x:quem.x, y:quem.y}, para:{x:e.x, y:e.y}, poder:quem.poder, skill, lado:'trip'});
   for (const a of alvos) {
     const crit = Math.random() < .1, d = Math.round(dano(quem.atk * (skill ? (P.area ? 2.2 : 3.2) : 1), a.def) * (crit ? 1.8 : 1));
     a.hp -= d; a.aggro = a.aggro || quem; ev({t:'dano', x:a.x, y:a.y, q:d, crit, skill, lado:'ini'});
@@ -221,9 +221,9 @@ Ilha.passo = function (S, dt) {
         e.cd = e.vel; e.dir = L.x > e.x ? 1 : -1;
         const skill = e.chefe && Math.random() < .25, dd = dano(e.atk * (skill ? 2 : 1), L.def);
         ev({t:'ataque', de:{x:e.x, y:e.y}, para:{x:L.x, y:L.y}, poder:e.poder, skill, lado:'ini'});
-        L.hp -= dd; ev({t:'dano', x:L.x, y:L.y, q:dd, lado:'trip'});
+        L.hp -= dd; L.dorT = Date.now(); ev({t:'dano', x:L.x, y:L.y, q:dd, lado:'trip'});
         if (L.hp <= 0) {
-          L.hp = 0; L.down = true; Ilha.cam = []; ev({t:'caiu', id:L.id});
+          L.hp = 0; L.down = true; L.downT = Date.now(); Ilha.cam = []; ev({t:'caiu', id:L.id});
           const prox = T.findIndex(t => !t.down);
           if (prox >= 0) Ilha.trocar(S, prox, true);
           else { Ilha.nocaute = 3; Ilha.alvo = null; const z0 = S.zonaCaca; if (S.auto && S.autoCfg.recuar && z0 > 0) S.zonaCaca = z0 - 1; Motor.sess.quedas++; Ilha.descansando = false; ev({t:'derrota', por:e.tipo, recuou:S.zonaCaca !== z0 ? S.zonaCaca : -1}); }

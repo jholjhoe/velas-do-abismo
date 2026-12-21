@@ -10,7 +10,7 @@ function diario(txt, cls = '') { LOG.unshift({txt, cls}); LOG.length = Math.min(
 function salvar() { if (Motor.S) Salvar.gravar(Motor.S); }
 Motor.onSalvar = salvar;
 const nomeIlha = i => ILHAS[i].nome;
-const imgPers = id => Arte.retrato(PID[id], 64);
+const imgPers = id => retratoP(PID[id], 64);
 
 // ---------------- topo ----------------
 function hud() {
@@ -24,7 +24,7 @@ function telaInicio() {
   $('lenda').textContent = JOGO.frutoLenda;
   $('capitaes').innerHTML = PERSONAGENS.filter(p => p.inicial).map(p => `
     <button class="card cap" data-a="capitao" data-v="${p.id}">
-      ${Arte.retrato(p, 140)}
+      ${retratoP(p, 140)}
       <b>${esc(p.nome)}</b><i>${esc(p.titulo)}</i>
       <span class="tag">${Arte.iconePoder(poderChave(p))} ${esc(nomeDoPoder(p))}</span>
       <small>${esc(p.fruto ? FRUTOS[p.fruto].desc : ESTILOS[p.estilo].desc)}</small>
@@ -39,7 +39,10 @@ function imagemDe(chave, svg, src) {
   const im = new Image(); im.src = src || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
   return imgs[chave] = im;
 }
-const imgAliado = id => { const p = PID[id]; return imagemDe('p:' + id, p.imagem ? '' : Arte.retrato(p, 120), p.imagem || null); };
+const imgAliado = id => { const p = PID[id], fr = !p.imagem && Folhas.retrato(id); return imagemDe('p:' + id + (fr ? ':f' : ''), p.imagem || fr ? '' : Arte.retrato(p, 120), p.imagem || fr || null); };
+// Retrato em HTML: imagem própria, rosto da folha de sprites ou o desenho do jogo.
+function retratoP(p, tam) { const fr = !p.imagem && Folhas.retrato(p.id); return fr ? `<img class="retrato-img" src="${fr}" alt="${esc(p.nome)}" width="${tam}" height="${tam}">` : Arte.retrato(p, tam); }
+function aoMudarFolha(id) { sigTime = ''; if (tela === 'tripulacao') desenharTripulacao(); }
 const imgInimigo = t => { const e = INIMIGOS[t]; return imagemDe('i:' + t, e.imagem ? '' : Arte.inimigo(t, 120), e.imagem || null); };
 function tamanhoCanvas() { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; const w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv._dpr = d; } }
 addEventListener('resize', tamanhoCanvas);
@@ -124,7 +127,7 @@ function desenharTime() {
   if (sig !== sigTime) { sigTime = sig;
     $('bTime').innerHTML = info.map(({id, k, ativo, caido}) => { const p = PID[id];
       return `<button class="mini-p troca${ativo ? ' em-campo' : ''}${caido ? ' caido' : ''}" data-a="trocar" data-v="${k}" ${ativo || caido || S.viagem ? 'disabled' : ''} aria-label="Jogar com ${esc(p.nome)}">
-        <span class="tecla">${k + 1}</span><span class="av">${Arte.retrato(p, 40)}</span>
+        <span class="tecla">${k + 1}</span><span class="av">${retratoP(p, 40)}</span>
         <div><b>${esc(p.nome)}</b> <small>nv ${S.pers[id].lv}${ativo ? ' · em campo' : caido ? ' · caído' : cd > 0 ? ` · ${cd} s` : ''}</small>
         <span class="bar"><i></i></span></div></button>`; }).join(''); }
   $('bTime').querySelectorAll('.bar i').forEach((b, k) => { const x = info[k] && info[k].x; b.style.width = (x ? Math.max(0, x.hp / x.max) * 100 : 100).toFixed(0) + '%'; });
@@ -167,6 +170,11 @@ function desenharInfoIlha(i) {
 }
 
 // ---------------- tripulação ----------------
+let folhaPrevT = null;
+function previaFolha() {
+  clearInterval(folhaPrevT); const c = $('folhaPrev'); if (!c) return; const g2 = c.getContext('2d'), id = fichaId, C = Folhas.CEL; let k = 0;
+  folhaPrevT = setInterval(() => { const f = Folhas.de(id); if (!$('folhaPrev') || !f) { clearInterval(folhaPrevT); return; } const lin = Math.floor(k / 8) % 4, col = k % 4; k++; g2.clearRect(0, 0, 160, 160); g2.drawImage(f, col * C, lin * C, C, C, 0, 0, 160, 160); }, 130);
+}
 function desenharTripulacao() {
   const S = Motor.S, donos = Object.keys(S.pers).length;
   $('tripInfo').textContent = `${donos} de ${PERSONAGENS.length} recrutados · ${S.time.length}/${EQUIPE_MAX} na equipe. Só um joga por vez; troque no painel da ilha.`;
@@ -174,18 +182,18 @@ function desenharTripulacao() {
   if (!fichaId) fichaId = S.capitao;
   $('pers').innerHTML = ord.map(p => { const d = S.pers[p.id], at = S.time.includes(p.id);
     return `<button class="pcard${d ? '' : ' nao'}${fichaId === p.id ? ' sel' : ''}" data-a="ficha" data-v="${p.id}" style="--rc:${RAR[p.r].cor}">
-      ${d ? Arte.retrato(p, 84) : `<div class="sombra">?</div>`}
+      ${d ? retratoP(p, 84) : `<div class="sombra">?</div>`}
       <b>${d ? esc(p.nome) : '???'}</b>
       ${d ? `<small>nv ${d.lv} · ${'★'.repeat(d.est)}</small>` : `<small>${RAR[p.r].nome}</small>`}
       ${at ? '<i class="ativo">equipe</i>' : ''}${p.id === S.capitao ? '<i class="capi">capitão</i>' : ''}</button>`; }).join('');
-  desenharFicha();
+  desenharFicha(); previaFolha();
 }
 function desenharFicha() {
   const S = Motor.S, p = PID[fichaId], d = S.pers[fichaId], el = $('ficha');
   if (!d) { el.innerHTML = `<h2>???</h2><p class="ds">${RAR[p.r].nome}. Recrute na Taverna para conhecer este pirata.</p>`; return; }
   const a = atributos(S, p.id), P = poderDe(p), c = custoNivel(d.lv), at = S.time.includes(p.id);
   let c10 = 0, lv = d.lv; for (let k = 0; k < 10; k++) c10 += custoNivel(lv++);
-  el.innerHTML = `<div class="ficha-top">${Arte.retrato(p, 150)}<div>
+  el.innerHTML = `<div class="ficha-top">${retratoP(p, 150)}<div>
       <h2>${esc(p.nome)}</h2><p class="tit">${esc(p.titulo)}</p>
       <p><span class="rar" style="color:${RAR[p.r].cor}">${RAR[p.r].nome}</span> · ${PAPEIS[p.papel].nome} · ${'★'.repeat(d.est)}${'☆'.repeat(5 - d.est)}</p>
       <p>Nível <b>${d.lv}</b></p></div></div>
@@ -198,6 +206,10 @@ function desenharFicha() {
       <button class="bt sec" data-a="nivel" data-v="10" ${S.dob < c10 ? 'disabled' : ''}>+10 (${fmt(c10)})</button>
       <button class="bt sec" data-a="escalar">${at ? 'Tirar da equipe' : 'Pôr na equipe'}</button>
     </div>
+    <div class="folha-box"><h3>Sprite no mapa</h3>
+      ${Folhas.de(p.id) ? `<canvas id="folhaPrev" width="160" height="160" class="folha-prev" aria-label="Prévia da folha de sprites"></canvas>` : '<p class="ds">Sem folha de sprites: no mapa aparece o retrato com um corpinho.</p>'}
+      <p class="ds">Envie uma folha 4×4 virada para a direita: linha 1 parado, 2 andando, 3 atacando, 4 caindo. O fundo branco sai sozinho. Fica salva só neste navegador.</p>
+      <div class="acoes"><button class="bt sec pq" data-a="folhaEnviar">Enviar folha de sprites</button>${Salvar.folhaCarregar(p.id) ? '<button class="bt perigo pq" data-a="folhaTirar">Remover folha</button>' : ''}</div></div>
     <button class="bt sec pq" data-a="demo">Ver animação do poder</button>
     <canvas id="demoCv" width="420" height="160" class="demo"></canvas>`;
 }
@@ -228,7 +240,7 @@ function desenharTaverna() {
   const tot = TAVERNA.pesos.reduce((a, b) => a + b, 0);
   $('chances').innerHTML = RAR.map((r, i) => `<p><span class="rar" style="color:${r.cor}">${r.nome}</span> ${(TAVERNA.pesos[i] / tot * 100).toFixed(0)}% <small class="ds">(${PERSONAGENS.filter(p => p.r === i).length} piratas)</small></p>`).join('');
   $('cartas').innerHTML = ultimaRecruta.map((x, i) => { const p = PID[x.id];
-    return `<div class="carta-r" style="--rc:${RAR[p.r].cor};--d:${i * .12}s"><div class="frente">${Arte.retrato(p, 96)}<b>${esc(p.nome)}</b><small>${x.novo ? 'Novo!' : x.estrela ? '★ ' + x.estrela : '+' + x.perolas + ' pérolas'}</small></div></div>`; }).join('');
+    return `<div class="carta-r" style="--rc:${RAR[p.r].cor};--d:${i * .12}s"><div class="frente">${retratoP(p, 96)}<b>${esc(p.nome)}</b><small>${x.novo ? 'Novo!' : x.estrela ? '★ ' + x.estrela : '+' + x.perolas + ' pérolas'}</small></div></div>`; }).join('');
 }
 
 // ---------------- estaleiro ----------------
@@ -367,6 +379,8 @@ document.addEventListener('click', ev => {
   if (a === 'nivel') { const n = Acoes.subirNivel(fichaId, +v); if (n) aviso(`${PID[fichaId].nome} subiu ${n} nível${n > 1 ? 'is' : ''}.`); desenharTripulacao(); salvar(); }
   if (a === 'escalar') { const e = Acoes.escalar(fichaId); if (e) aviso(e, true); desenharTripulacao(); salvar(); }
   if (a === 'demo') demoPoder();
+  if (a === 'folhaEnviar') $('folhaArq').click();
+  if (a === 'folhaTirar') { Salvar.folhaGravar(fichaId, null); Folhas.esquecer(fichaId); aoMudarFolha(fichaId); aviso('Folha removida.'); }
   if (a === 'recrutar') { const r = Acoes.recrutar(+v); if (r.erro) aviso(r.erro, true); else { ultimaRecruta = r.res; const novos = r.res.filter(x => x.novo).length; if (novos) aviso(`${novos} novo${novos > 1 ? "s" : ""} pirata${novos > 1 ? "s" : ""} recrutado${novos > 1 ? "s" : ""}!`); salvar(); } desenharTaverna(); }
   if (a === 'barco') { const e = Acoes.melhorarBarco(v); if (e) aviso(e, true); else aviso(`${BARCO[v].nome} melhorado!`); salvar(); desenharEstaleiro(); }
   if (a === 'exportar') { const t = $('saveTxt'); t.value = JSON.stringify(S); t.hidden = false; t.select(); navigator.clipboard?.writeText(t.value).then(() => aviso('Save copiado. Guarde o texto num arquivo.'), () => aviso('Copie o texto do quadro abaixo.')); }
@@ -383,6 +397,13 @@ function carregarSaveTexto(txt) {
 }
 document.addEventListener('input', ev => { const k = ev.target.dataset.k; if (!k || !Motor.S) return; const v = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value; Acoes.autoCfg(k, v); const b = $('dv-' + k); if (b) b.textContent = rotuloA(k, v); });
 document.addEventListener('change', ev => { if (ev.target.dataset.k && Motor.S) { salvar(); if (ev.target.type === 'checkbox' || tela === 'auto') desenharAuto(); } });
+$('folhaArq').addEventListener('change', ev => {
+  const f = ev.target.files[0], id = fichaId; ev.target.value = ''; if (!f) return;
+  const im = new Image(); im.onload = () => { const c = Folhas.processar(im); let url = c.toDataURL('image/png'); if (url.length > 3e6) url = c.toDataURL('image/webp', .9);
+    if (!Salvar.folhaGravar(id, url)) { aviso('Não coube no navegador. Tente uma imagem menor.', true); return; }
+    Folhas.esquecer(id); Folhas.cache[id] = c; aoMudarFolha(id); aviso(`Folha de ${PID[id].nome} pronta!`); URL.revokeObjectURL(im.src); };
+  im.onerror = () => aviso('Não consegui ler essa imagem.', true); im.src = URL.createObjectURL(f);
+});
 $('arqSave').addEventListener('change', async ev => { const f = ev.target.files[0]; if (f) carregarSaveTexto(await f.text()); ev.target.value = ''; });
 window.claude?.hot?.snapshot?.(() => Motor.S);
 

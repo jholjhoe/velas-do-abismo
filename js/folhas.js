@@ -1,0 +1,71 @@
+// =====================================================================
+// VELAS DO ABISMO — FOLHAS DE SPRITES DOS PERSONAGENS
+// Lê uma folha 4×4 (veja FOLHA em dados.js), apaga o fundo branco e as
+// linhas de grade, alinha os pés de todos os quadros e guarda o resultado.
+// =====================================================================
+const Folhas = {cache:{}, retratos:{}, CEL:192};
+
+// Recebe uma imagem carregada e devolve um canvas limpo (4×4 quadros de CEL px).
+Folhas.processar = function (img) {
+  const C = Folhas.CEL, F = FOLHA, out = document.createElement('canvas'); out.width = C * F.cols; out.height = C * F.linhas;
+  const o = out.getContext('2d'), cw = img.naturalWidth / F.cols, ch = img.naturalHeight / F.linhas, borda = Math.max(3, Math.round(Math.min(cw, ch) * .02));
+  const tmp = document.createElement('canvas'); tmp.width = tmp.height = C; const t = tmp.getContext('2d', {willReadFrequently:true});
+  for (let r = 0; r < F.linhas; r++) for (let c = 0; c < F.cols; c++) {
+    t.clearRect(0, 0, C, C);
+    t.drawImage(img, c * cw + borda, r * ch + borda, cw - borda * 2, ch - borda * 2, 0, 0, C, C);
+    const d = t.getImageData(0, 0, C, C), px = d.data, fundo = new Uint8Array(C * C), fila = [];
+    const claro = k => { const i = k * 4; if (px[i + 3] < 20) return true; const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]); return mn > 222 && mx - mn < 26; };
+    for (let k = 0; k < C; k++) for (const q of [k, (C - 1) * C + k, k * C, k * C + C - 1]) if (!fundo[q] && claro(q)) { fundo[q] = 1; fila.push(q); }
+    while (fila.length) { const q = fila.pop(), x = q % C, y = (q / C) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= C || ny >= C) continue; const n = ny * C + nx; if (!fundo[n] && claro(n)) { fundo[n] = 1; fila.push(n); } } }
+    let minY = C, maxY = -1;
+    for (let q = 0; q < C * C; q++) {
+      if (fundo[q]) { px[q * 4 + 3] = 0; continue; }
+      // borda suave: pixel claro encostado no fundo fica meio transparente
+      const x = q % C, y = (q / C) | 0;
+      if ((x && fundo[q - 1]) || (x < C - 1 && fundo[q + 1]) || (y && fundo[q - C]) || (y < C - 1 && fundo[q + C])) { const i = q * 4, b = (px[i] + px[i + 1] + px[i + 2]) / 3; if (b > 200) px[i + 3] = Math.min(px[i + 3], 140); }
+      if (px[q * 4 + 3] > 40) { if (y < minY) minY = y; if (y > maxY) maxY = y; }
+    }
+    t.putImageData(d, 0, 0);
+    // pés no mesmo lugar em todos os quadros
+    const desce = maxY >= 0 ? (C - 4) - maxY : 0;
+    o.drawImage(tmp, c * C, r * C + desce);
+  }
+  return out;
+};
+// Folha pronta de um personagem (a enviada no navegador vem primeiro; depois a de dados.js).
+Folhas.de = function (id) {
+  if (id in Folhas.cache) return Folhas.cache[id];
+  const enviada = Salvar.folhaCarregar(id), src = enviada || PID[id].folha;
+  if (!src) return Folhas.cache[id] = null;
+  Folhas.cache[id] = null;
+  const im = new Image(); im.onload = () => { Folhas.cache[id] = enviada ? im : Folhas.processar(im); delete Folhas.retratos[id]; if (typeof aoMudarFolha === 'function') aoMudarFolha(id); }; im.src = src;
+  return null;
+};
+Folhas.esquecer = function (id) { delete Folhas.cache[id]; delete Folhas.retratos[id]; };
+// Rosto recortado do primeiro quadro, para usar como retrato quando não há "imagem".
+Folhas.retrato = function (id) {
+  if (Folhas.retratos[id]) return Folhas.retratos[id];
+  const f = Folhas.de(id); if (!f) return null;
+  const C = Folhas.CEL, t = document.createElement('canvas'); t.width = t.height = C; const g = t.getContext('2d', {willReadFrequently:true}); g.drawImage(f, 0, 0, C, C, 0, 0, C, C);
+  const d = g.getImageData(0, 0, C, C).data; let minX = C, maxX = 0, minY = C;
+  for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) if (d[(y * C + x) * 4 + 3] > 60) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; }
+  const lado = Math.round(C * .5), cx = (minX + maxX) / 2, c = document.createElement('canvas'); c.width = c.height = 120; const r = c.getContext('2d');
+  r.fillStyle = '#0f2233'; r.fillRect(0, 0, 120, 120); r.drawImage(f, cx - lado / 2, Math.max(0, minY - 4), lado, lado, 0, 0, 120, 120);
+  return Folhas.retratos[id] = c.toDataURL('image/png');
+};
+// Qual quadro mostrar agora.
+Folhas.quadro = function (t, agora, caido) {
+  const F = FOLHA;
+  if (caido) return [F.derrota, Math.min(3, Math.floor((agora - (t.downT || agora)) / 1000 * F.fps.derrota))];
+  if (agora - (t.atkT || 0) < 4 / F.fps.ataque * 1000) return [F.ataque, Math.min(3, Math.floor((agora - t.atkT) / 1000 * F.fps.ataque))];
+  if (agora - (t.movT || 0) < 160) return [F.anda, Math.floor(t.anda * 2.4) % 4];
+  return [F.parado, Math.floor(agora / 1000 * F.fps.parado) % 4];
+};
+Folhas.desenhar = function (g, f, t, sx, sy, caido) {
+  const C = Folhas.CEL, h = FOLHA.altura * 1.25, [lin, col] = Folhas.quadro(t, Date.now(), caido);
+  g.save(); g.translate(sx, sy + 8); if (t.dir < 0) g.scale(-1, 1);
+  if (Date.now() - (t.dorT || 0) < 120) g.filter = 'brightness(2.2)';
+  g.drawImage(f, col * C, lin * C, C, C, -h / 2, -h, h, h); g.restore();
+  return h;
+};

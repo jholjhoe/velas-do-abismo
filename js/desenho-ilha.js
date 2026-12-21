@@ -83,7 +83,14 @@ function desenharMini(cv) {
 
 // Personagem no mapa: retrato redondo sobre um corpinho na cor da roupa.
 function desenharMembro(g, t, sx, sy, tm, lider, alvoSel) {
-  const p = PID[t.id], im = imgAliado(t.id), bob = Math.sin(t.anda * 3) * 2.5, s = 50;
+  const p = PID[t.id], im = imgAliado(t.id), bob = Math.sin(t.anda * 3) * 2.5, s = 50, fo = Folhas.de(t.id);
+  if (fo) { // folha de sprites própria
+    g.save(); g.fillStyle = '#0005'; g.beginPath(); g.ellipse(sx, sy + 4, 18, 6, 0, 0, 7); g.fill();
+    if (lider && !t.down) { g.strokeStyle = '#ffd166'; g.lineWidth = 2; g.beginPath(); g.ellipse(sx, sy + 4, 22, 8, 0, 0, 7); g.stroke(); } g.restore();
+    const h = Folhas.desenhar(g, fo, t, sx, sy, t.down);
+    if (!t.down) { const w = 40, hy = sy - h + 10; g.fillStyle = '#000a'; g.fillRect(sx - w / 2, hy, w, 5); g.fillStyle = t.hp / t.max > .35 ? '#5fd08a' : '#ff8a3d'; g.fillRect(sx - w / 2, hy, w * Math.max(0, t.hp / t.max), 5); g.fillStyle = '#ffd166'; g.fillRect(sx - w / 2, hy + 6, w * (1 - Math.max(0, t.sk) / t.skMax), 2); }
+    return;
+  }
   g.save(); if (t.down) g.globalAlpha = .4;
   g.fillStyle = '#0005'; g.beginPath(); g.ellipse(sx, sy + 4, 16, 6, 0, 0, 7); g.fill();
   if (lider) { g.strokeStyle = '#ffd166'; g.lineWidth = 2; g.beginPath(); g.ellipse(sx, sy + 4, 20, 8, 0, 0, 7); g.stroke(); }
@@ -149,7 +156,7 @@ function desenharIlha(cv, g, dt) {
   const x0 = Math.floor(ox / TL) - 1, y0 = Math.floor(oy / TL) - 1, x1 = x0 + Math.ceil(vw / TL) + 2, y1 = y0 + Math.ceil(vh / TL) + 3, lista = [];
   for (let y = Math.max(0, y0); y <= Math.min(IH - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(IW - 1, x1); x++) { const t = m.g[y * IW + x]; if (t === B.ARVORE || t === B.PEDRA) { const im = objIlha(t, m.th, Math.floor(hashI(x, y, 5) * 3)); lista.push({y:y + .9, d:() => g.drawImage(im, x * TL - ox - 12, y * TL - oy - 44)}); } }
   for (const e of Ilha.ents) if (e.vivo && e.x > x0 - 2 && e.x < x1 + 2 && e.y > y0 - 2 && e.y < y1 + 3) { if (e._dor > 0) e._dor -= dt; lista.push({y:e.y, d:() => desenharInimigo(g, e, e.x * TL - ox, e.y * TL - oy, tm, e === Ilha.alvo)}); }
-  if (L && !L.down) lista.push({y:L.y, d:() => desenharMembro(g, L, L.x * TL - ox, L.y * TL - oy, tm, true)});
+  if (L && (!L.down || (Ilha.nocaute > 0 && Folhas.de(L.id)))) lista.push({y:L.y, d:() => desenharMembro(g, L, L.x * TL - ox, L.y * TL - oy, tm, true)});
   lista.sort((a, b) => a.y - b.y).forEach(o => o.d());
   // nomes das áreas no chão
   g.font = '700 14px Cinzel, serif'; g.textAlign = 'center';
@@ -157,7 +164,7 @@ function desenharIlha(cv, g, dt) {
   Efeitos.desenhar(g, dt, vw, vh, ox, oy);
   // destino do toque
   if (Ilha.cam.length) { const [tx, ty] = Ilha.cam[Ilha.cam.length - 1]; g.strokeStyle = '#ffd166aa'; g.lineWidth = 2; g.strokeRect(Math.floor(tx) * TL - ox + 6, Math.floor(ty) * TL - oy + 6, TL - 12, TL - 12); }
-  if (Ilha.nocaute > 0) { g.fillStyle = '#000a'; g.fillRect(0, 0, vw, vh); g.fillStyle = '#ff8a8a'; g.font = '700 26px Cinzel, serif'; g.fillText('A tripulação caiu! Voltando ao cais…', vw / 2, vh / 2); }
+  if (Ilha.nocaute > 0) { g.fillStyle = Ilha.nocaute > 1.6 ? '#0003' : '#000a'; g.fillRect(0, 0, vw, vh); g.fillStyle = '#ff8a8a'; g.font = '700 26px Cinzel, serif'; g.fillText('A tripulação caiu! Voltando ao cais…', vw / 2, vh / 2); }
 }
 
 // Visão geral da ilha (aba Mapa): chão pequeno + árvores em pontos + marcações das áreas.

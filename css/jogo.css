@@ -161,3 +161,6 @@ h2.sub{margin-top:18px}
 .area.at{border-color:var(--ouro)}.area.boss{border-color:#8a2a2a}.area .nv{color:var(--ouro);font-weight:800}.area p{margin:.3em 0}
 .tag.on{background:#1d5a33;color:#bfffd5}
 @media (max-width:980px){.mapa-lay{grid-template-columns:1fr}.auto-topo{grid-template-columns:1fr}.auto-num{grid-template-columns:repeat(2,auto)}}
+.folha-box{margin:12px 0;padding:10px;border-radius:10px;background:#0006}.folha-box h3{margin:0 0 6px}
+.folha-prev{width:160px;height:160px;background:repeating-conic-gradient(#14324b 0 25%,#0d2233 0 50%) 0 0/20px 20px;border-radius:10px;display:block}
+img.retrato-img{border-radius:14px;object-fit:cover}

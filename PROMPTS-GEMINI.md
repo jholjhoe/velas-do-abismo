@@ -129,6 +129,13 @@ Arquivo: `img/personagens/quim.png` · em dados.js: `imagem:'img/personagens/qui
 [ESTILO] Character: an original pirate, atacante of the crew. Skin #e6be98, hair #101010, outfit main colour #3d3326, no hat, aura of living dark-violet ink around them. Bust portrait, facing slightly right, confident expression.
 ```
 
+## 2b. Folha de sprites de um personagem (4×4)
+
+```
+[ESTILO] Sprite sheet of ONE original character, 4 columns x 4 rows grid, white background, same character in every frame, full body, facing RIGHT. Row 1: idle stance (4 frames, slight breathing). Row 2: running cycle (4 frames). Row 3: attack (4 frames: wind-up, strike, impact with effect, recover). Row 4: hit and fall (4 frames: hurt, stagger, falling, lying on the ground). Consistent size and position in every cell. Character: ...
+```
+Depois envie na aba Tripulação (botão **Enviar folha de sprites**) ou preencha `folha` em dados.js.
+
 ## 3. Inimigos (corpo inteiro, virado para a ESQUERDA, fundo transparente)
 
 Arquivo `img/inimigos/<id>.png` · em dados.js, dentro de `INIMIGOS.<id>`: `imagem:'img/inimigos/<id>.png'`

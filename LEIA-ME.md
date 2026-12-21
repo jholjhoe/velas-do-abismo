@@ -20,11 +20,18 @@ Jogo idle de piratas, de navegador, separado do Grimório Errante. Abra `index.h
 | `js/dados.js` | **tudo que se troca**: nomes, frutos, estilos, poderes e cores das animações, personagens, inimigos, ilhas, barco, chances e equilíbrio |
 | `js/motor.js` | regras, números e recompensas, sem tocar na página (pode ir para um servidor depois) |
 | `js/ilha.js` | gera o mapa de cada ilha e move tripulação e inimigos (também sem tocar na página) |
+| `js/folhas.js` | lê e limpa as folhas de sprites 4×4 e escolhe o quadro da animação |
 | `js/desenho-ilha.js` | desenha a ilha, árvores, personagens e o minimapa |
 | `js/efeitos.js` | as animações de cada tipo de poder |
 | `js/arte.js` | desenhos SVG (retratos, inimigos, barco, ilhas) usados quando não há imagem |
 | `js/telas.js` | as telas e o laço do jogo |
 | `js/salvar.js` | onde o progresso fica (hoje no navegador) |
+
+## Folha de sprites do personagem (animação no mapa)
+Formato: **4 colunas × 4 linhas**, personagem virado para a **direita**. Linha 1 parado, linha 2 andando, linha 3 atacando, linha 4 caindo. Fundo branco (ou transparente) e linhas de grade saem sozinhos, e os pés de todos os quadros são alinhados.
+- **Pelo jogo:** aba Tripulação → escolha o personagem → **Enviar folha de sprites**. Fica salva neste navegador.
+- **No código (para todos os jogadores):** ponha o arquivo em `img/personagens/` e preencha `folha:'img/personagens/arquivo.png'` no personagem em `js/dados.js`.
+Sem `imagem`, o retrato do personagem passa a ser o rosto recortado do primeiro quadro da folha.
 
 ## Trocar personagens e arte
 Em `js/dados.js`, cada personagem tem `nome`, `titulo`, `r` (raridade 0–4), `fruto` **ou** `estilo`, `papel` e `imagem`. Ponha a imagem em `img/personagens/` e escreva o caminho em `imagem`. O mesmo vale para `INIMIGOS[...].imagem`.
