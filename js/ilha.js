@@ -171,7 +171,7 @@ function cuidarVida(S) {
 function golpe(S, quem, e, skill) {
   const P = PODERES[quem.poder], alvos = skill && P.area ? Ilha.ents.filter(o => o.vivo && Math.hypot(o.x - e.x, o.y - e.y) < 3) : [e];
   if (skill && PID[quem.id].papel === 'suporte') { const c = Math.round(quem.atk * 2.5); quem.hp = Math.min(quem.max, quem.hp + c); ev({t:'cura', q:c}); }
-  quem.atkT = Date.now(); ev({t:'ataque', de:{x:quem.x, y:quem.y}, para:{x:e.x, y:e.y}, poder:quem.poder, skill, lado:'trip'});
+  quem.atkT = Date.now(); if (skill) quem.espT = quem.atkT; ev({t:'ataque', de:{x:quem.x, y:quem.y}, para:{x:e.x, y:e.y}, poder:quem.poder, skill, lado:'trip'});
   for (const a of alvos) {
     const crit = Math.random() < .1, d = Math.round(dano(quem.atk * (skill ? (P.area ? 2.2 : 3.2) : 1), a.def) * (crit ? 1.8 : 1));
     a.hp -= d; a.aggro = a.aggro || quem; ev({t:'dano', x:a.x, y:a.y, q:d, crit, skill, lado:'ini'});

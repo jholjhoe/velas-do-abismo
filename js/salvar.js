@@ -8,6 +8,7 @@ const Salvar = {
   gravar(S) { S.last = Date.now(); try { localStorage.setItem(CHAVE_SAVE, JSON.stringify(S)); return true; } catch (e) { return false; } },
   apagar() { try { localStorage.removeItem(CHAVE_SAVE); Object.keys(localStorage).filter(k => k.startsWith(CHAVE_SAVE + '-folha-')).forEach(k => localStorage.removeItem(k)); } catch (e) {} },
   // Folha de sprites enviada pelo jogador (já limpa), uma por personagem.
-  folhaCarregar(id) { try { return localStorage.getItem(CHAVE_SAVE + '-folha-' + id); } catch (e) { return null; } },
-  folhaGravar(id, url) { try { if (url) localStorage.setItem(CHAVE_SAVE + '-folha-' + id, url); else localStorage.removeItem(CHAVE_SAVE + '-folha-' + id); return true; } catch (e) { return false; } }
+  // tipo '' = folha do personagem, 'esp' = animação da habilidade especial
+  folhaCarregar(id, tipo = '') { try { return localStorage.getItem(CHAVE_SAVE + '-folha-' + id + (tipo ? '-' + tipo : '')); } catch (e) { return null; } },
+  folhaGravar(id, url, tipo = '') { const k = CHAVE_SAVE + '-folha-' + id + (tipo ? '-' + tipo : ''); try { if (url) localStorage.setItem(k, url); else localStorage.removeItem(k); return true; } catch (e) { return false; } }
 };

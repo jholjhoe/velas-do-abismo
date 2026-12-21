@@ -34,15 +34,15 @@ Folhas.processar = function (img) {
   return out;
 };
 // Folha pronta de um personagem (a enviada no navegador vem primeiro; depois a de dados.js).
-Folhas.de = function (id) {
-  if (id in Folhas.cache) return Folhas.cache[id];
-  const enviada = Salvar.folhaCarregar(id), src = enviada || PID[id].folha;
-  if (!src) return Folhas.cache[id] = null;
-  Folhas.cache[id] = null;
-  const im = new Image(); im.onload = () => { Folhas.cache[id] = enviada ? im : Folhas.processar(im); delete Folhas.retratos[id]; if (typeof aoMudarFolha === 'function') aoMudarFolha(id); }; im.src = src;
+Folhas.de = function (id, tipo = '') {
+  const ck = id + ':' + tipo; if (ck in Folhas.cache) return Folhas.cache[ck];
+  const enviada = Salvar.folhaCarregar(id, tipo), src = enviada || (tipo === 'esp' ? PID[id].especial : PID[id].folha);
+  if (!src) return Folhas.cache[ck] = null;
+  Folhas.cache[ck] = null;
+  const im = new Image(); im.onload = () => { Folhas.cache[ck] = enviada ? im : Folhas.processar(im); if (!tipo) delete Folhas.retratos[id]; if (typeof aoMudarFolha === 'function') aoMudarFolha(id); }; im.src = src;
   return null;
 };
-Folhas.esquecer = function (id) { delete Folhas.cache[id]; delete Folhas.retratos[id]; };
+Folhas.esquecer = function (id, tipo = '') { delete Folhas.cache[id + ':' + tipo]; if (!tipo) delete Folhas.retratos[id]; };
 // Rosto recortado do primeiro quadro, para usar como retrato quando não há "imagem".
 Folhas.retrato = function (id) {
   if (Folhas.retratos[id]) return Folhas.retratos[id];
@@ -62,8 +62,10 @@ Folhas.quadro = function (t, agora, caido) {
   if (agora - (t.movT || 0) < 160) return [F.anda, Math.floor(t.anda * 2.4) % 4];
   return [F.parado, Math.floor(agora / 1000 * F.fps.parado) % 4];
 };
+const espDur = () => 16 / FOLHA.fps.especial * 1000;
 Folhas.desenhar = function (g, f, t, sx, sy, caido) {
-  const C = Folhas.CEL, h = FOLHA.altura * 1.25, [lin, col] = Folhas.quadro(t, Date.now(), caido);
+  const C = Folhas.CEL, h = FOLHA.altura * 1.25, agora = Date.now(), esp = !caido && agora - (t.espT || 0) < espDur() && Folhas.de(t.id, 'esp');
+  let lin, col; if (esp) { const i = Math.min(15, Math.floor((agora - t.espT) / 1000 * FOLHA.fps.especial)); lin = i >> 2; col = i & 3; f = esp; } else [lin, col] = Folhas.quadro(t, agora, caido);
   g.save(); g.translate(sx, sy + 8); if (t.dir < 0) g.scale(-1, 1);
   if (Date.now() - (t.dorT || 0) < 120) g.filter = 'brightness(2.2)';
   g.drawImage(f, col * C, lin * C, C, C, -h / 2, -h, h, h); g.restore();

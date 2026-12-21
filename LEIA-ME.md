@@ -33,6 +33,8 @@ Formato: **4 colunas × 4 linhas**, personagem virado para a **direita**. Linha 
 - **No código (para todos os jogadores):** ponha o arquivo em `img/personagens/` e preencha `folha:'img/personagens/arquivo.png'` no personagem em `js/dados.js`.
 Sem `imagem`, o retrato do personagem passa a ser o rosto recortado do primeiro quadro da folha.
 
+**Animação da habilidade especial:** outra folha 4×4 com 16 quadros, tocados em ordem (linha por linha) quando o personagem usa a habilidade especial (a cada 7 s). Envie pela ficha (**Enviar animação da habilidade**) ou preencha `especial:'img/personagens/arquivo.png'` em `js/dados.js`. A velocidade fica em `FOLHA.fps.especial`. O navegador guarda poucas folhas (uns 5 MB no total); para muitos personagens, use os campos em dados.js.
+
 ## Trocar personagens e arte
 Em `js/dados.js`, cada personagem tem `nome`, `titulo`, `r` (raridade 0–4), `fruto` **ou** `estilo`, `papel` e `imagem`. Ponha a imagem em `img/personagens/` e escreva o caminho em `imagem`. O mesmo vale para `INIMIGOS[...].imagem`.
 
