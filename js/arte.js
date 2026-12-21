@@ -46,7 +46,7 @@ Arte.retrato = function (p, tam = 120) {
   ${p.estilo === 'espada' || p.estilo === 'espada2' ? `<path d="M72 40 L80 62" stroke="#c94a3a" stroke-width="1.6"/>` : ''}
   ${cabelos}${chapeus[v.chapeu] || ''}
   ${p.estilo ? Arte.armaMini(p.estilo) : ''}
-  </g><rect x="1" y="1" width="118" height="118" rx="14" fill="none" stroke="${RAR[p.r].cor}" stroke-width="3"/></svg>`;
+  </g><rect x="1" y="1" width="118" height="118" rx="14" fill="none" stroke="${RAR[tierDe(p.id)].cor}" stroke-width="3"/></svg>`;
 };
 Arte.armaMini = function (e) {
   if (e === 'espada' || e === 'espada2') return `<g transform="translate(92 60) rotate(-30)"><rect x="-2" y="-30" width="4" height="50" fill="#dfe7ef"/><rect x="-8" y="18" width="16" height="4" fill="#c9a24a"/><rect x="-2" y="22" width="4" height="12" fill="#5a3a22"/></g>${e === 'espada2' ? `<g transform="translate(26 60) rotate(30)"><rect x="-2" y="-30" width="4" height="50" fill="#dfe7ef"/><rect x="-8" y="18" width="16" height="4" fill="#c9a24a"/><rect x="-2" y="22" width="4" height="12" fill="#5a3a22"/></g>` : ''}`;

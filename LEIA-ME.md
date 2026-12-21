@@ -89,3 +89,10 @@ Os efeitos e o alcance da linha ficam em `EFEITOS_HAB` e `LINHA` (dados.js).
 `ELENCO` em dados.js lista os ids que existem no jogo (vazio = todos). Cada jogador também escolhe em
 Configurações → Personagens no jogo. Sem escolha salva, o jogo fica com os personagens que já foram
 personalizados (nomes ou folhas) naquele navegador. Quem sai do elenco não é apagado: volta ao marcar de novo.
+
+## Tiers, estrelas e fragmentos
+Tiers: Comum, Incomum, Raro, Épico, Lendário e Mítico (RARIDADES em dados.js, `mult` = força do tier).
+Cada tier vai de 1★ a 5★ (+6% por estrela, `estrelaBonus`). O personagem chega no tier `r` de PERSONAGENS.
+Fragmentos sobem estrelas e, de 5★, o tier (volta a 1★). Custos e ganhos em `FRAGMENTOS`:
+repetido na taverna, chefes (alguém da equipe) e, raro, inimigos comuns (quem está em campo).
+Botão "Subir estrela"/"Subir para <tier>" na ficha da Tripulação.

@@ -17,6 +17,15 @@ const TODOS = PERSONAGENS.slice(), ELENCO_K = 'velas-do-abismo-v1-elenco';
   if (ids) { const v = TODOS.filter(p => ids.includes(p.id)); if (v.length) PERSONAGENS.splice(0, PERSONAGENS.length, ...v); }
 })();
 const noElenco = id => PERSONAGENS.some(p => p.id === id);
+// Tier atual (pode ter subido com fragmentos) e o custo da próxima evolução.
+const tierDe = id => { const d = Motor.S && Motor.S.pers[id]; return d && d.tier != null ? d.tier : PID[id].r; };
+function proximaEvolucao(id) {
+  const d = Motor.S.pers[id]; if (!d) return null; const t = d.tier, b = FRAGMENTOS.base[t];
+  if (d.est < 5) return {tipo:'estrela', q:Math.round(b * FRAGMENTOS.estrela[d.est - 1]), tier:t, est:d.est + 1};
+  if (t < RAR.length - 1) return {tipo:'tier', q:b * FRAGMENTOS.tier, tier:t + 1, est:1};
+  return null;
+}
+function ganharFragmentos(S, id, q) { const d = S.pers[id]; if (!d || q <= 0) return; d.frag = (d.frag || 0) + q; ev({t:'fragmentos', id, q}); }
 const ILHAS = []; MARES.forEach((m, mi) => m.ilhas.forEach((il, ii) => { il.mar = mi; il.ii = ii; il.idx = ILHAS.length; ILHAS.push(il); }));
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -48,13 +57,14 @@ function novoEstado(capitao) {
     pers:{}, time:[capitao], ilha:0, zonas:{}, zonaCaca:0, conc:{}, liberada:0,
     barco:{casco:0, cozinha:0, velas:0, enfermaria:0, porao:0, carranca:0},
     viagem:null, auto:true, autoCfg:autoPadrao(), luta:{}, last:Date.now(), taxa:0, recrutas:0, abates:0, primeiros:{}};
-  S.pers[capitao] = {lv:1, est:1};
+  S.pers[capitao] = {lv:1, est:1, tier:PID[capitao].r, frag:0};
   return S;
 }
 function migrar(d) {
   if (!d || !d.capitao || !PID[d.capitao]) return null;
   const S = Object.assign(novoEstado(d.capitao), d);
   S.barco = Object.assign(novoEstado(d.capitao).barco, d.barco); delete S.barco.canhoes; delete S.barco.alojamento; S.time = S.time.slice(0, EQUIPE_MAX).filter(noElenco);
+  for (const id in S.pers) { const d = S.pers[id]; if (!PID[id]) continue; if (d.tier == null) d.tier = PID[id].r; d.frag = d.frag || 0; d.est = Math.min(5, Math.max(1, d.est || 1)); }
   if (!S.time.length) { const p = PERSONAGENS.find(p => S.pers[p.id]) || PERSONAGENS[0]; if (!S.pers[p.id]) S.pers[p.id] = {lv:1, est:1}; S.time = [p.id]; }
   delete S.etapa; delete S.prog; if (!S.zonas) S.zonas = {};
   S.mat = Object.assign({madeira:0, ferro:0, lona:0}, d.mat);
@@ -74,7 +84,7 @@ const saque = S => 1 + .05 * S.barco.porao;
 
 function atributos(S, id) {
   const p = PID[id], d = S.pers[id], pa = PAPEIS[p.papel];
-  const f = RAR[p.r].mult * EQ.nivelCresce ** (d.lv - 1) * (1 + EQ.estrelaBonus * (d.est - 1));
+  const f = RAR[d.tier != null ? d.tier : p.r].mult * EQ.nivelCresce ** (d.lv - 1) * (1 + EQ.estrelaBonus * (d.est - 1));
   return {
     hp: Math.round(90 * f * pa.hp * (1 + .1 * S.barco.casco)),
     atk: Math.round(12 * f * pa.atk * (1 + .06 * S.barco.carranca)),
@@ -120,6 +130,10 @@ function recompensa(S, tipo, z, chefe) {
     if (!antes && zonaAberta(S, i, z + 1)) { per += 5; ev({t:'abriu', z:z + 1}); const A = S.autoCfg; if (S.auto && A.avancar && S.zonaCaca === z && (z + 1 < 3 || A.chefe)) S.zonaCaca = z + 1; }
   }
   S.per += per;
+  // fragmentos: chefe dá para alguém da equipe; inimigo comum, raro, para quem está em campo
+  const F = FRAGMENTOS, time = S.time.filter(id => S.pers[id]);
+  if (chefe && time.length) ganharFragmentos(S, time[Math.floor(Math.random() * time.length)], F.chefe[0] + Math.floor(Math.random() * (F.chefe[1] - F.chefe[0] + 1)) + (per >= 25 ? F.chefePrimeira : 0));
+  else if (Math.random() < F.abate && Ilha.lider) ganharFragmentos(S, Ilha.lider.id, 1);
   const se = Motor.sess; se.abates++; se.dob += dob; se.per += per; for (const k in mats) se.mats[k] += mats[k];
   ev({t:'abate', tipo, dob, per, mats, chefe});
   if (chefe && Motor.onSalvar) Motor.onSalvar();
@@ -144,6 +158,12 @@ const Acoes = {
     S.viagem = {de:S.ilha, para:destino, ini:Date.now(), fim:Date.now() + dur * 1000};
     Ilha.sair(); ev({t:'zarpou', para:destino, dur});
     return null;
+  },
+  evoluir(id) {
+    const S = Motor.S, d = S.pers[id], e = proximaEvolucao(id);
+    if (!e) return 'Já está no máximo: Mítico 5★.';
+    if ((d.frag || 0) < e.q) return `Faltam ${e.q - (d.frag || 0)} fragmentos.`;
+    d.frag -= e.q; d.tier = e.tier; d.est = e.est; Ilha.atualizarTripulacao(); ev({t:'evoluiu', id, tier:e.tier, est:e.est, subiuTier:e.tipo === 'tier'}); return null;
   },
   subirNivel(id, vezes = 1) {
     const S = Motor.S, d = S.pers[id]; let n = 0;
@@ -179,9 +199,8 @@ const Acoes = {
       let pool = PERSONAGENS.filter(p => p.r === r); if (!pool.length) pool = PERSONAGENS; // elenco pequeno: qualquer um dele
       const p = pool[Math.floor(Math.random() * pool.length)];
       const d = S.pers[p.id];
-      if (!d) { S.pers[p.id] = {lv:1, est:1}; res.push({id:p.id, novo:true}); if (S.time.length < vagas(S)) S.time.push(p.id); }
-      else if (d.est < 5) { d.est++; res.push({id:p.id, estrela:d.est}); }
-      else { const v = TAVERNA.repetidoPerolas[p.r]; S.per += v; res.push({id:p.id, perolas:v}); }
+      if (!d) { S.pers[p.id] = {lv:1, est:1, tier:p.r, frag:0}; res.push({id:p.id, novo:true}); if (S.time.length < vagas(S)) S.time.push(p.id); }
+      else { d.frag = (d.frag || 0) + FRAGMENTOS.repetido; res.push({id:p.id, fragmentos:FRAGMENTOS.repetido}); }
     }
     Ilha.atualizarTripulacao(); return {res};
   }

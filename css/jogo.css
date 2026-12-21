@@ -217,3 +217,11 @@ img.retrato-img{background:radial-gradient(circle at 50% 38%,color-mix(in srgb,v
 .kit-hab input::placeholder{color:#7d8a96}
 .kit-colar{margin-top:8px}.kit-colar summary{cursor:pointer;color:#9ec9ff}.kit-colar textarea{width:100%;min-height:140px}
 .elenco{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 12px;margin:6px 0}
+/* evolução */
+.evo-box{margin:8px 0;padding:8px 10px;border:1px solid rgba(255,255,255,.08);border-radius:6px;background:rgba(0,0,0,.18)}
+.tier-trilha{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+.tier-p{font-size:.72rem;padding:2px 7px;border-radius:10px;border:1px solid color-mix(in srgb,var(--rc) 45%,transparent);color:#8b97a3;opacity:.6}
+.tier-p.ok{color:var(--rc);opacity:.85}.tier-p.at{color:#0b1520;background:var(--rc);opacity:1;font-weight:700}
+.evo-lin{display:flex;align-items:center;gap:10px}.evo-lin .barra{flex:1;height:8px;background:#0006;border-radius:4px;overflow:hidden}.evo-lin .barra i{display:block;height:100%}
+.estrelas{letter-spacing:1px}
+.pcard .evo{position:absolute;bottom:4px;left:4px;font-style:normal;font-size:.65rem;background:#ffd166;color:#1a1200;padding:1px 5px;border-radius:6px}

@@ -103,7 +103,7 @@ function desenharMembro(g, t, sx, sy, tm, lider, alvoSel) {
   g.save(); g.beginPath(); g.arc(sx, hy, s / 2 - 4, 0, 7); g.closePath(); g.fillStyle = '#0f2233'; g.fill(); g.clip();
   if (im.complete && im.naturalWidth) { g.translate(sx, hy); g.scale(t.dir < 0 ? -1 : 1, 1); g.drawImage(im, -s / 2, -s / 2 + 4, s, s); }
   g.restore();
-  g.strokeStyle = RAR[p.r].cor; g.lineWidth = 2.5; g.beginPath(); g.arc(sx, hy, s / 2 - 4, 0, 7); g.stroke();
+  g.strokeStyle = RAR[tierDe(p.id)].cor; g.lineWidth = 2.5; g.beginPath(); g.arc(sx, hy, s / 2 - 4, 0, 7); g.stroke();
   // vida
   const w = 40; g.fillStyle = '#000a'; g.fillRect(sx - w / 2, hy - 30, w, 5); g.fillStyle = t.hp / t.max > .35 ? '#5fd08a' : '#ff8a3d'; g.fillRect(sx - w / 2, hy - 30, w * Math.max(0, t.hp / t.max), 5);
   if (!t.down) { g.fillStyle = '#ffd166'; g.fillRect(sx - w / 2, hy - 24, w * (1 - Math.max(0, t.sk) / t.skMax), 2); }

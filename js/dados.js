@@ -70,14 +70,22 @@ const LINHA = {alc:6.5, larg:.9};
 const ELENCO = [];
 const EQUIPE_MAX = 3;
 
-// Raridades (comum → lendário). mult = força base.
+// Tiers (comum → mítico). mult = força base do tier. Cada tier tem de 1 a 5 estrelas (+estrelaBonus cada).
+// O "r" do personagem em PERSONAGENS é o tier em que ele chega; com fragmentos sobe estrelas e tiers.
+// Balanço: 5★ de um tier fica um pouco abaixo de 1★ do próximo (1 + 4×0,06 = 1,24× o tier).
 const RARIDADES = [
   {nome:'Comum',    cor:'#b9c3cc', mult:1},
-  {nome:'Incomum',  cor:'#5fd08a', mult:1.3},
-  {nome:'Raro',     cor:'#4ea8ff', mult:1.7},
-  {nome:'Épico',    cor:'#b884ff', mult:2.3},
-  {nome:'Lendário', cor:'#ffc53d', mult:3.2}
+  {nome:'Incomum',  cor:'#5fd08a', mult:1.35},
+  {nome:'Raro',     cor:'#4ea8ff', mult:1.8},
+  {nome:'Épico',    cor:'#b884ff', mult:2.4},
+  {nome:'Lendário', cor:'#ffc53d', mult:3.2},
+  {nome:'Mítico',   cor:'#ff4f6d', mult:4.3}
 ];
+// Fragmentos: custo para subir de estrela = base[tier] × estrela[estrela atual − 1];
+// de 5★ para o próximo tier (volta a 1★) = base[tier] × tier.
+// Ganho: repetido na taverna, chefes (para quem está na equipe) e, raro, inimigos comuns (para quem está em campo).
+const FRAGMENTOS = {base:[5, 10, 20, 40, 80, 150], estrela:[1, 1.5, 2, 3], tier:4,
+  repetido:10, chefe:[1, 3], chefePrimeira:10, abate:.01};
 
 // Tipos de poder. Cada tipo diz COMO a animação de ataque é desenhada:
 //  anim: projetil | raio | onda | corte | impacto | espinhos | nuvem | garra | corrente | esfera
@@ -237,7 +245,7 @@ const EQUILIBRIO = {
   inimCresce:1.075,          // quanto os inimigos crescem por etapa
   nivelCresce:1.065,         // quanto o personagem cresce por nível
   nivelCusto:8, nivelCustoCresce:1.085,
-  estrelaBonus:.25           // +25% de força por estrela extra
+  estrelaBonus:.06           // +6% de força por estrela extra (dentro do tier)
 };
 
 // Mapas das ilhas: cada ilha é um mapa retangular em blocos, gerado sempre igual a partir do número da ilha.
