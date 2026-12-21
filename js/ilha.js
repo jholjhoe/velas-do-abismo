@@ -61,7 +61,7 @@ function gerarIlha(i) {
 
 // ---------------- estado da ilha (não é salvo) ----------------
 // trip: os até 3 da equipe (cada um com a sua vida); só trip[ativo] está em campo.
-const Ilha = {m:null, trip:[], ativo:0, descansando:false, pedido:0, ents:[], lider:null, cam:[], alvo:null, nocaute:0, recalc:0, trocaT:0};
+const Ilha = {m:null, trip:[], ativo:0, descansando:false, pedido:0, pedido2:0, ents:[], lider:null, cam:[], alvo:null, nocaute:0, recalc:0, trocaT:0};
 const TROCA_CD = 2;
 const tipoI = (m, x, y) => x < 0 || y < 0 || x >= IW || y >= IH ? B.AGUA : m.g[y * IW + x];
 function portaoAberto(S, x) { const k = PALICADA_X.indexOf(x); return k < 0 || zonaAberta(S, S.ilha, k + 1); }
@@ -103,7 +103,7 @@ function novoInimigo(S, z, chefe) {
   return {tipo, z, chefe:!!chefe, x:p[0], y:p[1], hx:p[0], hy:p[1], hp:st.hp, max:st.hp, atk:st.atk, def:st.def, vel:st.vel, cd:1, vivo:true, morto:0,
     aggro:null, dest:null, espera:Math.random() * 3, dir:-1, anda:0, poder:INIMIGOS[tipo].poder, alc:['corte', 'impacto', 'garra'].includes(P.anim) ? 1.2 : 3.5, nivel:nivelZona(S.ilha, z) + 1};
 }
-function membro(S, id, x, y) { const a = atributos(S, id); return {id, x, y, hp:a.hp, max:a.hp, atk:a.atk, def:a.def, vel:a.vel, alc:a.alc, cd:Math.random(), sk:4 + Math.random() * 3, skMax:7, poder:poderChave(PID[id]), down:false, dir:1, anda:0, alvo:null}; }
+function membro(S, id, x, y) { const a = atributos(S, id); return {id, x, y, hp:a.hp, max:a.hp, atk:a.atk, def:a.def, vel:a.vel, alc:a.alc, cd:Math.random(), sk:4 + Math.random() * 3, skMax:7, sk2:8 + Math.random() * 4, sk2Max:HAB2.recarga, poder:poderChave(PID[id]), down:false, dir:1, anda:0, alvo:null}; }
 
 Ilha.entrar = function (S) {
   Ilha.m = gerarIlha(S.ilha); Ilha.ents = []; Ilha.alvo = null; Ilha.cam = []; Ilha.nocaute = 0;
@@ -122,7 +122,7 @@ Ilha.atualizarTripulacao = function () {
   const S = Motor.S; if (!Ilha.m || !S) return;
   const L = Ilha.lider || {x:CAIS_POS.x, y:CAIS_POS.y, id:null}, antigos = Object.fromEntries(Ilha.trip.map(t => [t.id, t]));
   Ilha.trip = S.time.map(id => { const o = antigos[id], n = membro(S, id, L.x, L.y);
-    if (o) { n.hp = Math.round(n.max * o.hp / o.max); n.down = o.down; n.cd = o.cd; n.sk = o.sk; n.dir = o.dir; } return n; });
+    if (o) { n.hp = Math.round(n.max * o.hp / o.max); n.down = o.down; n.cd = o.cd; n.sk = o.sk; n.sk2 = o.sk2; n.dir = o.dir; } return n; });
   const k = Ilha.trip.findIndex(t => t.id === L.id);
   Ilha.ativo = k >= 0 ? k : Math.max(0, Ilha.trip.findIndex(t => !t.down));
   Ilha.lider = Ilha.trip[Ilha.ativo];
@@ -147,11 +147,12 @@ Ilha.tocar = function (S, tx, ty) {
   S.auto = false; Ilha.descansando = false; Ilha.alvo = null; return Ilha.ir(S, tx, ty) ? 'andar' : null;
 };
 // Botão de habilidade: pede o golpe especial; ele sai assim que houver um inimigo ao alcance.
-Ilha.usarHabilidade = function (S) {
+// n = 1 (tecla Q) ou 2 (tecla E).
+Ilha.usarHabilidade = function (S, n = 1) {
   const L = Ilha.lider; if (!L || L.down || S.viagem) return 'Ninguém em campo.';
-  if (L.sk > 0) return `Habilidade recarregando: ${Math.ceil(L.sk)} s.`;
+  const sk = n === 2 ? L.sk2 : L.sk; if (sk > 0) return `Habilidade recarregando: ${Math.ceil(sk)} s.`;
   if (!Ilha.ents.some(e => e.vivo && Math.hypot(e.x - L.x, e.y - L.y) < 6) || !naoNoCais(L.x)) return 'Nenhum inimigo por perto.';
-  Ilha.pedido = 3; return null;
+  if (n === 2) Ilha.pedido2 = 3; else Ilha.pedido = 3; return null;
 };
 Ilha.irZona = function (S, z) { const m = Ilha.m; if (!m) return; const L = m.spawns[Math.min(z, 2)]; if (z >= 3) Ilha.ir(S, ARENA_POS.x - 4, ARENA_POS.y); else if (L.length) { const p = L[Math.floor(L.length / 2)]; Ilha.ir(S, p[0], p[1]); } };
 
@@ -175,13 +176,14 @@ function cuidarVida(S) {
   if (A.descansar > 0 && pct < A.descansar && naoNoCais(L.x) && !Ilha.descansando) { Ilha.descansando = true; Ilha.alvo = null; Ilha.ir(S, CAIS_POS.x, CAIS_POS.y); ev({t:'descanso'}); }
   if (Ilha.descansando && !naoNoCais(L.x) && pct >= 95) { Ilha.descansando = false; ev({t:'descansou'}); }
 }
+// skill: false = ataque normal, 1 = habilidade especial, 2 = segunda habilidade.
 function golpe(S, quem, e, skill) {
-  const P = PODERES[quem.poder], alvos = skill && P.area ? Ilha.ents.filter(o => o.vivo && Math.hypot(o.x - e.x, o.y - e.y) < 3) : [e];
+  const P = PODERES[quem.poder], raio = skill === 2 ? HAB2.raio : skill && P.area ? 3 : 0, alvos = raio ? Ilha.ents.filter(o => o.vivo && Math.hypot(o.x - e.x, o.y - e.y) < raio) : [e];
   if (skill && PID[quem.id].papel === 'suporte') { const c = Math.round(quem.atk * 2.5); quem.hp = Math.min(quem.max, quem.hp + c); ev({t:'cura', q:c}); }
-  quem.atkT = Date.now(); if (skill) quem.espT = quem.atkT; ev({t:'ataque', de:{x:quem.x, y:quem.y}, para:{x:e.x, y:e.y}, poder:quem.poder, skill, lado:'trip'});
+  quem.atkT = Date.now(); if (skill === 2) quem.esp2T = quem.atkT; else if (skill) quem.espT = quem.atkT; ev({t:'ataque', de:{x:quem.x, y:quem.y}, para:{x:e.x, y:e.y}, poder:quem.poder, skill:!!skill, hab:skill || 0, lado:'trip'});
   for (const a of alvos) {
-    const crit = Math.random() < .1, d = Math.round(dano(quem.atk * (skill ? (P.area ? 2.2 : 3.2) : 1), a.def) * (crit ? 1.8 : 1));
-    a.hp -= d; a.aggro = a.aggro || quem; ev({t:'dano', x:a.x, y:a.y, q:d, crit, skill, lado:'ini'});
+    const crit = Math.random() < .1, d = Math.round(dano(quem.atk * (skill === 2 ? HAB2.mult : skill ? (P.area ? 2.2 : 3.2) : 1), a.def) * (crit ? 1.8 : 1));
+    a.hp -= d; a.aggro = a.aggro || quem; ev({t:'dano', x:a.x, y:a.y, q:d, crit, skill:!!skill, lado:'ini'});
     if (a.hp <= 0) { a.vivo = false; a.morto = a.chefe ? EQ.chefeRenasce : EQ.renasce; a.aggro = null; if (Ilha.alvo === a) Ilha.alvo = null; recompensa(S, a.tipo, a.z, a.chefe); ev({t:'morte', x:a.x, y:a.y, chefe:a.chefe}); }
   }
 }
@@ -209,14 +211,15 @@ Ilha.passo = function (S, dt) {
   if (a) { if (d > L.alc - .2) { Ilha.recalc -= dt; if (!Ilha.cam.length || Ilha.recalc <= 0) { Ilha.recalc = .5; if (!Ilha.ir(S, a.x, a.y)) Ilha.alvo = null; } } else Ilha.cam = []; }
   if (Ilha.cam.length) { const [tx, ty] = Ilha.cam[0]; if (moverI(S, L, tx, ty, VEL_TRIP, dt)) Ilha.cam.shift(); }
   // ataque e habilidade especial
-  L.cd -= dt; L.sk -= dt; Ilha.pedido = Math.max(0, Ilha.pedido - dt);
+  L.cd -= dt; L.sk -= dt; L.sk2 -= dt; Ilha.pedido = Math.max(0, Ilha.pedido - dt); Ilha.pedido2 = Math.max(0, Ilha.pedido2 - dt);
   const habAuto = S.auto && S.autoCfg.habilidade;
   // botão de habilidade sem alvo: procura o inimigo mais perto
-  if (Ilha.pedido > 0 && L.sk <= 0 && !a) { let b = null, bd = 6; for (const e of Ilha.ents) if (e.vivo && naoNoCais(L.x)) { const dd = Math.hypot(e.x - L.x, e.y - L.y); if (dd < bd) { bd = dd; b = e; } } if (b) Ilha.alvo = b; }
+  if (((Ilha.pedido > 0 && L.sk <= 0) || (Ilha.pedido2 > 0 && L.sk2 <= 0)) && !a) { let b = null, bd = 6; for (const e of Ilha.ents) if (e.vivo && naoNoCais(L.x)) { const dd = Math.hypot(e.x - L.x, e.y - L.y); if (dd < bd) { bd = dd; b = e; } } if (b) Ilha.alvo = b; }
   if (a && d <= L.alc + .3) { L.dir = a.x > L.x ? 1 : -1;
-    if (L.sk <= 0 && (habAuto || Ilha.pedido > 0)) { L.sk = L.skMax; L.cd = L.vel; Ilha.pedido = 0; golpe(S, L, a, true); }
+    if (L.sk2 <= 0 && (habAuto || Ilha.pedido2 > 0)) { L.sk2 = L.sk2Max; L.cd = L.vel; Ilha.pedido2 = 0; golpe(S, L, a, 2); }
+    else if (L.sk <= 0 && (habAuto || Ilha.pedido > 0)) { L.sk = L.skMax; L.cd = L.vel; Ilha.pedido = 0; golpe(S, L, a, 1); }
     else if (L.cd <= 0) { L.cd = L.vel; golpe(S, L, a, false); } }
-  else { L.cd = Math.max(L.cd, 0); L.sk = Math.max(L.sk, 0); }
+  else { L.cd = Math.max(L.cd, 0); L.sk = Math.max(L.sk, 0); L.sk2 = Math.max(L.sk2, 0); }
   // inimigos: só enxergam quem está em campo
   for (const e of Ilha.ents) {
     if (!e.vivo) { e.morto -= dt; if (e.morto <= 0) Object.assign(e, novoInimigo(S, e.z, e.chefe)); continue; }

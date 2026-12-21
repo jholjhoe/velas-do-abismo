@@ -172,3 +172,5 @@ img.retrato-img{border-radius:14px;object-fit:cover}
 .bt-hab.pedido{filter:brightness(1.3)}.bt-hab:active{transform:scale(.95)}
 .luta{margin:10px 0}.luta .seg{margin:4px 0}
 @media (prefers-reduced-motion:reduce){.bt-hab.pronto{animation:none}}
+
+.bt-hab.hab2{right:118px;width:80px;height:80px;bottom:18px}

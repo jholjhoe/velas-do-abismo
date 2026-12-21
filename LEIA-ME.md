@@ -41,7 +41,8 @@ Sem `imagem`, o retrato do personagem passa a ser o rosto recortado do primeiro 
 
 - **Distância de luta:** na ficha do personagem (aba Tripulação) escolha **De perto** (corpo a corpo, encosta no inimigo), **De longe** ou **Pelo poder** (decide pelo tipo do fruto). No código, use `luta:'perto'` ou `luta:'longe'` no personagem em `js/dados.js`.
 - **Botão de habilidade:** no canto de baixo à direita do mapa da ilha, ou a tecla **Q**. O anel mostra a recarga.
-- **Caça auto:** a opção **Usar a habilidade especial sozinho** liga o uso automático. Desligada, a habilidade só sai pelo botão ou pela tecla Q.
+- **Segunda habilidade (tecla E):** botão ao lado do Q. Golpe em área (`HAB2` em dados.js: recarga 15 s, 4× o ataque, raio 3). Nome no campo `hab2` do personagem; animação própria pela ficha (**Enviar animação da 2ª habilidade**, folha 4×4 de 16 quadros) ou no campo `especial2`.
+- **Caça auto:** a opção **Usar as habilidades sozinho** liga o uso automático das duas. Desligada, elas só saem pelos botões ou pelas teclas Q e E.
 
 ## Trocar personagens e arte
 Em `js/dados.js`, cada personagem tem `nome`, `titulo`, `r` (raridade 0–4), `fruto` **ou** `estilo`, `papel` e `imagem`. Ponha a imagem em `img/personagens/` e escreva o caminho em `imagem`. O mesmo vale para `INIMIGOS[...].imagem`.
