@@ -69,7 +69,9 @@ function processarEventos() {
     if (e.t === 'descansou') { diario('Descansado. De volta à caça.'); continue; }
     if (e.t === 'levantou') { diario(`${PID[e.id].nome} se recuperou na reserva.`); continue; }
     if (!ve) continue;
-    if (e.t === 'ataque') Efeitos.novo(e.poder, px(e.de), px(e.para), e.skill);
+    // quem luta de perto dá só o soco/golpe no ataque normal: um impacto simples, sem a magia do poder
+    if (e.t === 'ataque' && e.perto && !e.skill) Efeitos.lista.push({poder:'golpe', P:{anim:'impacto', cor:'#ffffff', cor2:'#ffd166'}, a:px(e.de), b:px(e.para), t:0, dur:.28, skill:false, leve:true, seed:Math.random() * 1000});
+    else if (e.t === 'ataque') Efeitos.novo(e.poder, px(e.de), px(e.para), e.skill);
     if (e.t === 'ataque' && e.hab === 2 && !Folhas.de(Ilha.lider && Ilha.lider.id, 'esp2')) { const q = px(e.para), P = PODERES[e.poder]; Efeitos.lista.push({poder:'eco', P:{anim:'onda', cor:P.cor, cor2:P.cor2}, a:{x:q.x - 70, y:q.y}, b:{x:q.x + 70, y:q.y}, t:0, dur:.7, skill:true, seed:2}); }
     if (e.t === 'dano') { const p = px(e); setTimeout(() => Efeitos.texto(p.x + (Math.random() - .5) * 24, p.y - 20, (e.crit ? '!' : '') + fmt(e.q), e.lado === 'ini' ? (e.crit ? '#ffd166' : '#fff') : '#ff8a8a', e.crit || e.skill), 200);
       if (e.lado === 'ini') { const alvo = Ilha.ents.find(o => Math.abs(o.x - e.x) < .01 && Math.abs(o.y - e.y) < .01); if (alvo) alvo._dor = .15; } }

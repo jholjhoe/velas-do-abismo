@@ -42,6 +42,7 @@ Sem `imagem`, o retrato do personagem passa a ser o rosto recortado do primeiro 
 - **Distância de luta:** na ficha do personagem (aba Tripulação) escolha **De perto** (corpo a corpo, encosta no inimigo), **De longe** ou **Pelo poder** (decide pelo tipo do fruto). No código, use `luta:'perto'` ou `luta:'longe'` no personagem em `js/dados.js`.
 - **Botão de habilidade:** no canto de baixo à direita do mapa da ilha, ou a tecla **Q**. O anel mostra a recarga.
 - **Segunda habilidade (tecla E):** botão ao lado do Q. Golpe em área (`HAB2` em dados.js: recarga 15 s, 4× o ataque, raio 3). Nome no campo `hab2` do personagem; animação própria pela ficha (**Enviar animação da 2ª habilidade**, folha 4×4 de 16 quadros) ou no campo `especial2`.
+- **Ataque normal de quem luta de perto:** só um impacto simples no alvo (sem a magia do poder). A magia aparece apenas nas habilidades.
 - **Ícones:** os botões de habilidade são quadrados e usam o quadro mais cheio da folha da habilidade (o do golpe), recortado. Sem folha, aparece o ícone do poder.
 - **Parado ao usar:** enquanto a animação da habilidade toca (16 quadros em `FOLHA.fps.especial`), o personagem não anda nem dá ataque normal.
 - **Caça auto:** a opção **Usar as habilidades sozinho** liga o uso automático das duas. Desligada, elas só saem pelos botões ou pelas teclas Q e E.

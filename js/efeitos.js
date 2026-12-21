@@ -10,7 +10,7 @@ const ease = t => 1 - (1 - t) * (1 - t);
 const lerp = (a, b, t) => a + (b - a) * t;
 
 function folhaDe(k) {
-  const src = PODERES[k].efeito; if (!src) return null;
+  const src = PODERES[k] && PODERES[k].efeito; if (!src) return null;
   if (!Efeitos.folhas[src]) { const im = new Image(); im.src = src; Efeitos.folhas[src] = im; }
   const im = Efeitos.folhas[src]; return im.complete && im.naturalWidth ? im : null;
 }
@@ -89,7 +89,7 @@ const ANIM = {
   },
   // soco/pancada: estrela de impacto + tremor
   impacto(g, e, t) {
-    const {b, P} = e, k = e.skill ? 1.7 : 1, u = ease(t);
+    const {b, P} = e, k = e.skill ? 1.7 : e.leve ? .5 : 1, u = ease(t);
     g.translate(b.x + (Math.random() - .5) * 6 * (1 - t), b.y); g.fillStyle = P.cor; g.globalAlpha = 1 - t;
     g.beginPath(); for (let i = 0; i < 16; i++) { const r = (i % 2 ? 18 : 48) * k * (.4 + u * .6), a = i / 16 * 6.28 + e.seed; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill();
     g.strokeStyle = P.cor2; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 60 * k * u, 0, 7); g.stroke();
