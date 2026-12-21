@@ -44,7 +44,7 @@ const imgAliado = id => { const p = PID[id], fr = !p.imagem && Folhas.retrato(id
 function retratoP(p, tam) { const fr = !p.imagem && Folhas.retrato(p.id); return fr ? `<img class="retrato-img" src="${fr}" alt="${esc(p.nome)}" width="${tam}" height="${tam}">` : Arte.retrato(p, tam); }
 function aoMudarFolha(id) { sigTime = ''; if (tela === 'tripulacao') desenharTripulacao(); }
 const imgInimigo = t => { const e = INIMIGOS[t]; return imagemDe('i:' + t, e.imagem ? '' : Arte.inimigo(t, 120), e.imagem || null); };
-function tamanhoCanvas() { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; const w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv._dpr = d; } }
+function tamanhoCanvas() { if (tela === 'ilha') { const topo = cv.getBoundingClientRect().top + scrollY; cv.style.height = Math.max(360, innerHeight - topo - 10) + 'px'; } const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; const w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv._dpr = d; } }
 addEventListener('resize', tamanhoCanvas);
 const px = p => ({x:p.x * TL, y:p.y * TL - 30});
 
@@ -158,7 +158,7 @@ function botaoHabN(n) {
   b.style.setProperty('--p', pct + '%'); b.classList.toggle('ativa', ativa); b.classList.toggle('pronto', pronto && !ativa); b.classList.toggle('pedido', ped > 0);
   $('habTxt' + sx).textContent = ativa ? Math.ceil(L.buff) + '' : ped > 0 ? '…' : pronto ? '' : Math.ceil(sk) + '';
 }
-function desenharLog() { $('log').innerHTML = LOG.map(l => `<p class="${l.cls}">${esc(l.txt)}</p>`).join('') || '<p class="ds">A tripulação está pronta.</p>'; }
+function desenharLog() { $('log').innerHTML = LOG.slice(0, 4).map(l => `<p class="${l.cls}">${esc(l.txt)}</p>`).join('') || '<p class="ds">A tripulação está pronta.</p>'; }
 
 // ---------------- mapa de navegação ----------------
 function desenharCarta() {
@@ -401,7 +401,7 @@ const R = {
 function rota() {
   let h = location.hash.slice(1) || 'ilha'; if (h === 'batalha') h = 'ilha';
   if (!Motor.S) h = 'inicio'; else if (h === 'inicio' || !R[h]) h = 'ilha';
-  tela = h;
+  tela = h; document.body.classList.toggle('na-ilha', h === 'ilha'); if (h === 'ilha') setTimeout(tamanhoCanvas, 0);
   document.querySelectorAll('.tela').forEach(s => s.classList.toggle('on', s.id === 't-' + h));
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + h));
   $('topo').hidden = !Motor.S;

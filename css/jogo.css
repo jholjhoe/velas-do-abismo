@@ -187,3 +187,19 @@ img.retrato-img{border-radius:14px;object-fit:cover}
 .bt-hab.hab3{right:272px}
 .bt-hab.hab4{right:186px;bottom:14px}
 .bt-hab.ativa{border-color:#7dffb0;box-shadow:0 0 0 2px #7dffb0,0 0 22px #7dffb0}.bt-hab.ativa b{color:#7dffb0}
+/* ilha em tela cheia: mapa ocupa a largura toda, painéis por cima */
+body.na-ilha main.wrap{max-width:none;padding:0 10px}
+.palco-box.cheia{border-radius:10px}
+.palco-box.cheia #cv{height:calc(100vh - 130px);min-height:360px}
+.ov{position:absolute;z-index:2}
+.ov-cab{top:8px;left:50%;transform:translateX(-50%);background:#06111bcc;border:1px solid var(--borda);border-radius:10px;padding:5px 14px;white-space:nowrap;pointer-events:none}
+.ov-esq{top:8px;left:8px;width:220px}
+.ov-esq button.mini-p{background:#0d2233dd;padding:4px 6px;margin:0 0 4px}
+.ov-dir{top:8px;right:8px;width:200px;display:flex;flex-direction:column;gap:6px}
+.ov-dir #mm{opacity:.92}
+.ov-dir #btAuto{width:100%}
+.ov-log{left:8px;bottom:8px;max-width:min(420px,40%);pointer-events:none;font-size:.82rem;max-height:none!important;overflow:hidden!important}
+.ov-log p{margin:2px 0!important;background:#06111bb3;border-radius:4px;padding:2px 8px!important}
+.ov-log p:nth-child(n+2){opacity:.75}.ov-log p:nth-child(n+3){opacity:.5}
+@media (max-width:700px){.ov-esq{width:150px}.ov-dir{width:130px}.ov-log{display:none}.ov-cab{top:auto;bottom:100px}}
+body.na-ilha #t-ilha{padding:8px 0 0}
