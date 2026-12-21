@@ -583,4 +583,6 @@ addEventListener('beforeunload', salvar);
     if (off) { const h = Math.floor(off.seg / 3600), m = Math.floor(off.seg % 3600 / 60); diario(`Enquanto você esteve fora (${h ? h + ' h ' : ''}${m} min) a tripulação juntou ${fmt(off.dob)} dobrões${Object.keys(off.mats).length ? ' e ' + Object.entries(off.mats).map(([k, q]) => q + ' de ' + MATERIAIS[k].nome.toLowerCase()).join(', ') : ''}.`, 'bom'); }
   }
   rota(); requestAnimationFrame(quadro);
+  // imagens dos personagens vêm do IndexedDB: quando chegam, redesenha
+  Salvar.abrirFolhas().then(() => { for (const o of [Folhas.cache, Folhas.retratos, Folhas.icones]) for (const k in o) delete o[k]; for (const k in imgs) if (k.startsWith('p:')) delete imgs[k]; sigTime = ''; ['btHab', 'btHab2', 'btHab3', 'btHab4'].forEach(b => { const e = $(b); if (e) { e.dataset.id = ''; e.dataset.ic = ''; } }); rota(); });
 })();
