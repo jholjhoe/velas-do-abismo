@@ -81,7 +81,8 @@ function processarEventos() {
     else if (e.t === 'ataque' && e.perto) { const P = PODERES[e.poder]; Efeitos.lista.push({poder:'golpe', P:{anim:'impacto', cor:P.cor, cor2:P.cor2}, a:px(e.de), b:px(e.para), t:0, dur:.55, skill:true, seed:Math.random() * 1000}); }
     else if (e.t === 'ataque') Efeitos.novo(e.poder, px(e.de), px(e.para), e.skill);
     // golpe em linha: os projéteis saem do personagem e cruzam o corredor todo
-    if (e.t === 'ataque' && e.linha) { const P = PODERES[e.poder], dx = e.para.x - e.de.x, dy = e.para.y - e.de.y, n = Math.hypot(dx, dy) || 1, fim = px({x:e.de.x + dx / n * LINHA.alc, y:e.de.y + dy / n * LINHA.alc}), ini = px(e.de);
+    // (só para quem luta de longe e sem sprite própria da habilidade: de perto, o golpe já está na animação)
+    if (e.t === 'ataque' && e.linha && !e.perto && !propria) { const P = PODERES[e.poder], dx = e.para.x - e.de.x, dy = e.para.y - e.de.y, n = Math.hypot(dx, dy) || 1, fim = px({x:e.de.x + dx / n * LINHA.alc, y:e.de.y + dy / n * LINHA.alc}), ini = px(e.de);
       for (let i = 0; i < Math.max(1, e.proj); i++) setTimeout(() => Efeitos.lista.push({poder:'linha', P:{anim:'projetil', cor:'#eef8ff', cor2:P.cor}, a:{x:ini.x, y:ini.y + (i - (e.proj - 1) / 2) * 10}, b:{x:fim.x, y:fim.y + (i - (e.proj - 1) / 2) * 10}, t:0, dur:.45, skill:true, seed:Math.random() * 1000}), 250 + i * 140); }
     if (e.t === 'status') { const p = px(e); Efeitos.texto(p.x, p.y - 44, EFEITOS_HAB[e.ef].nome, e.ef === 'sangra' ? '#ff6b6b' : '#9ec9ff'); }
     if (e.t === 'ataque' && e.hab === 2 && !propria) { const q = px(e.para), P = PODERES[e.poder]; Efeitos.lista.push({poder:'eco', P:{anim:'onda', cor:P.cor, cor2:P.cor2}, a:{x:q.x - 70, y:q.y}, b:{x:q.x + 70, y:q.y}, t:0, dur:.7, skill:true, seed:2}); }
