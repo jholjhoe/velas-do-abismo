@@ -186,7 +186,7 @@ function golpe(S, quem, e, skill) {
   const P = PODERES[quem.poder], raio = skill === 2 ? HAB2.raio : skill && P.area ? 3 : 0, alvos = raio ? Ilha.ents.filter(o => o.vivo && Math.hypot(o.x - e.x, o.y - e.y) < raio) : [e];
   if (skill && PID[quem.id].papel === 'suporte') { const c = Math.round(quem.atk * 2.5); quem.hp = Math.min(quem.max, quem.hp + c); ev({t:'cura', q:c}); }
   if (skill) quem.travado = 16 / FOLHA.fps.especial; // fica parado enquanto a habilidade toca
-  quem.atkT = Date.now(); if (skill === 2) quem.esp2T = quem.atkT; else if (skill) quem.espT = quem.atkT; ev({t:'ataque', de:{x:quem.x, y:quem.y}, para:{x:e.x, y:e.y}, poder:quem.poder, skill:!!skill, hab:skill || 0, perto:quem.alc < 2, lado:'trip'});
+  quem.atkT = Date.now(); if (skill === 2) quem.esp2T = quem.atkT; else if (skill) quem.espT = quem.atkT; ev({t:'ataque', de:{x:quem.x, y:quem.y}, para:{x:e.x, y:e.y}, poder:quem.poder, skill:!!skill, hab:skill || 0, perto:quem.alc < 2, id:quem.id, lado:'trip'});
   for (const a of alvos) {
     const crit = Math.random() < .1, d = Math.round(dano(quem.atk * (quem.buff > 0 ? BUFF.atk : 1) * (skill === 2 ? HAB2.mult : skill ? (P.area ? 2.2 : 3.2) : 1), a.def) * (crit ? 1.8 : 1));
     a.hp -= d; a.aggro = a.aggro || quem; ev({t:'dano', x:a.x, y:a.y, q:d, crit, skill:!!skill, lado:'ini'});
