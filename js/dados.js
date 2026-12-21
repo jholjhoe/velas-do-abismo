@@ -28,16 +28,17 @@ const JOGO = {
 const FOLHA = {cols:4, linhas:4, parado:0, anda:1, ataque:2, derrota:3, fps:{parado:5, anda:10, ataque:12, derrota:8, especial:14}, altura:96,
   // folha de 4 direções: 4 colunas × 6 linhas (parado de frente, andando de frente, de costas, de lado, ataque de lado, queda)
   dir4:{linhas:6, parado:0, frente:1, costas:2, lado:3, ataque:4, derrota:5},
+  // "gesto": quadros de um gesto à toa (coçar a cabeça…) que aparece só de vez em quando, parado (GESTO).
   // Formatos de folha aceitos: quais quadros (contados da esquerda para a direita, linha por linha, a partir de 0)
   // formam cada animação. "anda" vale para todas as direções que não tiverem a sua.
   modelos:{
     '4x4':{cols:4, linhas:4, parado:[0,1,2,3], anda:[4,5,6,7], ataque:[8,9,10,11], derrota:[12,13,14,15]},
     '4x6':{cols:4, linhas:6, parado:[0,1,2,3], frente:[4,5,6,7], costas:[8,9,10,11], lado:[12,13,14,15], ataque:[16,17,18,19], derrota:[20,21,22,23], semVirar:['parado','frente','costas']},
     // tudo junto: parado, andando, golpe, habilidade (Q), transformação da forma, dor e queda
-    '5x5':{cols:5, linhas:5, parado:[0,1,2,3,4], anda:[5,6,7,8,9], ataque:[10,11,12,13,14], esp:[15,16,17,18,19], trans:[20,21], dor:[22], derrota:[23,24]},
+    '5x5':{cols:5, linhas:5, parado:[0,1,2,3], gesto:[4], anda:[5,6,7,8,9], ataque:[10,11,12,13,14], esp:[15,16,17,18,19], trans:[20,21], dor:[22], derrota:[23,24]},
     // completa: parado, andando de lado, de costas, golpe, habilidades Q, E e F, ativação da forma (R).
     // Não tem linha de queda: ao cair, o jogo deita o 1º quadro de "parado" (deitar:true).
-    '5x8':{cols:5, linhas:8, parado:[0,1,2,3,4], lado:[5,6,7,8,9], costas:[10,11,12,13,14], ataque:[15,16,17,18,19], esp:[20,21,22,23,24], esp2:[25,26,27,28,29], esp3:[30,31,32,33,34], trans:[35,36,37,38,39], derrota:[0], deitar:true, semVirar:['costas']}
+    '5x8':{cols:5, linhas:8, parado:[0,1,4,1], gesto:[3], lado:[5,6,7,8,9], costas:[10,11,12,13,14], ataque:[15,16,17,18,19], esp:[20,21,22,23,24], esp2:[25,26,27,28,29], esp3:[30,31,32,33,34], trans:[35,36,37,38,39], derrota:[0], deitar:true, semVirar:['costas']}
   }};
 // "luta": 'perto' (corpo a corpo) ou 'longe'. Vazio = decide pelo tipo do poder.
 //   Também dá para escolher na ficha do personagem.
@@ -50,6 +51,8 @@ const HAB2 = {recarga:15, mult:4, raio:3};
 // Terceira habilidade (tecla F): golpe único muito forte, recarga longa (raio 0 = um alvo só).
 const HAB3 = {recarga:25, mult:6, raio:0};
 // Forma/buff (tecla R): dura `dura` s; ataque ×atk, ataques mais rápidos ×vel, anda ×anda.
+// Gesto à toa quando parado: a cada `cada` s, dura `dura` s.
+const GESTO = {cada:9, dura:1.4};
 const BUFF = {dura:20, recarga:45, atk:1.5, vel:1.4, anda:1.25, transforma:1.2};
 const EQUIPE_MAX = 3;
 

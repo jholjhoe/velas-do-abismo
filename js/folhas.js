@@ -126,6 +126,7 @@ Folhas.quadro = function (t, agora, caido, f, naForma) {
   if (agora - (t.atkT || 0) < M.ataque.length / F.fps.ataque * 1000) { const q = M.ataque; return [q[Math.min(q.length - 1, Math.floor((agora - t.atkT) / 1000 * F.fps.ataque))], true]; }
   if (agora - (t.movT || 0) < 160) { const k = M[t.ori || 'lado'] ? (t.ori || 'lado') : M.lado ? 'lado' : 'anda', q = M[k]; return [q[Math.floor(t.anda * 2.4) % q.length], vira(k)]; }
   // na sprite da forma sem quadros de transformação, o 1º quadro de "parado" é o da ativação: não se repete
+  if (M.gesto) { const fase = (agora / 1000 + (t.id || '').length * 1.7) % GESTO.cada; if (fase < GESTO.dura) return [M.gesto[Math.min(M.gesto.length - 1, Math.floor(fase / GESTO.dura * M.gesto.length))], vira('parado')]; }
   const q = naForma && !M.trans && M.parado.length >= 4 ? [M.parado[1], M.parado[2], M.parado[3], M.parado[2]] : M.parado;
   return [q[Math.floor(agora / 1000 * F.fps.parado) % q.length], vira('parado')];
 };
