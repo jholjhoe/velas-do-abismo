@@ -182,7 +182,7 @@ const ITENS = {
 const ITENS_ANTIGOS = {bussola:'tricornio', brinco:'bandana', anel:'botas', talisma:'alpargata'};
 // Drops: chance por chefe e por inimigo comum; pesos de tier (Comum → Mítico), puxados para cima a cada mar.
 // Subir o nível do item custa dobrões: custo × crescimento^nível × (tier + 1).
-const EQUIP_CFG = {chefe:.5, abate:.025, pesos:[60, 27, 9, 3, 1, 0], nivelMax:50, custo:20, custoCresce:1.15};
+const EQUIP_CFG = {venda:6, chefe:.5, abate:.025, pesos:[60, 27, 9, 3, 1, 0], nivelMax:50, custo:20, custoCresce:1.15};
 const ATRIB_BASE = {crit:10, critDano:180}; // chance e dano crítico de todo personagem, em %
 
 // Papéis: multiplicadores de vida, ataque e defesa. suporte cura a tripulação na habilidade.

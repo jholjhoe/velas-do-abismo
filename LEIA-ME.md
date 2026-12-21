@@ -114,3 +114,8 @@ Atributos novos: chance e dano crítico (ATRIB_BASE) e velocidade de golpe; o co
 ## XP
 Cada personagem sobe de nível com XP (XP_CFG em dados.js): quem derrota o inimigo ganha tudo e o resto da equipe
 ganha 50%. Chefes valem 10×. O tempo fora (offline) também dá XP.
+
+## Mochila (js/mochila.js)
+Aba com todos os itens: filtro por tipo, ordem (raridade, nível, força, mais novos), detalhe do item com atributos
+e o ganho do próximo nível, quem usa, equipar em qualquer personagem que tenha espaço compatível (mostra a troca),
+melhorar e vender (EQUIP_CFG.venda). Embaixo: materiais e fragmentos de cada personagem.

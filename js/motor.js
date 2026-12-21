@@ -121,6 +121,7 @@ const itemDe = (S, u) => (S.itens || []).find(i => i.u === u);
 // Quem está usando o item (id do personagem e slot), se alguém.
 function donoItem(S, u) { for (const id in S.equip || {}) for (const k in S.equip[id]) if (S.equip[id][k] === u) return {id, k}; return null; }
 function itemServe(S, id, slot, it) { const s = SLOTS_EQUIP.find(x => x.k === slot), B = ITENS[it.b]; if (!s || !B || B.cat !== s.cat) return false; return B.cat !== 'arma' || B.tipo === armasDe(S, id).tipo; }
+const precoItem = it => Math.round(EQUIP_CFG.venda * (it.r + 1) ** 2 * (1 + (it.lv - 1) * .5));
 const custoItem = it => Math.round(EQUIP_CFG.custo * EQUIP_CFG.custoCresce ** (it.lv - 1) * (it.r + 1));
 function novoItem(S, mar) {
   const ps = EQUIP_CFG.pesos.map((w, i) => w * (1 + mar * .6) ** i), r = pick(ps.map((_, i) => i), ps), bs = Object.keys(ITENS), b = bs[Math.floor(Math.random() * bs.length)];
@@ -210,6 +211,8 @@ const Acoes = {
     S.equip = S.equip || {}; (S.equip[id] = S.equip[id] || {})[slot] = u; Ilha.atualizarTripulacao(); return null;
   },
   desequipar(id, slot) { const S = Motor.S; if (S.equip && S.equip[id]) delete S.equip[id][slot]; Ilha.atualizarTripulacao(); },
+  venderItem(u) { const S = Motor.S, it = itemDe(S, u); if (!it) return 'Item não encontrado.'; const dn = donoItem(S, u); if (dn) delete S.equip[dn.id][dn.k];
+    const v = precoItem(it); S.itens = S.itens.filter(i => i.u !== u); S.dob += v; if (dn) Ilha.atualizarTripulacao(); return null; },
   melhorarItem(u) { const S = Motor.S, it = itemDe(S, u); if (!it) return 'Item não encontrado.'; if (it.lv >= EQUIP_CFG.nivelMax) return 'Item no nível máximo.';
     const c = custoItem(it); if (S.dob < c) return `Faltam ${fmt(c - S.dob)} dobrões.`; S.dob -= c; it.lv++; Ilha.atualizarTripulacao(); return null; },
   subirNivel(id, vezes = 1) {

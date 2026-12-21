@@ -22,7 +22,7 @@
     </div>
   </div>
   <nav class="wrap" id="nav">
-    <a href="#ilha">Ilha</a><a href="#auto">Caça auto<i id="nAuto" class="liga" hidden>on</i></a><a href="#mapa">Mapa</a><a href="#mar">Navegação</a><a href="#tripulacao">Tripulação</a><a href="#taverna">Taverna</a><a href="#estaleiro">Estaleiro</a><a href="#config">Configurações</a>
+    <a href="#ilha">Ilha</a><a href="#auto">Caça auto<i id="nAuto" class="liga" hidden>on</i></a><a href="#mapa">Mapa</a><a href="#mar">Navegação</a><a href="#tripulacao">Tripulação</a><a href="#mochila">Mochila</a><a href="#taverna">Taverna</a><a href="#estaleiro">Estaleiro</a><a href="#config">Configurações</a>
   </nav>
 </header>
 
@@ -71,8 +71,14 @@
     <div id="pTela" class="pt" hidden></div>
   </section>
 
+  <section class="tela" id="t-mochila">
+    <div class="cab"><div><h1>Mochila</h1><p id="mochInfo"></p></div></div>
+    <div class="moch-lay"><div class="card moch-itens" id="mochItens"></div><div class="card moch-det" id="mochDet"></div></div>
+    <div class="moch-baixo" id="mochBaixo"></div>
+  </section>
+
   <section class="tela" id="t-taverna">
-    <div class="cab"><div><h1>Taverna do Polvo Bêbado</h1><p>Pague uma rodada em pérolas e alguém se junta à tripulação. Repetidos ganham uma estrela (até 5).</p></div></div>
+    <div class="cab"><div><h1>Taverna do Polvo Bêbado</h1><p>Pague uma rodada em pérolas e alguém se junta à tripulação. Repetidos viram fragmentos para evoluir o personagem.</p></div></div>
     <div class="taverna">
       <div class="card tav-botoes" id="tavBotoes"></div>
       <div class="cartas" id="cartas"></div>
@@ -104,6 +110,7 @@
 <script src="js/efeitos.js"></script>
 <script src="js/folhas.js"></script>
 <script src="js/desenho-ilha.js"></script>
+<script src="js/mochila.js"></script>
 <script src="js/telas.js"></script>
 <script src="js/personagem.js"></script>
 </body>

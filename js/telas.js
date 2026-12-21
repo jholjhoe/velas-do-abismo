@@ -429,7 +429,7 @@ function desenharConfig() {
 const R = {
   auto: desenharAuto, mapa: desenharMapa,
   ilha() { tamanhoCanvas(); atualizarPainelIlha(); desenharTime(); desenharLog(); },
-  mar() { desenharCarta(); }, tripulacao: desenharTripulacao, taverna: desenharTaverna, estaleiro: desenharEstaleiro, config: desenharConfig,
+  mar() { desenharCarta(); }, tripulacao: desenharTripulacao, mochila: desenharMochila, taverna: desenharTaverna, estaleiro: desenharEstaleiro, config: desenharConfig,
   inicio: telaInicio
 };
 function rota() {
