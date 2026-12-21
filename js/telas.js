@@ -468,9 +468,9 @@ document.addEventListener('click', ev => {
   if (a === 'nivel') { const n = Acoes.subirNivel(fichaId, +v); if (n) aviso(`${PID[fichaId].nome} subiu ${n} nível${n > 1 ? 'is' : ''}.`); desenharTripulacao(); salvar(); }
   if (a === 'escalar') { const e = Acoes.escalar(fichaId); if (e) aviso(e, true); desenharTripulacao(); salvar(); }
   if (a === 'demo') demoPoder();
-  if (a === 'luta') { Acoes.luta(fichaId, v); salvar(); desenharFicha(); previaFolha(); }
+  if (a === 'luta') { const o = Salvar.persoCarregar(fichaId) || {}; if (v) o.luta = v; else delete o.luta; Salvar.persoGravar(fichaId, Object.keys(o).length ? o : null); aplicarPerso(fichaId); Acoes.luta(fichaId, v); salvar(); desenharFicha(); previaFolha(); }
   if (a === 'hab') usarHab(+v || 1);
-  if (a === 'persoSalvar') { const o = {}; const ant = Salvar.persoCarregar(fichaId) || {}; if (ant.fruto) o.fruto = ant.fruto; if (ant.kit) o.kit = ant.kit; document.querySelectorAll('[data-pk]').forEach(i => { if (i.value.trim()) o[i.dataset.pk] = i.value.trim(); }); Salvar.persoGravar(fichaId, o); aplicarPerso(fichaId); aviso('Nomes salvos.'); desenharTripulacao(); }
+  if (a === 'persoSalvar') { const o = {}; const ant = Salvar.persoCarregar(fichaId) || {}; if (ant.fruto) o.fruto = ant.fruto; if (ant.kit) o.kit = ant.kit; if (ant.luta) o.luta = ant.luta; document.querySelectorAll('[data-pk]').forEach(i => { if (i.value.trim()) o[i.dataset.pk] = i.value.trim(); }); Salvar.persoGravar(fichaId, o); aplicarPerso(fichaId); aviso('Nomes salvos.'); desenharTripulacao(); }
   if (a === 'persoOriginal') { Salvar.persoGravar(fichaId, null); aplicarPerso(fichaId); aviso('Nomes originais de volta.'); desenharTripulacao(); }
   if (a === 'voz') { try { localStorage.setItem(VOZ_K, vozLigada() ? '0' : '1'); } catch (e) {} desenharConfig(); }
   if (a === 'elenco') { const ids = [...document.querySelectorAll('[data-el]')].filter(i => i.checked).map(i => i.dataset.el); if (!ids.length) { aviso('Marque pelo menos um personagem.', true); return; } try { localStorage.setItem(ELENCO_K, JSON.stringify(ids)); } catch (e) {} salvar(); location.reload(); }
@@ -595,9 +595,9 @@ function lerFicha(txt) {
 const CAMPOS_PERSO = ['nome', 'titulo', 'hab1', 'hab2', 'hab3', 'buff'], TIPOS_FOLHA = ['', 'esp', 'esp2', 'esp3', 'forma', 'retrato', 'rosto', 'fruta'];
 // Aplica nomes: os originais de dados.js, depois os do pacote do repositório, depois os salvos neste navegador.
 function aplicarPerso(id) {
-  const p = PID[id]; if (!p._orig) { p._orig = {fruto:p.fruto, estilo:p.estilo, kit:p.kit}; CAMPOS_PERSO.forEach(k => p._orig[k] = p[k] || ''); }
+  const p = PID[id]; if (!p._orig) { p._orig = {fruto:p.fruto, estilo:p.estilo, kit:p.kit, luta:p.luta}; CAMPOS_PERSO.forEach(k => p._orig[k] = p[k] || ''); }
   const loc = Salvar.persoCarregar(id) || {}, pac = p._pacote || {}, so = o => { const r = {}; CAMPOS_PERSO.forEach(k => { if (o[k]) r[k] = o[k]; }); return r; };
-  Object.assign(p, p._orig, so(pac), so(loc)); p.kit = loc.kit || pac.kit || p._orig.kit;
+  Object.assign(p, p._orig, so(pac), so(loc)); p.kit = loc.kit || pac.kit || p._orig.kit; p.luta = loc.luta || pac.luta || p._orig.luta || '';
   // fruta criada pelo jogador: vira um fruto e um poder próprios deste personagem
   const fr = loc.fruto || pac.fruto, k = 'meu_' + id;
   if (fr) { PODERES[k] = {nome:fr.poder || fr.nome || 'Poder', anim:fr.anim || 'projetil', cor:fr.cor || '#ffd166', cor2:fr.cor2 || '#ffffff', area:!!fr.area, efeito:''};
@@ -619,7 +619,7 @@ function exportarPerso(id) {
 }
 function importarPerso(id, o, local = true) {
   if (!o || o.tipo !== 'velas-do-abismo-personagem') throw 0;
-  const nomes = {}; CAMPOS_PERSO.forEach(k => { if (o[k]) nomes[k] = o[k]; }); if (o.fruto) nomes.fruto = o.fruto; if (o.kit) nomes.kit = o.kit;
+  const nomes = {}; CAMPOS_PERSO.forEach(k => { if (o[k]) nomes[k] = o[k]; }); if (o.fruto) nomes.fruto = o.fruto; if (o.kit) nomes.kit = o.kit; if (o.luta) nomes.luta = o.luta;
   if (local) { Salvar.persoGravar(id, nomes);
     for (const t of TIPOS_FOLHA) { const f = o.folhas && o.folhas[t || 'mapa']; Salvar.folhaGravar(id, f ? f.url : null, t); Salvar.folhaFmt(id, t, f ? f.fmt : ''); Folhas.esquecer(id, t); }
     if (o.luta && Motor.S) Acoes.luta(id, o.luta); }
