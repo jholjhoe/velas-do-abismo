@@ -71,7 +71,7 @@ function processarEventos() {
     if (!ve) continue;
     // quem luta de perto dá só o soco/golpe no ataque normal: um impacto simples, sem a magia do poder
     // habilidade com animação própria (sprite): só a sprite e um impacto no alvo, sem a bola do poder
-    const propria = e.t === 'ataque' && e.hab && e.id && Folhas.de(e.id, e.hab === 4 ? 'esp3' : e.hab === 2 ? 'esp2' : 'esp');
+    const propria = e.t === 'ataque' && e.hab && e.id && Folhas.temHab(e.id, e.hab === 4 ? 'esp3' : e.hab === 2 ? 'esp2' : 'esp');
     if (propria) Efeitos.lista.push({poder:'golpe', P:{anim:'impacto', cor:'#ffffff', cor2:'#ffd166'}, a:px(e.de), b:px(e.para), t:0, dur:.35, skill:false, seed:Math.random() * 1000});
     else if (e.t === 'ataque' && e.perto && !e.skill) Efeitos.lista.push({poder:'golpe', P:{anim:'impacto', cor:'#ffffff', cor2:'#ffd166'}, a:px(e.de), b:px(e.para), t:0, dur:.28, skill:false, leve:true, seed:Math.random() * 1000});
     // quem luta de perto não lança nada: a habilidade sem sprite própria vira um impacto grande na cor do poder
@@ -196,16 +196,16 @@ function desenharInfoIlha(i) {
 }
 
 // ---------------- tripulação ----------------
-let folhaPrevT = null, folhaTipo = '';
+let folhaPrevT = null, folhaTipo = '', folhaFormato = '';
 function previaFolha() {
   clearInterval(folhaPrevT); const id = fichaId, C = Folhas.CEL; let k = 0;
   folhaPrevT = setInterval(() => {
     const a = $('folhaPrev'), b = $('espPrev'), b2 = $('esp2Prev'), b3 = $('formaPrev'), b4 = $('esp3Prev'); if (!a && !b && !b2 && !b3 && !b4) { clearInterval(folhaPrevT); return; }
     const e3 = b4 && Folhas.de(id, 'esp3'); if (e3) { const g6 = b4.getContext('2d'), i = Math.min(k % 20, 15); g6.clearRect(0, 0, 160, 160); g6.drawImage(e3, (i & 3) * C, (i >> 2) * C, C, C, 0, 0, 160, 160); }
-    const fm = b3 && Folhas.de(id, 'forma'); if (fm) { const g5 = b3.getContext('2d'), lin = Math.floor(k / 8) % Folhas.linhas(fm); g5.clearRect(0, 0, 160, 160); g5.drawImage(fm, (k % 4) * C, lin * C, C, C, 0, 0, 160, 160); }
+    const fm = b3 && Folhas.de(id, 'forma'); if (fm) { const g5 = b3.getContext('2d'), lin = Math.floor(k / 8) % Folhas.linhas(fm); g5.clearRect(0, 0, 160, 160); g5.drawImage(fm, (k % Folhas.colunas(fm)) * C, lin * C, C, C, 0, 0, 160, 160); }
     const f = Folhas.de(id), e = Folhas.de(id, 'esp'), e2 = Folhas.de(id, 'esp2');
     if (b2 && e2) { const g4 = b2.getContext('2d'), i = k % 20; g4.clearRect(0, 0, 160, 160); g4.drawImage(e2, (Math.min(i, 15) & 3) * C, (Math.min(i, 15) >> 2) * C, C, C, 0, 0, 160, 160); }
-    if (a && f) { const g2 = a.getContext('2d'), lin = Math.floor(k / 8) % Folhas.linhas(f), col = k % 4; g2.clearRect(0, 0, 160, 160); g2.drawImage(f, col * C, lin * C, C, C, 0, 0, 160, 160); }
+    if (a && f) { const g2 = a.getContext('2d'), lin = Math.floor(k / 8) % Folhas.linhas(f), col = k % Folhas.colunas(f); g2.clearRect(0, 0, 160, 160); g2.drawImage(f, col * C, lin * C, C, C, 0, 0, 160, 160); }
     if (b && e) { const g3 = b.getContext('2d'), i = k % 20; g3.clearRect(0, 0, 160, 160); if (i < 16) g3.drawImage(e, (i & 3) * C, (i >> 2) * C, C, C, 0, 0, 160, 160); else g3.drawImage(e, 3 * C, 3 * C, C, C, 0, 0, 160, 160); }
     k++; }, 1000 / 12);
 }
@@ -244,8 +244,8 @@ function desenharFicha() {
     </div>
     <div class="folha-box"><h3>Sprite no mapa</h3>
       ${Folhas.de(p.id) ? `<canvas id="folhaPrev" width="160" height="160" class="folha-prev" aria-label="Prévia da folha de sprites"></canvas>` : '<p class="ds">Sem folha de sprites: no mapa aparece o retrato com um corpinho.</p>'}
-      <p class="ds">Envie uma folha 4×4 (só de lado, virada para a direita: parado, andando, atacando, caindo) ou uma folha 4×6 de quatro direções (parado de frente, andando de frente, de costas, de lado, atacando, caindo). O jogo reconhece pelo formato. O fundo branco sai sozinho. Fica salva só neste navegador.</p>
-      <div class="acoes"><button class="bt sec pq" data-a="folhaEnviar" data-v="">Enviar folha de sprites</button>${Salvar.folhaCarregar(p.id) ? '<button class="bt perigo pq" data-a="folhaTirar" data-v="">Remover folha</button>' : ''}</div>
+      <p class="ds">Envie uma folha 4×4 (só de lado, virada para a direita: parado, andando, atacando, caindo) ou uma folha 4×6 de quatro direções (parado de frente, andando de frente, de costas, de lado, atacando, caindo). O jogo reconhece pelo formato. Para a folha 5×5 com tudo junto (linha 1 parado, 2 andando, 3 golpe, 4 habilidade Q, 5 transformação ×2, dor e queda ×2), use o outro botão. O fundo branco e a sombra no chão saem sozinhos. Fica salva só neste navegador.</p>
+      <div class="acoes"><button class="bt sec pq" data-a="folhaEnviar" data-v="">Enviar folha de sprites</button><button class="bt sec pq" data-a="folhaEnviar" data-v="" data-f="5x5">Enviar folha 5×5 (tudo junto)</button>${Salvar.folhaCarregar(p.id) ? '<button class="bt perigo pq" data-a="folhaTirar" data-v="">Remover folha</button>' : ''}</div>
       <h3>Animação da habilidade especial</h3>
       ${Folhas.de(p.id, 'esp') ? `<canvas id="espPrev" width="160" height="160" class="folha-prev" aria-label="Prévia da habilidade especial"></canvas>` : '<p class="ds">Sem animação própria: a habilidade usa o efeito do poder.</p>'}
       <p class="ds">Folha 4×4 com 16 quadros, tocados em ordem (linha por linha) quando ${esc(p.nome)} usa a habilidade especial. O efeito do poder continua por cima, no alvo.</p>
@@ -434,8 +434,8 @@ document.addEventListener('click', ev => {
   if (a === 'demo') demoPoder();
   if (a === 'luta') { Acoes.luta(fichaId, v); salvar(); desenharFicha(); previaFolha(); }
   if (a === 'hab') usarHab(+v || 1);
-  if (a === 'folhaEnviar') { folhaTipo = v || ''; $('folhaArq').click(); }
-  if (a === 'folhaTirar') { Salvar.folhaGravar(fichaId, null, v || ''); Folhas.esquecer(fichaId, v || ''); aoMudarFolha(fichaId); aviso(v ? 'Animação removida.' : 'Folha removida.'); }
+  if (a === 'folhaEnviar') { folhaTipo = v || ''; folhaFormato = el.dataset.f || ''; $('folhaArq').click(); }
+  if (a === 'folhaTirar') { Salvar.folhaGravar(fichaId, null, v || ''); Salvar.folhaFmt(fichaId, v || '', ''); Folhas.esquecer(fichaId, v || ''); aoMudarFolha(fichaId); aviso(v ? 'Animação removida.' : 'Folha removida.'); }
   if (a === 'recrutar') { const r = Acoes.recrutar(+v); if (r.erro) aviso(r.erro, true); else { ultimaRecruta = r.res; const novos = r.res.filter(x => x.novo).length; if (novos) aviso(`${novos} novo${novos > 1 ? "s" : ""} pirata${novos > 1 ? "s" : ""} recrutado${novos > 1 ? "s" : ""}!`); salvar(); } desenharTaverna(); }
   if (a === 'barco') { const e = Acoes.melhorarBarco(v); if (e) aviso(e, true); else aviso(`${BARCO[v].nome} melhorado!`); salvar(); desenharEstaleiro(); }
   if (a === 'exportar') { const t = $('saveTxt'); t.value = JSON.stringify(S); t.hidden = false; t.select(); navigator.clipboard?.writeText(t.value).then(() => aviso('Save copiado. Guarde o texto num arquivo.'), () => aviso('Copie o texto do quadro abaixo.')); }
@@ -453,10 +453,10 @@ function carregarSaveTexto(txt) {
 document.addEventListener('input', ev => { const k = ev.target.dataset.k; if (!k || !Motor.S) return; const v = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value; Acoes.autoCfg(k, v); const b = $('dv-' + k); if (b) b.textContent = rotuloA(k, v); });
 document.addEventListener('change', ev => { if (ev.target.dataset.k && Motor.S) { salvar(); if (ev.target.type === 'checkbox' || tela === 'auto') desenharAuto(); } });
 $('folhaArq').addEventListener('change', ev => {
-  const f = ev.target.files[0], id = fichaId, tipo = folhaTipo; ev.target.value = ''; if (!f) return;
-  const im = new Image(); im.onload = () => { const c = Folhas.processar(im, tipo); let url = c.toDataURL('image/png'); if (url.length > 2e6) url = c.toDataURL('image/webp', .9);
+  const f = ev.target.files[0], id = fichaId, tipo = folhaTipo, fmtEsc = folhaFormato; ev.target.value = ''; if (!f) return;
+  const im = new Image(); im.onload = () => { const c = Folhas.processar(im, tipo, fmtEsc); let url = c.toDataURL('image/png'); if (url.length > 2e6) url = c.toDataURL('image/webp', .9);
     if (!Salvar.folhaGravar(id, url, tipo)) { aviso('Não coube no navegador. Tente uma imagem menor.', true); return; }
-    Folhas.esquecer(id, tipo); Folhas.cache[id + ':' + tipo] = c; aoMudarFolha(id); aviso(tipo === 'forma' ? `Forma de ${PID[id].nome} pronta!` : tipo ? `${tipo === 'esp3' ? 'Terceira habilidade' : tipo === 'esp2' ? 'Segunda habilidade' : 'Habilidade'} de ${PID[id].nome} animada!` : `Folha de ${PID[id].nome} pronta!`); URL.revokeObjectURL(im.src); };
+    Salvar.folhaFmt(id, tipo, c.fmt); Folhas.esquecer(id, tipo); Folhas.cache[id + ':' + tipo] = c; aoMudarFolha(id); aviso(tipo === 'forma' ? `Forma de ${PID[id].nome} pronta!` : tipo ? `${tipo === 'esp3' ? 'Terceira habilidade' : tipo === 'esp2' ? 'Segunda habilidade' : 'Habilidade'} de ${PID[id].nome} animada!` : `Folha de ${PID[id].nome} pronta!`); URL.revokeObjectURL(im.src); };
   im.onerror = () => aviso('Não consegui ler essa imagem.', true); im.src = URL.createObjectURL(f);
 });
 $('arqSave').addEventListener('change', async ev => { const f = ev.target.files[0]; if (f) carregarSaveTexto(await f.text()); ev.target.value = ''; });

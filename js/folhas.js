@@ -6,16 +6,18 @@
 const Folhas = {cache:{}, retratos:{}, icones:{}, CEL:192};
 
 // Recebe uma imagem carregada e devolve um canvas limpo (4×4 quadros de CEL px).
-// Uma folha mais alta que larga (proporção 4×6) é a folha de 4 direções (FOLHA.dir4).
-Folhas.processar = function (img, tipo = '') {
-  const C = Folhas.CEL, F = {cols:FOLHA.cols, linhas:(!tipo || tipo === 'forma') && img.naturalHeight / img.naturalWidth > 1.25 ? FOLHA.dir4.linhas : FOLHA.linhas}, out = document.createElement('canvas'); out.width = C * F.cols; out.height = C * F.linhas;
+// Formatos: '4x4' (só de lado), '4x6' (quatro direções, mais alta que larga) e '5x5' (tudo junto; o jogador escolhe).
+Folhas.processar = function (img, tipo = '', fmt = '') {
+  if (!fmt) fmt = (!tipo || tipo === 'forma') && img.naturalHeight / img.naturalWidth > 1.25 ? '4x6' : '4x4';
+  const M = FOLHA.modelos[fmt], C = Folhas.CEL, F = {cols:M.cols, linhas:M.linhas}, out = document.createElement('canvas'); out.width = C * F.cols; out.height = C * F.linhas; out.fmt = fmt;
   const o = out.getContext('2d'), cw = img.naturalWidth / F.cols, ch = img.naturalHeight / F.linhas, borda = Math.max(3, Math.round(Math.min(cw, ch) * .02));
   const tmp = document.createElement('canvas'); tmp.width = tmp.height = C; const t = tmp.getContext('2d', {willReadFrequently:true});
   for (let r = 0; r < F.linhas; r++) for (let c = 0; c < F.cols; c++) {
     t.clearRect(0, 0, C, C);
     t.drawImage(img, c * cw + borda, r * ch + borda, cw - borda * 2, ch - borda * 2, 0, 0, C, C);
     const d = t.getImageData(0, 0, C, C), px = d.data, fundo = new Uint8Array(C * C), fila = [];
-    const claro = k => { const i = k * 4; if (px[i + 3] < 20) return true; const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]); return mn > 222 && mx - mn < 26; };
+    // fundo: transparente, branco, ou a sombra cinza meio transparente desenhada no chão (só na parte de baixo)
+    const claro = k => { const i = k * 4; if (px[i + 3] < 20) return true; const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]); return (mn > 222 && mx - mn < 26) || (px[i + 3] < 215 && mx - mn < 18 && k / C > C * .62); };
     for (let k = 0; k < C; k++) for (const q of [k, (C - 1) * C + k, k * C, k * C + C - 1]) if (!fundo[q] && claro(q)) { fundo[q] = 1; fila.push(q); }
     while (fila.length) { const q = fila.pop(), x = q % C, y = (q / C) | 0;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= C || ny >= C) continue; const n = ny * C + nx; if (!fundo[n] && claro(n)) { fundo[n] = 1; fila.push(n); } } }
@@ -40,24 +42,38 @@ Folhas.de = function (id, tipo = '') {
   const enviada = Salvar.folhaCarregar(id, tipo), src = enviada || (tipo === 'esp' ? PID[id].especial : tipo === 'esp2' ? PID[id].especial2 : tipo === 'esp3' ? PID[id].especial3 : tipo === 'forma' ? PID[id].forma : PID[id].folha);
   if (!src) return Folhas.cache[ck] = null;
   Folhas.cache[ck] = null;
-  const im = new Image(); im.onload = () => { Folhas.cache[ck] = enviada ? im : Folhas.processar(im, tipo); if (!tipo) delete Folhas.retratos[id]; if (typeof aoMudarFolha === 'function') aoMudarFolha(id); }; im.src = src;
+  const fmt = enviada ? Salvar.folhaFmt(id, tipo) : (!tipo ? PID[id].formato : '') || '';
+  const im = new Image(); im.onload = () => { if (enviada) im.fmt = fmt; Folhas.cache[ck] = enviada ? im : Folhas.processar(im, tipo, fmt); if (!tipo) delete Folhas.retratos[id]; if (typeof aoMudarFolha === 'function') aoMudarFolha(id); }; im.src = src;
   return null;
 };
-Folhas.esquecer = function (id, tipo = '') { delete Folhas.cache[id + ':' + tipo]; delete Folhas.icones[id + ':' + tipo]; if (!tipo) delete Folhas.retratos[id]; };
-// Ícone quadrado da habilidade: o quadro mais cheio da folha (o do golpe), recortado e centralizado.
+Folhas.esquecer = function (id, tipo = '') { delete Folhas.cache[id + ':' + tipo]; delete Folhas.icones[id + ':' + tipo]; if (!tipo) { delete Folhas.retratos[id]; for (const k in Folhas.icones) if (k.startsWith(id + ':')) delete Folhas.icones[k]; } };
+// Modelo (formato) de uma folha pronta.
+Folhas.modelo = f => FOLHA.modelos[(f && f.fmt) || ((f.height || f.naturalHeight) / (f.width || f.naturalWidth) > 1.25 ? '4x6' : '4x4')];
+Folhas.linhas = f => Folhas.modelo(f).linhas;
+Folhas.colunas = f => Folhas.modelo(f).cols;
+// Folha e quadros de uma habilidade: a folha própria dela, ou a parte certa da folha "tudo junto".
+Folhas.fonteHab = function (id, tipo) {
+  const f = Folhas.de(id, tipo);
+  if (f) { const M = Folhas.modelo(f); return {f, q:tipo === 'forma' ? (M.trans || M.parado) : tipo === 'forma-tudo' ? M.parado : [...Array(16).keys()]}; }
+  const b = Folhas.de(id), M = b && Folhas.modelo(b), k = tipo === 'esp' ? 'esp' : tipo === 'forma' ? 'trans' : '';
+  return M && k && M[k] ? {f:b, q:M[k]} : null;
+};
+Folhas.temHab = (id, tipo) => !!Folhas.fonteHab(id, tipo);
+// Ícone quadrado da habilidade: o quadro mais cheio (o do golpe), recortado e centralizado.
 Folhas.icone = function (id, tipo) {
   const ck = id + ':' + tipo; if (Folhas.icones[ck]) return Folhas.icones[ck];
-  const f = Folhas.de(id, tipo); if (!f) return null;
-  const C = Folhas.CEL, t = document.createElement('canvas'); t.width = C * 4; t.height = C * 4; const g = t.getContext('2d', {willReadFrequently:true}); g.drawImage(f, 0, 0);
-  const d = g.getImageData(0, 0, C * 4, C * 4).data; let mel = null;
-  for (let i = 0; i < (tipo === 'forma' ? 4 : 16); i++) { const ox = (i & 3) * C, oy = (i >> 2) * C; let n = 0, x0 = C, x1 = -1, y0 = C, y1 = -1;
-    for (let y = 0; y < C; y += 2) for (let x = 0; x < C; x += 2) if (d[((oy + y) * C * 4 + ox + x) * 4 + 3] > 60) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const fo = Folhas.fonteHab(id, tipo); if (!fo) return null;
+  const C = Folhas.CEL, cols = Folhas.colunas(fo.f), t = document.createElement('canvas'); t.width = C; t.height = C; const g = t.getContext('2d', {willReadFrequently:true});
+  let mel = null;
+  for (const i of fo.q) { const ox = (i % cols) * C, oy = Math.floor(i / cols) * C; g.clearRect(0, 0, C, C); g.drawImage(fo.f, ox, oy, C, C, 0, 0, C, C);
+    const d = g.getImageData(0, 0, C, C).data; let n = 0, x0 = C, x1 = -1, y0 = C, y1 = -1;
+    for (let y = 0; y < C; y += 2) for (let x = 0; x < C; x += 2) if (d[(y * C + x) * 4 + 3] > 60) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (n && (!mel || n > mel.n)) mel = {n, ox, oy, x0, x1, y0, y1}; }
   if (!mel) return null;
   const lado = Math.max(mel.x1 - mel.x0, mel.y1 - mel.y0) + 12, cx = mel.ox + (mel.x0 + mel.x1) / 2, cy = mel.oy + (mel.y0 + mel.y1) / 2, T = 128;
   const c = document.createElement('canvas'); c.width = c.height = T; const r = c.getContext('2d');
   const gr = r.createRadialGradient(T / 2, T / 2, 8, T / 2, T / 2, T * .75); gr.addColorStop(0, '#1c3a52'); gr.addColorStop(1, '#07121c'); r.fillStyle = gr; r.fillRect(0, 0, T, T);
-  r.drawImage(t, cx - lado / 2, cy - lado / 2, lado, lado, 4, 4, T - 8, T - 8);
+  r.drawImage(fo.f, cx - lado / 2, cy - lado / 2, lado, lado, 4, 4, T - 8, T - 8);
   return Folhas.icones[ck] = c.toDataURL('image/png');
 };
 // Rosto recortado do primeiro quadro, para usar como retrato quando não há "imagem".
@@ -71,33 +87,31 @@ Folhas.retrato = function (id) {
   r.fillStyle = '#0f2233'; r.fillRect(0, 0, 120, 120); r.drawImage(f, cx - lado / 2, Math.max(0, minY - 4), lado, lado, 0, 0, 120, 120);
   return Folhas.retratos[id] = c.toDataURL('image/png');
 };
-// Quantas linhas a folha tem (4 = só de lado, 6 = quatro direções).
-Folhas.linhas = f => Math.round((f.height || f.naturalHeight) / ((f.width || f.naturalWidth) / FOLHA.cols));
-// Qual quadro mostrar agora. Devolve [linha, coluna, espelhar].
-Folhas.quadro = function (t, agora, caido, f) {
-  const F = FOLHA;
-  if (f && Folhas.linhas(f) >= FOLHA.dir4.linhas) { const D = F.dir4;
-    if (caido) return [D.derrota, Math.min(3, Math.floor((agora - (t.downT || agora)) / 1000 * F.fps.derrota)), true];
-    if (agora - (t.atkT || 0) < 4 / F.fps.ataque * 1000) return [D.ataque, Math.min(3, Math.floor((agora - t.atkT) / 1000 * F.fps.ataque)), true];
-    if (agora - (t.movT || 0) < 160) { const ori = t.ori || 'lado'; return [D[ori], Math.floor(t.anda * 2.4) % 4, ori === 'lado']; }
-    return [D.parado, Math.floor(agora / 1000 * F.fps.parado) % 4, false]; }
-  if (caido) return [F.derrota, Math.min(3, Math.floor((agora - (t.downT || agora)) / 1000 * F.fps.derrota)), true];
-  if (agora - (t.atkT || 0) < 4 / F.fps.ataque * 1000) return [F.ataque, Math.min(3, Math.floor((agora - t.atkT) / 1000 * F.fps.ataque)), true];
-  if (agora - (t.movT || 0) < 160) return [F.anda, Math.floor(t.anda * 2.4) % 4, true];
-  return [F.parado, Math.floor(agora / 1000 * F.fps.parado) % 4, true];
+// Qual quadro mostrar agora. Devolve [índice do quadro, espelhar].
+Folhas.quadro = function (t, agora, caido, f, naForma) {
+  const F = FOLHA, M = Folhas.modelo(f), vira = k => !(M.semVirar || []).includes(k);
+  if (caido) { const q = M.derrota; return [q[Math.min(q.length - 1, Math.floor((agora - (t.downT || agora)) / 1000 * F.fps.derrota))], true]; }
+  if (M.dor && agora - (t.dorT || 0) < 220 && agora - (t.atkT || 0) > 300) return [M.dor[0], true];
+  if (agora - (t.atkT || 0) < M.ataque.length / F.fps.ataque * 1000) { const q = M.ataque; return [q[Math.min(q.length - 1, Math.floor((agora - t.atkT) / 1000 * F.fps.ataque))], true]; }
+  if (agora - (t.movT || 0) < 160) { const k = M[t.ori || 'lado'] ? (t.ori || 'lado') : M.lado ? 'lado' : 'anda', q = M[k]; return [q[Math.floor(t.anda * 2.4) % q.length], vira(k)]; }
+  // na sprite da forma sem quadros de transformação, o 1º quadro de "parado" é o da ativação: não se repete
+  const q = naForma && !M.trans && M.parado.length >= 4 ? [M.parado[1], M.parado[2], M.parado[3], M.parado[2]] : M.parado;
+  return [q[Math.floor(agora / 1000 * F.fps.parado) % q.length], vira('parado')];
 };
 const espDur = () => 16 / FOLHA.fps.especial * 1000;
 // Qual animação de habilidade está tocando agora ('esp', 'esp2', 'esp3' ou '').
 Folhas.tocando = function (t, caido) { if (caido) return ''; const ag = Date.now(); let qual = '', ult = -1;
-  for (const [tipo, k] of [['esp', 'espT'], ['esp2', 'esp2T'], ['esp3', 'esp3T']]) { const t0 = t[k] || 0; if (ag - t0 < espDur() && t0 > ult && Folhas.de(t.id, tipo)) { ult = t0; qual = tipo; } }
+  for (const [tipo, k] of [['esp', 'espT'], ['esp2', 'esp2T'], ['esp3', 'esp3T']]) { const t0 = t[k] || 0; if (ag - t0 < espDur() && t0 > ult && Folhas.temHab(t.id, tipo)) { ult = t0; qual = tipo; } }
   return qual; };
 Folhas.desenhar = function (g, f, t, sx, sy, caido) {
-  const C = Folhas.CEL, h = FOLHA.altura * 1.25, agora = Date.now(), qual = Folhas.tocando(t, caido), esp = qual && Folhas.de(t.id, qual), t0 = qual === 'esp3' ? t.esp3T : qual === 'esp2' ? t.esp2T : t.espT;
-  const forma = t.buff > 0 && Folhas.de(t.id, 'forma'); if (forma && !esp) f = forma;
-  const trans = forma && !caido && agora - (t.formaT || 0) < BUFF.transforma * 1000;
-  let lin, col, vira = true; if (trans) { lin = 0; col = Math.min(3, Math.floor((agora - t.formaT) / (BUFF.transforma * 250))); vira = false; } else if (esp) { const i = Math.min(15, Math.floor((agora - t0) / 1000 * FOLHA.fps.especial)); lin = i >> 2; col = i & 3; f = esp; } else [lin, col, vira] = Folhas.quadro(t, agora, caido, f);
-  // na forma, o quadro 1 (o da ativação) só toca na transformação: parado usa os quadros 2 a 4
-  if (forma && f === forma && !esp && !trans && !caido && lin === 0) col = [1, 2, 3, 2][Math.floor(agora / 1000 * FOLHA.fps.parado) % 4];
+  const C = Folhas.CEL, h = FOLHA.altura * 1.25, agora = Date.now(), qual = Folhas.tocando(t, caido), esp = qual && Folhas.fonteHab(t.id, qual), t0 = qual === 'esp3' ? t.esp3T : qual === 'esp2' ? t.esp2T : t.espT;
+  const forma = t.buff > 0 && Folhas.de(t.id, 'forma'); if (forma) f = forma;
+  const trans = t.buff > 0 && !caido && agora - (t.formaT || 0) < BUFF.transforma * 1000 && Folhas.fonteHab(t.id, 'forma');
+  let i, vira = true;
+  if (trans) { const q = trans.q; f = trans.f; i = q[Math.min(q.length - 1, Math.floor((agora - t.formaT) / (BUFF.transforma * 1000) * q.length))]; vira = !(Folhas.modelo(f).semVirar || []).includes('parado'); }
+  else if (esp) { const q = esp.q; f = esp.f; i = q[Math.min(q.length - 1, Math.floor((agora - t0) / espDur() * q.length))]; }
+  else [i, vira] = Folhas.quadro(t, agora, caido, f, !!forma);
+  const cols = Folhas.colunas(f), col = i % cols, lin = Math.floor(i / cols);
   g.save(); g.translate(sx, sy + 8); if (vira && t.dir < 0) g.scale(-1, 1);
   if (Date.now() - (t.dorT || 0) < 120) g.filter = 'brightness(2.2)';
   g.drawImage(f, col * C, lin * C, C, C, -h / 2, -h, h, h); g.restore();

@@ -9,6 +9,7 @@
 // "especial": folha 4×4 (16 quadros) da habilidade especial (tecla Q).
 // "hab2": nome da segunda habilidade (tecla E); "especial2": a folha 4×4 dela.
 // "hab3": nome da terceira habilidade (tecla F); "especial3": a folha 4×4 dela.
+// "formato": deixe "" (o jogo reconhece 4×4 e 4×6) ou "5x5" para a folha com tudo junto (veja FOLHA.modelos).
 // "buff": nome da forma/buff (tecla R); "forma": folha 4×4 ou 4×6 usada enquanto a forma dura
 //   (a linha 1 toca como transformação quando a forma é ativada).
 // =====================================================================
@@ -26,7 +27,15 @@ const JOGO = {
 // Fundo branco (ou transparente) e linhas de grade são removidos sozinhos.
 const FOLHA = {cols:4, linhas:4, parado:0, anda:1, ataque:2, derrota:3, fps:{parado:5, anda:10, ataque:12, derrota:8, especial:14}, altura:96,
   // folha de 4 direções: 4 colunas × 6 linhas (parado de frente, andando de frente, de costas, de lado, ataque de lado, queda)
-  dir4:{linhas:6, parado:0, frente:1, costas:2, lado:3, ataque:4, derrota:5}};
+  dir4:{linhas:6, parado:0, frente:1, costas:2, lado:3, ataque:4, derrota:5},
+  // Formatos de folha aceitos: quais quadros (contados da esquerda para a direita, linha por linha, a partir de 0)
+  // formam cada animação. "anda" vale para todas as direções que não tiverem a sua.
+  modelos:{
+    '4x4':{cols:4, linhas:4, parado:[0,1,2,3], anda:[4,5,6,7], ataque:[8,9,10,11], derrota:[12,13,14,15]},
+    '4x6':{cols:4, linhas:6, parado:[0,1,2,3], frente:[4,5,6,7], costas:[8,9,10,11], lado:[12,13,14,15], ataque:[16,17,18,19], derrota:[20,21,22,23], semVirar:['parado','frente','costas']},
+    // tudo junto: parado, andando, golpe, habilidade (Q), transformação da forma, dor e queda
+    '5x5':{cols:5, linhas:5, parado:[0,1,2,3,4], anda:[5,6,7,8,9], ataque:[10,11,12,13,14], esp:[15,16,17,18,19], trans:[20,21], dor:[22], derrota:[23,24]}
+  }};
 // "luta": 'perto' (corpo a corpo) ou 'longe'. Vazio = decide pelo tipo do poder.
 //   Também dá para escolher na ficha do personagem.
 // "especial": outra folha 4×4 só da habilidade especial. Os 16 quadros tocam em ordem

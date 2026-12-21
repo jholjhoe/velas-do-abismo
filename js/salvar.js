@@ -10,5 +10,6 @@ const Salvar = {
   // Folha de sprites enviada pelo jogador (já limpa), uma por personagem.
   // tipo '' = folha do personagem, 'esp' = animação da habilidade especial
   folhaCarregar(id, tipo = '') { try { return localStorage.getItem(CHAVE_SAVE + '-folha-' + id + (tipo ? '-' + tipo : '')); } catch (e) { return null; } },
+  folhaFmt(id, tipo = '', fmt) { const k = CHAVE_SAVE + '-folha-' + id + (tipo ? '-' + tipo : '') + '-fmt'; try { if (fmt === undefined) return localStorage.getItem(k) || ''; if (fmt) localStorage.setItem(k, fmt); else localStorage.removeItem(k); } catch (e) { return ''; } },
   folhaGravar(id, url, tipo = '') { const k = CHAVE_SAVE + '-folha-' + id + (tipo ? '-' + tipo : ''); try { if (url) localStorage.setItem(k, url); else localStorage.removeItem(k); return true; } catch (e) { return false; } }
 };
