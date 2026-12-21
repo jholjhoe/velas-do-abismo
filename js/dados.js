@@ -70,16 +70,17 @@ const LINHA = {alc:6.5, larg:.9};
 const ELENCO = [];
 const EQUIPE_MAX = 3;
 
-// Tiers (comum → mítico). mult = força base do tier. Cada tier tem de 1 a 5 estrelas (+estrelaBonus cada).
+// Tiers (comum → mítico). mult = força base do tier; cor e brilho (0 a 1) = moldura e efeito na tela do personagem.
+// Para criar mais um tier (ex.: Supremo), acrescente uma linha aqui e um número em FRAGMENTOS.base. Cada tier tem de 1 a 5 estrelas (+estrelaBonus cada).
 // O "r" do personagem em PERSONAGENS é o tier em que ele chega; com fragmentos sobe estrelas e tiers.
 // Balanço: 5★ de um tier fica um pouco abaixo de 1★ do próximo (1 + 4×0,06 = 1,24× o tier).
 const RARIDADES = [
-  {nome:'Comum',    cor:'#b9c3cc', mult:1},
-  {nome:'Incomum',  cor:'#5fd08a', mult:1.35},
-  {nome:'Raro',     cor:'#4ea8ff', mult:1.8},
-  {nome:'Épico',    cor:'#b884ff', mult:2.4},
-  {nome:'Lendário', cor:'#ffc53d', mult:3.2},
-  {nome:'Mítico',   cor:'#ff4f6d', mult:4.3}
+  {nome:'Comum',    cor:'#b9c3cc', mult:1, brilho:0},
+  {nome:'Incomum',  cor:'#5fd08a', mult:1.35, brilho:0.15},
+  {nome:'Raro',     cor:'#4ea8ff', mult:1.8, brilho:0.3},
+  {nome:'Épico',    cor:'#b884ff', mult:2.4, brilho:0.5},
+  {nome:'Lendário', cor:'#ffc53d', mult:3.2, brilho:0.75},
+  {nome:'Mítico',   cor:'#ff4f6d', mult:4.3, brilho:1}
 ];
 // Fragmentos: custo para subir de estrela = base[tier] × estrela[estrela atual − 1];
 // de 5★ para o próximo tier (volta a 1★) = base[tier] × tier.
@@ -136,6 +137,39 @@ const ESTILOS = {
   tiro:    {nome:'Atirador',         poder:'tiro',    desc:'Pistolas de pederneira, tiro certeiro.'},
   arpao:   {nome:'Arpoador',         poder:'arpao',   desc:'Arpão com corrente: fisga e puxa.'}
 };
+
+// ---------------- EQUIPAMENTOS ----------------
+// Slots de cada personagem: armas (0 a 3, do tipo que ele usa), armadura e dois acessórios.
+// O padrão sai do estilo de luta (ou "luva" para quem tem fruto); cada personagem pode trocar na ficha
+// (Editar personagem → Personagem salvo: "Arma que usa" e "Quantas armas") ou em dados.js: armas:'espada', nArmas:3.
+const TIPOS_ARMA = {espada:'Espada', luva:'Luvas e faixas', pistola:'Pistola', lanca:'Lança e arpão'};
+const ARMAS_ESTILO = {espada:['espada', 1], espada2:['espada', 2], punho:['luva', 1], tiro:['pistola', 2], arpao:['lanca', 1], _fruto:['luva', 1]};
+const SLOTS_EQUIP = [
+  {k:'arma1', nome:'Arma principal', cat:'arma'}, {k:'arma2', nome:'Arma secundária', cat:'arma'}, {k:'arma3', nome:'Terceira arma', cat:'arma'},
+  {k:'armadura', nome:'Armadura', cat:'armadura'}, {k:'acess1', nome:'Acessório 1', cat:'acessorio'}, {k:'acess2', nome:'Acessório 2', cat:'acessorio'}];
+// Itens. st = atributos no nível 1 de um item Comum. atk/def/hp somam; crit, critDano e vel são em %.
+// Cada tier do item multiplica atk/def/hp pelo mult do tier e os % por (1 + 0,25 × tier); cada nível do item +8% (os % +3%).
+const ITENS = {
+  sabre:     {nome:'Sabre de Convés',        cat:'arma', tipo:'espada',  st:{atk:6}},
+  nevoeiro:  {nome:'Lâmina do Nevoeiro',     cat:'arma', tipo:'espada',  st:{atk:5, critDano:12}},
+  cutelo:    {nome:'Cutelo Serrilhado',      cat:'arma', tipo:'espada',  st:{atk:4, crit:4}},
+  faixas:    {nome:'Faixas de Punho',        cat:'arma', tipo:'luva',    st:{atk:5, vel:4}},
+  manoplas:  {nome:'Manoplas de Âncora',     cat:'arma', tipo:'luva',    st:{atk:5, def:3}},
+  pederneira:{nome:'Pistola de Pederneira',  cat:'arma', tipo:'pistola', st:{atk:6, crit:3}},
+  bacamarte: {nome:'Bacamarte Curto',        cat:'arma', tipo:'pistola', st:{atk:8}},
+  farpado:   {nome:'Arpão Farpado',          cat:'arma', tipo:'lanca',   st:{atk:7}},
+  colete:    {nome:'Colete de Lona',         cat:'armadura', st:{hp:30, def:3}},
+  casaco:    {nome:'Casaco de Capitão',      cat:'armadura', st:{hp:20, def:4, crit:2}},
+  couraca:   {nome:'Couraça de Casco',       cat:'armadura', st:{hp:40, def:5, vel:-3}},
+  bussola:   {nome:'Bússola Rachada',        cat:'acessorio', st:{crit:5}},
+  brinco:    {nome:'Brinco de Pérola Negra', cat:'acessorio', st:{critDano:20}},
+  anel:      {nome:'Anel de Corrente',       cat:'acessorio', st:{def:4, hp:15}},
+  talisma:   {nome:'Talismã das Marés',      cat:'acessorio', st:{vel:6}}
+};
+// Drops: chance por chefe e por inimigo comum; pesos de tier (Comum → Mítico), puxados para cima a cada mar.
+// Subir o nível do item custa dobrões: custo × crescimento^nível × (tier + 1).
+const EQUIP_CFG = {chefe:.5, abate:.025, pesos:[60, 27, 9, 3, 1, 0], nivelMax:50, custo:20, custoCresce:1.15};
+const ATRIB_BASE = {crit:10, critDano:180}; // chance e dano crítico de todo personagem, em %
 
 // Papéis: multiplicadores de vida, ataque e defesa. suporte cura a tripulação na habilidade.
 const PAPEIS = {

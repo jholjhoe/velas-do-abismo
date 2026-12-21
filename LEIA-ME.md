@@ -96,3 +96,17 @@ Cada tier vai de 1★ a 5★ (+6% por estrela, `estrelaBonus`). O personagem che
 Fragmentos sobem estrelas e, de 5★, o tier (volta a 1★). Custos e ganhos em `FRAGMENTOS`:
 repetido na taverna, chefes (alguém da equipe) e, raro, inimigos comuns (quem está em campo).
 Botão "Subir estrela"/"Subir para <tier>" na ficha da Tripulação.
+
+## Tela do personagem (js/personagem.js)
+Tripulação mostra a coleção; tocar num personagem recrutado abre a tela dele: palco com a sprite animada
+(Parado, Andar, Golpe, cada habilidade e a forma), identidade (versão, classe, tripulação, recompensa, traços,
+fruto ou estilo), poder de combate, atributos (base + equipamentos), as 4 habilidades (clique abre a janela
+com descrição, números do kit e prévia), equipamentos e evolução (nível, estrelas e tier). Setas ‹ › ou as
+teclas ← → trocam de personagem. "Editar personagem" no fim guarda a ficha antiga (nomes, identidade, kit,
+fruta, folhas, exportar). Tudo vem dos dados do personagem: um personagem novo aparece sem mexer no código.
+
+## Equipamentos
+SLOTS_EQUIP, ITENS, TIPOS_ARMA, ARMAS_ESTILO e EQUIP_CFG em dados.js. Cada personagem tem 0 a 3 armas do tipo
+que usa (padrão pelo estilo; troque em Editar personagem → "Arma que usa" / "Quantas armas", ou `armas`/`nArmas`
+em dados.js), armadura e 2 acessórios. Itens caem de chefes e, às vezes, de inimigos; melhoram com dobrões.
+Atributos novos: chance e dano crítico (ATRIB_BASE) e velocidade de golpe; o combate usa todos.

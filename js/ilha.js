@@ -107,14 +107,14 @@ function novoInimigo(S, z, chefe) {
 // n = 1 (Q), 2 (E), 4 (F) ou 3 (forma R). Dano em % do ATQ.
 function kitHab(id, n) {
   const p = PID[id] || {}, k = p.kit || {}, P = PODERES[poderChave(p)] || {};
-  const pad = n === 3 ? {atk:(BUFF.atk - 1) * 100, crit:0, vel:(BUFF.vel - 1) * 100, dura:BUFF.dura, recarga:BUFF.recarga, prox:0}
+  const pad = n === 3 ? {atk:Math.round((BUFF.atk - 1) * 100), crit:0, vel:Math.round((BUFF.vel - 1) * 100), dura:BUFF.dura, recarga:BUFF.recarga, prox:0}
     : n === 2 ? {tipo:'area', dano:HAB2.mult * 100, alvos:0, proj:1, recarga:HAB2.recarga, efeito:'', chance:0}
     : n === 4 ? {tipo:HAB3.raio ? 'area' : 'alvo', dano:HAB3.mult * 100, alvos:0, proj:1, recarga:HAB3.recarga, efeito:'', chance:0}
     : {tipo:P.area ? 'area' : 'alvo', dano:P.area ? 220 : 320, alvos:0, proj:1, recarga:7, efeito:'', chance:0};
   const o = k['_qerf'[n]] || {}, r = {...pad}; for (const c in o) if (o[c] !== '' && o[c] != null) r[c] = typeof pad[c] === 'number' ? +o[c] : o[c];
   return r;
 }
-function membro(S, id, x, y) { const a = atributos(S, id); return {id, x, y, hp:a.hp, max:a.hp, atk:a.atk, def:a.def, vel:a.vel, alc:a.alc, cd:Math.random(), sk:4 + Math.random() * 3, skMax:kitHab(id, 1).recarga, sk2:8 + Math.random() * 4, sk2Max:kitHab(id, 2).recarga, sk4:12 + Math.random() * 4, sk4Max:kitHab(id, 4).recarga, sk3:0, sk3Max:kitHab(id, 3).recarga, buff:0, poder:poderChave(PID[id]), down:false, dir:1, anda:0, alvo:null}; }
+function membro(S, id, x, y) { const a = atributos(S, id); return {id, x, y, hp:a.hp, max:a.hp, atk:a.atk, def:a.def, vel:a.vel, alc:a.alc, crit:a.crit, critDano:a.critDano, cd:Math.random(), sk:4 + Math.random() * 3, skMax:kitHab(id, 1).recarga, sk2:8 + Math.random() * 4, sk2Max:kitHab(id, 2).recarga, sk4:12 + Math.random() * 4, sk4Max:kitHab(id, 4).recarga, sk3:0, sk3Max:kitHab(id, 3).recarga, buff:0, poder:poderChave(PID[id]), down:false, dir:1, anda:0, alvo:null}; }
 
 Ilha.entrar = function (S) {
   Ilha.m = gerarIlha(S.ilha); Ilha.ents = []; Ilha.alvo = null; Ilha.cam = []; Ilha.nocaute = 0;
@@ -215,10 +215,10 @@ function golpe(S, quem, e, skill) {
   if (skill) quem.travado = 16 / FOLHA.fps.especial; // fica parado enquanto a habilidade toca
   quem.atkT = Date.now(); if (skill === 2) quem.esp2T = quem.atkT; else if (skill === 4) quem.esp3T = quem.atkT; else if (skill) quem.espT = quem.atkT; ev({t:'ataque', de:{x:quem.x, y:quem.y}, para:{x:e.x, y:e.y}, poder:quem.poder, skill:!!skill, hab:skill || 0, perto:quem.alc < 2, linha:k && k.tipo === 'linha', proj:k ? k.proj : 1, id:quem.id, lado:'trip'});
   const prox = quem.prox || 1; quem.prox = 0; // bônus do próximo golpe depois da forma
-  const atk = quem.atk * (fb ? 1 + fb.atk / 100 : 1) * (k ? k.dano / 100 : 1) * prox, critM = 1.8 * (fb ? 1 + fb.crit / 100 : 1);
+  const atk = quem.atk * (fb ? 1 + fb.atk / 100 : 1) * (k ? k.dano / 100 : 1) * prox, critM = (quem.critDano || 180) / 100 * (fb ? 1 + fb.crit / 100 : 1);
   for (const a of alvos) for (let i = 0; i < (k ? Math.max(1, k.proj) : 1); i++) {
     if (!a.vivo) break;
-    const crit = Math.random() < .1, d = Math.round(dano(atk, a.def * (a.quebraT > 0 ? EFEITOS_HAB.quebra.def : 1)) * (crit ? critM : 1));
+    const crit = Math.random() * 100 < (quem.crit || 10), d = Math.round(dano(atk, a.def * (a.quebraT > 0 ? EFEITOS_HAB.quebra.def : 1)) * (crit ? critM : 1));
     ferir(S, a, d, quem, crit, skill);
     if (a.vivo && k && EFEITOS_HAB[k.efeito] && i === 0 && Math.random() * 100 < k.chance) {
       if (k.efeito === 'sangra') a.sangra = {t:EFEITOS_HAB.sangra.dura, q:Math.max(1, Math.round(quem.atk * EFEITOS_HAB.sangra.porSeg)), tick:1, de:quem};

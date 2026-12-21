@@ -82,16 +82,42 @@ const velocidade = S => 14 * (1 + .25 * S.barco.velas); // unidades do mapa por 
 const offlineMax = S => (EQ.offlineHoras + S.barco.porao) * 3600;
 const saque = S => 1 + .05 * S.barco.porao;
 
-function atributos(S, id) {
+// Atributos: base (tier, estrelas, nível, papel, barco) + equipamentos. semEquip = só a base.
+function atributos(S, id, semEquip) {
   const p = PID[id], d = S.pers[id], pa = PAPEIS[p.papel];
   const f = RAR[d.tier != null ? d.tier : p.r].mult * EQ.nivelCresce ** (d.lv - 1) * (1 + EQ.estrelaBonus * (d.est - 1));
-  return {
+  const a = {
     hp: Math.round(90 * f * pa.hp * (1 + .1 * S.barco.casco)),
     atk: Math.round(12 * f * pa.atk * (1 + .06 * S.barco.carranca)),
     def: Math.round(4 * f * pa.def),
     vel: p.papel === 'tanque' ? 1.5 : p.papel === 'suporte' ? 1.3 : 1.1, // segundos entre ataques
+    crit: ATRIB_BASE.crit, critDano: ATRIB_BASE.critDano, velB: 0,
     alc: alcanceDe(S, p)  // alcance em blocos
   };
+  if (!semEquip) { const b = bonusEquip(S, id); a.hp += b.hp; a.atk += b.atk; a.def += b.def; a.crit += b.crit; a.critDano += b.critDano; a.velB = b.vel; a.vel = +(a.vel / Math.max(.5, 1 + b.vel / 100)).toFixed(2); }
+  return a;
+}
+// Poder de combate: um número só para comparar personagens.
+const poderCombate = a => Math.round(a.atk * (1 + a.crit / 100 * (a.critDano / 100 - 1)) / a.vel * 30 + a.hp * 1.5 + a.def * 10);
+// ---------------- equipamentos ----------------
+function armasDe(S, id) { const p = PID[id], pad = ARMAS_ESTILO[p.fruto ? '_fruto' : p.estilo] || ['luva', 1];
+  return {tipo:p.armas || pad[0], n:Math.max(0, Math.min(3, p.nArmas != null && p.nArmas !== '' ? +p.nArmas : pad[1]))}; }
+function slotsDe(S, id) { const A = armasDe(S, id); return SLOTS_EQUIP.filter(s => s.cat !== 'arma' || +s.k.slice(-1) <= A.n); }
+// Atributos de um item (instância {u, b, r, lv}).
+function statsItem(it) { const B = ITENS[it.b], o = {}; if (!B) return o;
+  for (const k in B.st) { const v = B.st[k]; o[k] = ['atk', 'def', 'hp'].includes(k) ? Math.round(v * RAR[it.r].mult * 1.08 ** (it.lv - 1)) : +(v * (1 + .25 * it.r) * 1.03 ** (it.lv - 1)).toFixed(1); }
+  return o; }
+function bonusEquip(S, id) { const b = {hp:0, atk:0, def:0, crit:0, critDano:0, vel:0}, eq = (S.equip || {})[id] || {};
+  for (const s of slotsDe(S, id)) { const it = eq[s.k] && itemDe(S, eq[s.k]); if (it) { const st = statsItem(it); for (const k in st) b[k] = +(b[k] + st[k]).toFixed(1); } }
+  return b; }
+const itemDe = (S, u) => (S.itens || []).find(i => i.u === u);
+// Quem está usando o item (id do personagem e slot), se alguém.
+function donoItem(S, u) { for (const id in S.equip || {}) for (const k in S.equip[id]) if (S.equip[id][k] === u) return {id, k}; return null; }
+function itemServe(S, id, slot, it) { const s = SLOTS_EQUIP.find(x => x.k === slot), B = ITENS[it.b]; if (!s || !B || B.cat !== s.cat) return false; return B.cat !== 'arma' || B.tipo === armasDe(S, id).tipo; }
+const custoItem = it => Math.round(EQUIP_CFG.custo * EQUIP_CFG.custoCresce ** (it.lv - 1) * (it.r + 1));
+function novoItem(S, mar) {
+  const ps = EQUIP_CFG.pesos.map((w, i) => w * (1 + mar * .6) ** i), r = pick(ps.map((_, i) => i), ps), bs = Object.keys(ITENS), b = bs[Math.floor(Math.random() * bs.length)];
+  S.itens = S.itens || []; S.itemSeq = (S.itemSeq || 0) + 1; const it = {u:S.itemSeq, b, r, lv:1}; S.itens.push(it); ev({t:'item', u:it.u, b, r}); return it;
 }
 // Corpo a corpo: espadas, punhos, garras. O resto ataca de longe.
 const alcance = k => ['corte', 'impacto', 'garra'].includes(PODERES[k].anim) ? 1.5 : 5;
@@ -134,6 +160,7 @@ function recompensa(S, tipo, z, chefe) {
   const F = FRAGMENTOS, time = S.time.filter(id => S.pers[id]);
   if (chefe && time.length) ganharFragmentos(S, time[Math.floor(Math.random() * time.length)], F.chefe[0] + Math.floor(Math.random() * (F.chefe[1] - F.chefe[0] + 1)) + (per >= 25 ? F.chefePrimeira : 0));
   else if (Math.random() < F.abate && Ilha.lider) ganharFragmentos(S, Ilha.lider.id, 1);
+  if (Math.random() < (chefe ? EQUIP_CFG.chefe : EQUIP_CFG.abate)) novoItem(S, ILHAS[i].mar);
   const se = Motor.sess; se.abates++; se.dob += dob; se.per += per; for (const k in mats) se.mats[k] += mats[k];
   ev({t:'abate', tipo, dob, per, mats, chefe});
   if (chefe && Motor.onSalvar) Motor.onSalvar();
@@ -165,6 +192,16 @@ const Acoes = {
     if ((d.frag || 0) < e.q) return `Faltam ${e.q - (d.frag || 0)} fragmentos.`;
     d.frag -= e.q; d.tier = e.tier; d.est = e.est; Ilha.atualizarTripulacao(); ev({t:'evoluiu', id, tier:e.tier, est:e.est, subiuTier:e.tipo === 'tier'}); return null;
   },
+  equipar(id, slot, u) {
+    const S = Motor.S, it = itemDe(S, u); if (!it) return 'Item não encontrado.';
+    if (!slotsDe(S, id).some(s => s.k === slot)) return 'Este personagem não tem esse espaço.';
+    if (!itemServe(S, id, slot, it)) return 'Esse item não serve neste espaço ou para o estilo deste personagem.';
+    const dono = donoItem(S, u); if (dono) delete S.equip[dono.id][dono.k];
+    S.equip = S.equip || {}; (S.equip[id] = S.equip[id] || {})[slot] = u; Ilha.atualizarTripulacao(); return null;
+  },
+  desequipar(id, slot) { const S = Motor.S; if (S.equip && S.equip[id]) delete S.equip[id][slot]; Ilha.atualizarTripulacao(); },
+  melhorarItem(u) { const S = Motor.S, it = itemDe(S, u); if (!it) return 'Item não encontrado.'; if (it.lv >= EQUIP_CFG.nivelMax) return 'Item no nível máximo.';
+    const c = custoItem(it); if (S.dob < c) return `Faltam ${fmt(c - S.dob)} dobrões.`; S.dob -= c; it.lv++; Ilha.atualizarTripulacao(); return null; },
   subirNivel(id, vezes = 1) {
     const S = Motor.S, d = S.pers[id]; let n = 0;
     while (n < vezes && S.dob >= custoNivel(d.lv)) { S.dob -= custoNivel(d.lv); d.lv++; n++; }

@@ -2,7 +2,7 @@
 // VELAS DO ABISMO — TELAS (tudo que mexe na página)
 // =====================================================================
 const $ = id => document.getElementById(id);
-let tela = '', marVisto = 0, fichaId = null, ultimaRecruta = [];
+let tela = '', marVisto = 0, fichaId = null, ultimaRecruta = [], vistaTrip = 'colecao'; // vistaTrip: 'colecao' (grade) ou 'perso' (tela do personagem, js/personagem.js)
 const LOG = [];
 
 function aviso(txt, ruim) { const a = $('aviso'); a.textContent = txt; a.className = 'on' + (ruim ? ' ruim' : ''); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.className = '', 2600); }
@@ -70,6 +70,7 @@ function processarEventos() {
     if (e.t === 'descansou') { diario('Descansado. De volta à caça.'); continue; }
     if (e.t === 'fragmentos') { diario(`+${e.q} fragmento${e.q > 1 ? 's' : ''} de ${PID[e.id].nome}.`, 'bom'); continue; }
     if (e.t === 'evoluiu') continue;
+    if (e.t === 'item') { diario(`Item encontrado: ${ITENS[e.b].nome} (${RAR[e.r].nome}).`, 'bom'); continue; }
     if (e.t === 'levantou') { diario(`${PID[e.id].nome} se recuperou na reserva.`); continue; }
     if (!ve) continue;
     // quem luta de perto dá só o soco/golpe no ataque normal: um impacto simples, sem a magia do poder
@@ -230,32 +231,28 @@ function desenharTripulacao() {
       <b>${d ? esc(p.nome) : '???'}</b>
       ${d ? `<small>${RAR[d.tier].nome} ${'★'.repeat(d.est)} · nv ${d.lv}</small>` : `<small>${RAR[p.r].nome}</small>`}${d && proximaEvolucao(p.id) && d.frag >= proximaEvolucao(p.id).q ? '<i class="evo">evoluir!</i>' : ''}
       ${at ? '<i class="ativo">equipe</i>' : ''}${p.id === S.capitao ? '<i class="capi">capitão</i>' : ''}</button>`; }).join('');
+  $('tripColecao').hidden = vistaTrip === 'perso'; $('pTela').hidden = vistaTrip !== 'perso';
+  if (vistaTrip === 'perso' && S.pers[fichaId]) desenharPersonagem(); else { vistaTrip = 'colecao'; $('tripColecao').hidden = false; $('pTela').hidden = true; $('pTela').innerHTML = ''; }
   desenharFicha(); previaFolha();
 }
 function desenharFicha() {
   const S = Motor.S, p = PID[fichaId], d = S.pers[fichaId], el = $('ficha');
+  if (!el) return;
   if (!d) { el.innerHTML = `<h2>???</h2><p class="ds">${RAR[p.r].nome}. Recrute na Taverna para conhecer este pirata.</p>`; return; }
   const a = atributos(S, p.id), P = poderDe(p), c = custoNivel(d.lv), at = S.time.includes(p.id);
   let c10 = 0, lv = d.lv; for (let k = 0; k < 10; k++) c10 += custoNivel(lv++);
-  el.innerHTML = `<div class="ficha-top">${retratoP(p, 150)}<div>
-      <h2>${esc(p.nome)}</h2><p class="tit">${esc(p.titulo)}</p>
-      <p><span class="rar" style="color:${RAR[d.tier].cor}">${RAR[d.tier].nome}</span> · ${PAPEIS[p.papel].nome} · <span class="estrelas" style="color:${RAR[d.tier].cor}">${'★'.repeat(d.est)}${'☆'.repeat(5 - d.est)}</span></p>
-      <p>Nível <b>${d.lv}</b></p></div></div>
-    ${caixaEvolucao(p, d)}
-    <div class="poder" style="--pc:${P.cor}">${imgFruta(p, 30)}<div><b>${esc(nomeDoPoder(p))}</b> <small>${p.fruto ? esc(JOGO.frutoNome) + ' · ' + esc(FRUTOS[p.fruto].forma) : 'Estilo de luta'}</small>
+  if (!el) return;
+  el.innerHTML = `<div class="poder" style="--pc:${P.cor}">${imgFruta(p, 30)}<div><b>${esc(nomeDoPoder(p))}</b> <small>${p.fruto ? esc(JOGO.frutoNome) + ' · ' + esc(FRUTOS[p.fruto].forma) : 'Estilo de luta'}</small>
       <p>${esc(p.fruto ? FRUTOS[p.fruto].desc : ESTILOS[p.estilo].desc)}</p>
       <p class="ds">Habilidade especial (recarga de 7 s, botão ou tecla Q na ilha): ${P.area ? 'acerta todos os inimigos em volta do alvo' : 'golpe forte num alvo'}${p.papel === 'suporte' ? ' e cura quem está em campo' : ''}.</p></div></div>
     <div class="luta"><span class="ds">Distância de luta</span><div class="seg" role="group">${[['perto', 'De perto'], ['longe', 'De longe'], ['', 'Pelo poder']].map(([v, t]) => `<button data-a="luta" data-v="${v}" aria-pressed="${((S.luta || {})[p.id] || '') === v}">${t}</button>`).join('')}</div>
       <small class="ds">Agora: ${lutaDe(S, p) === 'perto' ? 'corpo a corpo (encosta no inimigo)' : 'à distância (ataca de longe)'}.</small></div>
-    <div class="atr"><span>Vida <b>${fmt(a.hp)}</b></span><span>Ataque <b>${fmt(a.atk)}</b></span><span>Defesa <b>${fmt(a.def)}</b></span><span>Golpe a cada <b>${a.vel.toString().replace('.', ',')} s</b></span></div>
-    <div class="acoes">
-      <button class="bt" data-a="nivel" data-v="1" ${S.dob < c ? 'disabled' : ''}>Treinar +1 (${fmt(c)} dobrões)</button>
-      <button class="bt sec" data-a="nivel" data-v="10" ${S.dob < c10 ? 'disabled' : ''}>+10 (${fmt(c10)})</button>
-      <button class="bt sec" data-a="escalar">${at ? 'Tirar da equipe' : 'Pôr na equipe'}</button>
-    </div>
     <div class="folha-box perso-box"><h3>Personagem salvo</h3>
       <p class="ds">Dê nome ao personagem e às habilidades. <b>Exportar personagem</b> gera um arquivo com tudo (nomes, distância de luta e todas as folhas) para guardar ou levar a outro navegador; <b>Importar</b> carrega de volta neste personagem. Para valer para todos os jogadores, ponha o arquivo no repositório (ex.: <code>personagens/${esc(p.id)}.json</code>) e preencha <code>pacote</code> em dados.js.</p>
-      <div class="perso-campos">${[['nome', 'Nome'], ['titulo', 'Título'], ['hab1', 'Habilidade Q'], ['hab2', 'Habilidade E'], ['hab3', 'Habilidade F'], ['buff', 'Forma R']].map(([k, t]) => `<label>${t}<input data-pk="${k}" value="${esc(p[k] || '')}" maxlength="40"></label>`).join('')}</div>
+      <div class="perso-campos">${[['nome', 'Nome'], ['titulo', 'Título'], ['versao', 'Versão ou temporada'], ['classe', 'Classe ou função'], ['tripulacao', 'Tripulação ou organização'], ['recompensa', 'Recompensa'], ['hab1', 'Habilidade Q'], ['hab2', 'Habilidade E'], ['hab3', 'Habilidade F'], ['buff', 'Forma R']].map(([k, t]) => `<label>${t}<input data-pk="${k}" value="${esc(p[k] || '')}" maxlength="40"></label>`).join('')}
+        <label>Arma que usa<select data-pk="armas"><option value="">Padrão (${esc(TIPOS_ARMA[armasDe(Motor.S, p.id).tipo] || '')})</option>${Object.entries(TIPOS_ARMA).map(([k, t]) => `<option value="${k}" ${p.armas === k && (Salvar.persoCarregar(p.id) || {}).armas ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label>Quantas armas (0 a 3)<input type="number" min="0" max="3" data-pk="nArmas" value="${esc((Salvar.persoCarregar(p.id) || {}).nArmas ?? '')}" placeholder="${armasDe(Motor.S, p.id).n}"></label></div>
+      <label class="perso-desc">Traços (um por linha, "Rótulo: valor", ex.: "Estilo: três lâminas")<textarea data-pk="tracos" rows="3" maxlength="400">${esc(p.tracos || '')}</textarea></label>
       <div class="acoes"><button class="bt pq" data-a="persoSalvar">Salvar nomes</button><button class="bt sec pq" data-a="persoExportar">Exportar personagem</button><button class="bt sec pq" data-a="persoImportar">Importar personagem</button>${Salvar.persoCarregar(p.id) ? '<button class="bt perigo pq" data-a="persoOriginal">Voltar aos nomes originais</button>' : ''}</div>
       <div class="acoes"><button class="bt sec pq" data-a="folhaEnviar" data-v="retrato">Enviar retrato</button>${Salvar.folhaCarregar(p.id, 'retrato') ? '<button class="bt perigo pq" data-a="folhaTirar" data-v="retrato">Remover retrato</button>' : ''}<span class="ds">Sem retrato enviado, o jogo usa o busto da folha de sprites (em alta, tirado da imagem original).</span></div>
       <textarea id="persoTxt" class="save-txt" hidden aria-label="Pacote do personagem"></textarea></div>
@@ -418,7 +415,7 @@ function desenharConfig() {
   $('cfg').innerHTML = `<h2>Progresso</h2><p class="ds">O jogo salva sozinho neste navegador. Para levar o progresso a outro aparelho, copie o save (vira um texto) e carregue lá colando o texto ou escolhendo um arquivo .json.</p>
     <div class="acoes"><button class="bt" data-a="exportar">Copiar save</button><button class="bt sec" data-a="importar">Abrir arquivo</button><button class="bt sec" data-a="colar">Carregar texto</button><button class="bt perigo" data-a="apagar">Apagar e recomeçar</button></div>
     <textarea id="saveTxt" class="save-txt" rows="4" hidden aria-label="Texto do save"></textarea>
-    ${MODO_TESTE ? `<h2>Modo de teste</h2><p class="ds">Some quando MODO_TESTE for false em dados.js.</p><div class="acoes"><button class="bt sec" data-a="teste">+500 pérolas, +100 mil dobrões, materiais e +100 fragmentos de cada</button></div>` : ''}
+    ${MODO_TESTE ? `<h2>Modo de teste</h2><p class="ds">Some quando MODO_TESTE for false em dados.js.</p><div class="acoes"><button class="bt sec" data-a="teste">+500 pérolas, +100 mil dobrões, materiais, 8 itens e +100 fragmentos de cada</button></div>` : ''}
     <h2>Personagens no jogo</h2><p class="ds">Marque quem aparece na taverna, na tripulação e na escolha de capitão. Quem fica de fora some do jogo neste navegador, mas o que você salvou dele (nomes, folhas, nível) fica guardado e volta se marcar de novo.</p>
     <div class="elenco">${TODOS.map(p => `<label class="chk"><input type="checkbox" data-el="${p.id}" ${noElenco(p.id) ? 'checked' : ''}> ${esc(p.nome)} <small class="ds">${esc(RAR[p.r].nome)}</small></label>`).join('')}</div>
     <div class="acoes"><button class="bt sec" data-a="elenco">Salvar e recarregar</button><button class="bt sec" data-a="elencoTodos">Todos</button></div>
@@ -464,7 +461,7 @@ document.addEventListener('click', ev => {
   if (a === 'verMar') { marVisto = +v; desenharCarta(); }
   if (a === 'ilha') desenharInfoIlha(+v);
   if (a === 'zarpar') { const e = Acoes.viajar(+v); if (e) aviso(e, true); else { salvar(); if (tela === 'mar') desenharCarta(); else location.hash = 'ilha'; } }
-  if (a === 'ficha') { fichaId = v; desenharTripulacao(); }
+  if (a === 'ficha') { fichaId = v; vistaTrip = S.pers[v] ? 'perso' : 'colecao'; desenharTripulacao(); if (vistaTrip === 'perso') scrollTo({top:0, behavior:'smooth'}); }
   if (a === 'evoluir') { const e = Acoes.evoluir(fichaId); if (e) aviso(e, true); else { const d = S.pers[fichaId]; aviso(`${PID[fichaId].nome} agora é ${RAR[d.tier].nome} ${'★'.repeat(d.est)}.`); } salvar(); desenharTripulacao(); }
   if (a === 'nivel') { const n = Acoes.subirNivel(fichaId, +v); if (n) aviso(`${PID[fichaId].nome} subiu ${n} nível${n > 1 ? 'is' : ''}.`); desenharTripulacao(); salvar(); }
   if (a === 'escalar') { const e = Acoes.escalar(fichaId); if (e) aviso(e, true); desenharTripulacao(); salvar(); }
@@ -495,7 +492,7 @@ document.addEventListener('click', ev => {
   if (a === 'colar') { const t = $('saveTxt'); if (t.hidden || !t.value.trim()) { t.hidden = false; t.value = ''; t.focus(); aviso('Cole o save no quadro e toque em "Carregar texto" de novo.'); } else carregarSaveTexto(t.value); }
   if (a === 'apagar') { if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.textContent = 'Toque de novo para apagar tudo'; setTimeout(() => { if (el.isConnected) { el.dataset.ok = ''; el.textContent = 'Apagar e recomeçar'; } }, 4000); return; }
     Salvar.apagar(); Motor.S = null; Ilha.sair(); LOG.length = 0; location.hash = 'inicio'; rota(); return; }
-  if (a === 'teste') { for (const id in S.pers) if (noElenco(id)) S.pers[id].frag = (S.pers[id].frag || 0) + 100; S.per += 500; S.dob += 1e5; for (const k in S.mat) S.mat[k] += 300; aviso('Recursos de teste adicionados.'); }
+  if (a === 'teste') { for (let k = 0; k < 8; k++) novoItem(S, 2); for (const id in S.pers) if (noElenco(id)) S.pers[id].frag = (S.pers[id].frag || 0) + 100; S.per += 500; S.dob += 1e5; for (const k in S.mat) S.mat[k] += 300; aviso('Recursos de teste adicionados.'); }
   hud();
 });
 document.addEventListener('keydown', ev => { if (/^[qerf]$/i.test(ev.key) && tela === 'ilha' && Motor.S && !ev.target.matches('input,textarea')) { usarHab('qerf'.indexOf(ev.key.toLowerCase()) + 1); return; } if (ev.key === ' ' && (tela === 'ilha' || tela === 'auto') && Motor.S && !ev.target.matches('input,textarea,button')) { ev.preventDefault(); Acoes.alternarAuto(); atualizarPainelIlha(); if (tela === 'auto') desenharAuto(); return; } if (tela === 'ilha' && Motor.S && !Motor.S.viagem && /^[1-3]$/.test(ev.key) && !ev.target.matches('input,textarea')) { const e = Ilha.trocar(Motor.S, +ev.key - 1); if (e) aviso(e, true); desenharTime(); return; } if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('g[data-a]')) { ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', {bubbles:true})); } });
@@ -551,12 +548,14 @@ function caixaKit(p) {
       <label>Tipo<select data-kk="${h}.tipo">${[['', 'Padrão (' + {alvo:'um alvo', area:'área', linha:'linha'}[pad.tipo] + ')'], ['alvo', 'Um alvo'], ['area', 'Área em volta do alvo'], ['linha', 'Linha (projéteis que atravessam)']].map(([x, t]) => `<option value="${x}" ${(v.tipo || '') === x ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       ${num(h, 'dano', 'Dano (% do ATQ)', n, 1, 5000)}${num(h, 'alvos', 'Alvos no máximo (0 = todos)', n, 0, 50)}${num(h, 'proj', 'Golpes/projéteis por alvo', n, 1, 10)}${num(h, 'recarga', 'Recarga (s)', n, 1, 300)}
       <label>Efeito<select data-kk="${h}.efeito">${[['', 'Nenhum'], ['sangra', 'Sangramento'], ['quebra', 'Reduz a defesa']].map(([x, t]) => `<option value="${x}" ${(v.efeito || '') === x ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      ${num(h, 'chance', 'Chance do efeito (%)', n, 0, 100)}</div></div>`; };
+      ${num(h, 'chance', 'Chance do efeito (%)', n, 0, 100)}</div>
+      <label class="perso-desc">Descrição<textarea data-kk="${h}.desc" rows="2" maxlength="300">${esc(v.desc || '')}</textarea></label></div>`; };
   return `<div class="folha-box perso-box"><h3>Kit de habilidades</h3>
     <p class="ds">Os números de cada habilidade deste personagem. Campo vazio usa o padrão (o número cinza). Sangramento tira ${EFEITOS_HAB.sangra.porSeg * 100}% do ATQ por segundo por ${EFEITOS_HAB.sangra.dura} s; reduzir a defesa tira ${Math.round((1 - EFEITOS_HAB.quebra.def) * 100)}% da defesa por ${EFEITOS_HAB.quebra.dura} s. A linha alcança ${LINHA.alc} blocos. O kit vai junto ao exportar o personagem.</p>
     ${golpeL('q', 1, p.hab1 || 'Habilidade Q')}${golpeL('e', 2, p.hab2 || 'Habilidade E')}${golpeL('f', 4, p.hab3 || 'Habilidade F')}
     <div class="kit-hab"><h4>R · ${esc(p.buff || 'Forma')}</h4><div class="perso-campos">
-      ${num('r', 'atk', 'ATQ a mais (%)', 3, 0, 1000)}${num('r', 'crit', 'Dano crítico a mais (%)', 3, 0, 1000)}${num('r', 'vel', 'Golpes mais rápidos (%)', 3, 0, 300)}${num('r', 'dura', 'Duração (s)', 3, 1, 300)}${num('r', 'recarga', 'Recarga (s)', 3, 1, 600)}${num('r', 'prox', 'Próximo golpe a mais (%)', 3, 0, 1000)}</div></div>
+      ${num('r', 'atk', 'ATQ a mais (%)', 3, 0, 1000)}${num('r', 'crit', 'Dano crítico a mais (%)', 3, 0, 1000)}${num('r', 'vel', 'Golpes mais rápidos (%)', 3, 0, 300)}${num('r', 'dura', 'Duração (s)', 3, 1, 300)}${num('r', 'recarga', 'Recarga (s)', 3, 1, 600)}${num('r', 'prox', 'Próximo golpe a mais (%)', 3, 0, 1000)}</div>
+      <label class="perso-desc">Descrição<textarea data-kk="r.desc" rows="2" maxlength="300">${esc((k.r || {}).desc || '')}</textarea></label></div>
     <details class="kit-colar"><summary>Colar ficha em texto</summary>
       <p class="ds">Cole a ficha escrita (como num documento): habilidades numeradas, cada uma com o nome na primeira linha e os detalhes embaixo, como "Dano: 250% do ATQ", "Atinge até 5 inimigos", "três projéteis", "Chance de causar sangramento", "Duração: 8 segundos". As de ataque viram Q, E e F, na ordem; a marcada como BUFF vira a forma R. O jogo preenche nomes e números e salva.</p>
       <textarea id="kitTxt" class="save-txt" rows="8" aria-label="Ficha em texto"></textarea>
@@ -568,7 +567,7 @@ function lerFicha(txt) {
   const NUM = {um:1, uma:1, dois:2, duas:2, 'três':3, tres:3, quatro:4, cinco:5, seis:6, sete:7, oito:8, nove:9, dez:10};
   const blocos = []; let cur = null;
   for (const l0 of txt.split(/\r?\n/)) { const l = l0.trim(); if (!l) continue;
-    const m = l.match(/^(\d+)\s*[.)\-:]\s*(.+)$/); if (m && !/%/.test(l)) { cur = {nome:m[2], linhas:[]}; blocos.push(cur); } else if (cur) cur.linhas.push(l.replace(/^[*•\-]\s*/, '')); }
+    const m = l.match(/^(\d+)\s*[.)\-:]\s*(.+)$/); if (m && !/%/.test(l)) { cur = {nome:m[2], linhas:[], desc:[]}; blocos.push(cur); } else if (cur) { const bala = /^[*•\-]\s*/.test(l); cur.linhas.push(l.replace(/^[*•\-]\s*/, '')); if (!bala && !/^\(.*\)$/.test(l)) cur.desc.push(l); } }
   if (!blocos.length) return null;
   const pct = (t, re) => { const m = t.match(re); return m ? +m[1].replace(',', '.') : undefined; };
   const qtd = (t, re) => { const m = t.match(re); if (!m) return undefined; return /^\d+$/.test(m[1]) ? +m[1] : NUM[m[1].toLowerCase()]; };
@@ -578,7 +577,7 @@ function lerFicha(txt) {
     const tempo = re => { const m = tl.match(re); return m ? +m[1].replace(',', '.') : undefined; };
     if (/\bbuff\b|fortalec|transforma/.test(tl) && !/dano:\s*\d/.test(tl)) {
       kit.r = {atk:pct(tl, /atq[^\n%]*?(\d+(?:[.,]\d+)?)\s*%/), crit:pct(tl, /cr[ií]tic[^\n%]*?(\d+(?:[.,]\d+)?)\s*%/), vel:pct(tl, /velocidade[^\n%]*?(\d+(?:[.,]\d+)?)\s*%/) ?? 0, dura:tempo(/dura[çc][ãa]o[^\d\n]*(\d+(?:[.,]\d+)?)/), recarga:tempo(/recarga[^\d\n]*(\d+(?:[.,]\d+)?)/), prox:pct(tl, /pr[óo]xim[oa][^\n%]*?(\d+(?:[.,]\d+)?)\s*%/)};
-      for (const c in kit.r) if (kit.r[c] === undefined) delete kit.r[c];
+      for (const c in kit.r) if (kit.r[c] === undefined) delete kit.r[c]; if (b.desc.length) kit.r.desc = b.desc.join(' ').slice(0, 300);
       nomes.buff = nome; resumo.push(`R: ${nome}`); continue; }
     const h = {}, dano = pct(tl, /dano[^\n%]*?(\d+(?:[.,]\d+)?)\s*%/); if (dano) h.dano = dano;
     h.tipo = /proj[ée]til|proj[ée]teis|atravessa|longo alcance|linha|alinhad/.test(tl) ? 'linha' : /aoe|[áa]rea|todos os inimigos|inimigos pr[óo]ximos|atinge at[ée]/.test(tl) ? 'area' : 'alvo';
@@ -586,14 +585,14 @@ function lerFicha(txt) {
     const pj = qtd(tl, /(\d+|\p{L}+)\s+(?:proj[ée]teis|cortes|golpes|socos|tiros|disparos)/u); if (pj && pj > 1 && h.tipo === 'linha') h.proj = pj;
     if (/sangr/.test(tl)) h.efeito = 'sangra'; else if (/defesa/.test(tl)) h.efeito = 'quebra';
     if (h.efeito) h.chance = pct(tl, /chance[^\n%]*?(\d+(?:[.,]\d+)?)\s*%/) ?? 30;
-    const rc = tempo(/recarga[^\d\n]*(\d+(?:[.,]\d+)?)/); if (rc) h.recarga = rc;
+    const rc = tempo(/recarga[^\d\n]*(\d+(?:[.,]\d+)?)/); if (rc) h.recarga = rc; if (b.desc.length) h.desc = b.desc.join(' ').slice(0, 300);
     ataques.push([nome, h]);
   }
   ataques.slice(0, 3).forEach(([nome, h], i) => { kit['qef'[i]] = h; nomes['hab' + (i + 1)] = nome; resumo.push(`${'QEF'[i]}: ${nome}`); });
   return {nomes, kit, resumo:'Ficha lida e salva. ' + resumo.join(' · ')};
 }
 // ---------------- personagem salvo (pacote) ----------------
-const CAMPOS_PERSO = ['nome', 'titulo', 'hab1', 'hab2', 'hab3', 'buff'], TIPOS_FOLHA = ['', 'esp', 'esp2', 'esp3', 'forma', 'retrato', 'rosto', 'fruta'];
+const CAMPOS_PERSO = ['nome', 'titulo', 'hab1', 'hab2', 'hab3', 'buff', 'versao', 'classe', 'tripulacao', 'recompensa', 'tracos', 'armas', 'nArmas'], TIPOS_FOLHA = ['', 'esp', 'esp2', 'esp3', 'forma', 'retrato', 'rosto', 'fruta'];
 // Aplica nomes: os originais de dados.js, depois os do pacote do repositório, depois os salvos neste navegador.
 function aplicarPerso(id) {
   const p = PID[id]; if (!p._orig) { p._orig = {fruto:p.fruto, estilo:p.estilo, kit:p.kit, luta:p.luta}; CAMPOS_PERSO.forEach(k => p._orig[k] = p[k] || ''); }
