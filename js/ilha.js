@@ -4,7 +4,7 @@
 // O barco só atraca no cais; as lutas acontecem na ilha.
 // =====================================================================
 const IW = 80, IH = 48;
-const B = {AGUA:0, AREIA:1, GRAMA:2, TRILHA:3, CAIS:4, ROCHA:5, PORTAO:6, ARVORE:7, PEDRA:8, ARENA:9};
+const B = {AGUA:0, AREIA:1, GRAMA:2, TRILHA:3, CAIS:4, ROCHA:5, PORTAO:6, ARVORE:7, PEDRA:8, ARENA:9, PENHASCO:10, OBJ:11}; // PENHASCO e OBJ: só nos mapas autorais (js/mapa-autoral.js)
 const ANDA = new Set([B.AREIA, B.GRAMA, B.TRILHA, B.CAIS, B.PORTAO, B.ARENA]);
 const ZX = [11, 29, 47, 65];            // onde começa cada área (0, 1, 2, covil)
 const PALICADA_X = [28, 46, 64];        // paliçada antes das áreas 1, 2 e covil
@@ -21,6 +21,7 @@ const zonaX = x => x < ZX[0] ? -1 : x < ZX[1] ? 0 : x < ZX[2] ? 1 : x < ZX[3] ? 
 const _mapas = {};
 function gerarIlha(i) {
   if (_mapas[i]) return _mapas[i];
+  if (MAPAS_AUTORAIS[i]) return _mapas[i] = gerarAutoral(i); // ilha montada à mão com arte própria
   const th = TEMAS_ILHA[ILHAS[i].mar], sd = i * 13 + 7, g = new Uint8Array(IW * IH);
   const id = (x, y) => y * IW + x, R = k => hashI(i, k, 91);
   for (let y = 0; y < IH; y++) for (let x = 0; x < IW; x++) {

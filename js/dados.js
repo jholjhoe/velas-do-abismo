@@ -276,6 +276,8 @@ const BARCO = {
   porao:     {nome:'Porão',        desc:'+1 h de ganho offline e +5% de saque por nível.', max:10, base:120, cresce:1.55, mat:'madeira'},
   carranca:  {nome:'Carranca',     desc:'+6% de dano da tripulação por nível.',           max:20, base:150, cresce:1.38, mat:'ferro'}
 };
+// Ilhas montadas à mão (arquivos em js/mapas/, um por ilha, índice = número da ilha em ILHAS).
+const MAPAS_AUTORAIS = [];
 // Inventário (js/mochila.js): espaços totais e espaços por página. Cada pilha ocupa 1 espaço
 // (cada equipamento, cada material com quantidade > 0, os fragmentos de cada personagem).
 // Mochila cheia: equipamento novo é vendido na hora (vira dobrões).

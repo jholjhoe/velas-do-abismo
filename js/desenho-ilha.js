@@ -8,13 +8,14 @@ function sombraCor(hex, f) { return escurecer(hex, f); }
 // Desenha o chão inteiro da ilha uma vez (água, areia, grama, trilha, cais, muros).
 function fundoIlha(m, Z = TL) {
   const ck = m.i + ':' + Z; if (DI.fundo[ck]) return DI.fundo[ck];
+  if (m.autoral) { const f = Z === TL ? (m._fundo || (m._fundo = fundoAutoral(m))) : miniAutoral(m, Z); if (f) return DI.fundo[ck] = f; }
   const c = document.createElement('canvas'); c.width = IW * Z; c.height = IH * Z; const x = c.getContext('2d'), th = m.th;
   x.scale(Z / 40, Z / 40); Z = 40;
   const R = (a, b, k) => hashI(a, b, k + m.i * 3), q = Z / 40;
   x.save();
   for (let y = 0; y < IH; y++) for (let X = 0; X < IW; X++) {
     const t = m.g[y * IW + X], px = X * Z, py = y * Z;
-    const chao = t === B.ARVORE || t === B.PEDRA ? (tipoVizinho(m, X, y) === B.AREIA ? B.AREIA : B.GRAMA) : t;
+    const chao = t >= B.PENHASCO ? B.GRAMA : t === B.ARVORE || t === B.PEDRA ? (tipoVizinho(m, X, y) === B.AREIA ? B.AREIA : B.GRAMA) : t;
     if (chao === B.AGUA) { const g = x.createLinearGradient(0, py, 0, py + Z); g.addColorStop(0, th.agua); g.addColorStop(1, th.agua2); x.fillStyle = g; x.fillRect(px, py, Z, Z);
       if (R(X, y, 1) < .25) { x.strokeStyle = '#ffffff30'; x.lineWidth = 2; x.beginPath(); x.moveTo(px + 6, py + 20); x.quadraticCurveTo(px + 14, py + 14, px + 22, py + 20); x.stroke(); } }
     else if (chao === B.AREIA) { x.fillStyle = th.areia; x.fillRect(px, py, Z, Z); x.fillStyle = sombraCor(th.areia, .9); for (let k = 0; k < 4; k++) x.fillRect(px + R(X, y, k) * 36, py + R(y, X, k) * 36, 3, 2); }
@@ -68,8 +69,9 @@ function objIlha(t, th, v) {
 // Minimapa da ilha inteira
 function miniIlha(m) {
   if (DI.mini[m.i]) return DI.mini[m.i];
+  if (m.autoral) { const f = miniAutoral(m, 3); if (f) return DI.mini[m.i] = f; }
   const c = document.createElement('canvas'); c.width = IW * 3; c.height = IH * 3; const x = c.getContext('2d'), th = m.th;
-  const cor = {[B.AGUA]:th.agua2, [B.AREIA]:th.areia, [B.GRAMA]:th.chao, [B.TRILHA]:th.trilha, [B.CAIS]:'#8a5a32', [B.ROCHA]:th.rocha, [B.PORTAO]:'#c9952a', [B.ARVORE]:th.copa, [B.PEDRA]:th.rocha, [B.ARENA]:'#7a2a2a'};
+  const cor = {[B.AGUA]:th.agua2, [B.AREIA]:th.areia, [B.GRAMA]:th.chao, [B.TRILHA]:th.trilha, [B.CAIS]:'#8a5a32', [B.ROCHA]:th.rocha, [B.PORTAO]:'#c9952a', [B.ARVORE]:th.copa, [B.PEDRA]:th.rocha, [B.ARENA]:'#7a2a2a', [B.PENHASCO]:'#7a5a3a', [B.OBJ]:'#8a5a32'};
   for (let y = 0; y < IH; y++) for (let X = 0; X < IW; X++) { x.fillStyle = cor[m.g[y * IW + X]]; x.fillRect(X * 3, y * 3, 3, 3); }
   return DI.mini[m.i] = c;
 }
@@ -154,7 +156,8 @@ function desenharIlha(cv, g, dt) {
   desenharBarcoAtracado(g, ox, oy, S);
   // objetos e personagens em ordem de altura
   const x0 = Math.floor(ox / TL) - 1, y0 = Math.floor(oy / TL) - 1, x1 = x0 + Math.ceil(vw / TL) + 2, y1 = y0 + Math.ceil(vh / TL) + 3, lista = [];
-  for (let y = Math.max(0, y0); y <= Math.min(IH - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(IW - 1, x1); x++) { const t = m.g[y * IW + x]; if (t === B.ARVORE || t === B.PEDRA) { const im = objIlha(t, m.th, Math.floor(hashI(x, y, 5) * 3)); lista.push({y:y + .9, d:() => g.drawImage(im, x * TL - ox - 12, y * TL - oy - 44)}); } }
+  if (m.autoral && m._fundo) for (const p of pecasVisiveis(m, ox, oy, vw, vh, L)) lista.push({y:p.y, d:() => desenharPeca(g, p.o, ox, oy, p.alfa)});
+  for (let y = Math.max(0, y0); y <= Math.min(IH - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(IW - 1, x1); x++) { const t = m.g[y * IW + x]; if (m.autoral && m._fundo && (t === B.ARVORE || t === B.OBJ)) continue; if (t === B.ARVORE || t === B.PEDRA) { const im = objIlha(t, m.th, Math.floor(hashI(x, y, 5) * 3)); lista.push({y:y + .9, d:() => g.drawImage(im, x * TL - ox - 12, y * TL - oy - 44)}); } }
   for (const e of Ilha.ents) if (e.vivo && e.x > x0 - 2 && e.x < x1 + 2 && e.y > y0 - 2 && e.y < y1 + 3) { if (e._dor > 0) e._dor -= dt; lista.push({y:e.y, d:() => desenharInimigo(g, e, e.x * TL - ox, e.y * TL - oy, tm, e === Ilha.alvo)}); }
   if (L && (!L.down || (Ilha.nocaute > 0 && Folhas.de(L.id)))) lista.push({y:L.y, d:() => desenharMembro(g, L, L.x * TL - ox, L.y * TL - oy, tm, true)});
   lista.sort((a, b) => a.y - b.y).forEach(o => o.d());
@@ -171,7 +174,7 @@ function desenharIlha(cv, g, dt) {
 function visaoIlha(i, S) {
   const m = gerarIlha(i), Z = 12, c = document.createElement('canvas'); c.width = IW * Z; c.height = IH * Z; const x = c.getContext('2d');
   x.drawImage(fundoIlha(m, Z), 0, 0);
-  for (let y = 0; y < IH; y++) for (let X = 0; X < IW; X++) { const t = m.g[y * IW + X]; if (t === B.ARVORE) { x.fillStyle = sombraCor(m.th.copa, .9); x.beginPath(); x.arc(X * Z + 6, y * Z + 6, 5.5, 0, 7); x.fill(); } else if (t === B.PEDRA) { x.fillStyle = m.th.rocha; x.fillRect(X * Z + 2, y * Z + 3, 8, 7); } }
+  if (!(m.autoral && m._fundo)) for (let y = 0; y < IH; y++) for (let X = 0; X < IW; X++) { const t = m.g[y * IW + X]; if (t === B.ARVORE) { x.fillStyle = sombraCor(m.th.copa, .9); x.beginPath(); x.arc(X * Z + 6, y * Z + 6, 5.5, 0, 7); x.fill(); } else if (t === B.PEDRA) { x.fillStyle = m.th.rocha; x.fillRect(X * Z + 2, y * Z + 3, 8, 7); } }
   // áreas fechadas ficam na neblina
   const atual = i === S.ilha;
   [0, 1, 2, 3].forEach(z => { if (zonaAberta(S, i, z) && i <= S.liberada) return; const x0 = (z ? PALICADA_X[z - 1] + 1 : ZX[0]) * Z, x1 = (z < 3 ? PALICADA_X[z] : IW) * Z; x.fillStyle = '#06111b99'; x.fillRect(x0, 0, x1 - x0, IH * Z); });
