@@ -12,7 +12,7 @@ const ESPERADO = ['Personagem', 'Tripulação', 'Inventário', 'Habilidades', 'E
 
 (async () => {
   const b = await chromium.launch(), erros = [];
-  const nova = async (w, h) => { const p = await b.newPage({viewport: {width: w, height: h}});
+  const nova = async (w, h) => { const p = await b.newPage({viewport: {width: w, height: h}}); await p.route(/fonts\.(gstatic|googleapis)\.com/, r => r.fulfill({status: 200, contentType: 'text/css', body: ''})); // fontes remotas (só do canvas) podem travar as capturas sem rede estável
     p.on('pageerror', e => erros.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !m.text().includes('willReadFrequently')) erros.push(m.text()); });
     await p.goto(URL); await p.waitForTimeout(400); await p.click('[data-a="capitao"]');
     await p.waitForFunction(() => Ilha.m && Ilha.m._fundo, null, {timeout: 120000}); await p.waitForTimeout(500); return p; };
