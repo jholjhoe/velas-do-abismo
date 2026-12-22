@@ -220,9 +220,12 @@ Folhas.processarInimigo = function (img) {
   }
   return {cv:out, corpo:corpo || C * .8, icone};
 };
+// Quadros de cada animação: os do padrão (FOLHA_INIM.quadros), trocados pelos que o inimigo tiver em "quadros" no cadastro.
+// Ex.: quadros:{derrota:[16,17,18]} termina a queda no 3º quadro (o último fica na tela até sumir).
+Folhas.quadrosInimigo = tipo => { const q = (INIMIGOS[tipo] || {}).quadros; return q ? {...FOLHA_INIM.quadros, ...q} : FOLHA_INIM.quadros; };
 // Quadro do inimigo agora: [índice, opacidade].
 Folhas.quadroInimigo = function (e, agora) {
-  const F = FOLHA_INIM, Q = F.quadros, em = (t0, fps, q) => Math.floor((agora - t0) / 1000 * fps), q = (k, i) => Q[k][Math.min(Q[k].length - 1, i)];
+  const F = FOLHA_INIM, Q = Folhas.quadrosInimigo(e.tipo), em = (t0, fps, q) => Math.floor((agora - t0) / 1000 * fps), q = (k, i) => Q[k][Math.min(Q[k].length - 1, i)];
   if (!e.vivo) { const i = em(e.morteT || agora, F.fps.derrota), resto = F.morte * 1000 - (agora - (e.morteT || agora)); return [q('derrota', i), Math.max(0, Math.min(1, resto / 300))]; }
   if (agora - (e.atkT || 0) < Q.ataque.length / F.fps.ataque * 1000) return [q('ataque', em(e.atkT, F.fps.ataque)), 1];
   if (agora - (e.dorT || 0) < Q.dor.length / F.fps.dor * 1000) return [q('dor', em(e.dorT, F.fps.dor)), 1];
