@@ -80,6 +80,13 @@ const res = [], ok = (nome, passou, info) => { res.push({nome, passou: !!passou,
 
   const cp = await p.evaluate(() => { const P = PODERES[INIMIGOS.caranguejo.poder], S = Motor.S; let e; for (let k = 0; k < 200 && (!e || e.tipo !== 'caranguejo'); k++) e = novoInimigo(S, 0); return {nome: P.nome, anim: P.anim, alc: e.alc, chefe: !!INIMIGOS.cascalho.folha}; });
   ok('Caranguejo: poder "Pinça", impacto, corpo a corpo 1,2; chefe Barão Cascalho sem folha (inalterado)', cp.nome === 'Pinça' && cp.anim === 'impacto' && cp.alc === 1.2 && !cp.chefe, cp);
+  const jv = await p.evaluate(() => { const P = PODERES[INIMIGOS.javali.poder], S = Motor.S; let e; for (let k = 0; k < 400 && (!e || e.tipo !== 'javali'); k++) e = novoInimigo(S, 0); return {nome: P.nome, anim: P.anim, alc: e.alc, queda: Folhas.quadrosInimigo('javali').derrota.length}; });
+  ok('Javali: poder "Investida", impacto, corpo a corpo 1,2; queda com 4 quadros', jv.nome === 'Investida' && jv.anim === 'impacto' && jv.alc === 1.2 && jv.queda === 4, jv);
+  // Vila: todos os tipos da lista nascem com a mesma chance (1/n), em qualquer nível 1–5
+  const dist = await p.evaluate(() => { const S = Motor.S, L = ILHAS[S.ilha].inimigos, c = {}, nv = {}; for (let k = 0; k < 30000; k++) { const e = novoInimigo(S, 0); c[e.tipo] = (c[e.tipo] || 0) + 1; nv[e.tipo] = nv[e.tipo] || new Set(); nv[e.tipo].add(e.nivel); }
+    return {lista: L, pct: Object.fromEntries(Object.entries(c).map(([t, n]) => [t, +(n / 300).toFixed(1)])), niveis: Object.fromEntries(Object.entries(nv).map(([t, s]) => [t, [...s].sort().join('')]))}; });
+  const alvo = 100 / dist.lista.length;
+  ok(`Vila: ${dist.lista.length} tipos com chance igual (${alvo.toFixed(1)}% cada, ±1,5) e níveis 1–5 em todos`, Object.keys(dist.pct).length === dist.lista.length && Object.values(dist.pct).every(v => Math.abs(v - alvo) < 1.5) && Object.values(dist.niveis).every(v => v === '12345'), dist);
   // Ícones nas janelas: Mapa
   await p.evaluate(() => { location.hash = '#mapa'; }); await p.waitForTimeout(800);
   const ic = await p.evaluate(() => [...document.querySelectorAll('.inims span')].map(s => ({nome: s.title, img: !!s.querySelector('img.ico-inim'), svg: !!s.querySelector('svg')})));

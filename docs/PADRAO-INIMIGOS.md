@@ -7,6 +7,13 @@ no acabamento e na ordem das animações):
 | --- | --- | --- | --- | --- |
 | Humanoides | Grumete rival | `img/inimigos/grumete-folha.png` | 100 px | de lado, virado para a direita; corpo ocupa ~82% da célula |
 | Criaturas | Caranguejo-pedra | `img/inimigos/caranguejo-folha.png` | 50 px | de frente (natural para criatura larga); altura baixada porque é largo (~77 px de largura); queda termina no 3º quadro, de barriga para cima |
+| Quadrúpedes | Javali selvagem | `img/inimigos/javali-folha.png` | 70 px | de perfil, virado para a direita; ~90 px de largura; queda padrão de 4 quadros |
+
+## Chance de nascimento na Vila
+
+O tipo de cada monstro é sorteado com chance igual entre os tipos da lista `inimigos` da ilha (`ILHAS` em `js/dados.js`).
+Ao integrar um inimigo novo, basta incluir o ID na lista: com 3 tipos é 1/3 cada; com os 8, 12,5% cada.
+O nível (1–5) é sorteado à parte, pelos pesos do mapa, igual para todos os tipos. O teste confere as duas coisas.
 
 Criaturas largas: escolha a `altura` olhando a largura também, para não ficarem com mais volume que um humanoide. A especificação completa (prompt base do Gemini
 e checklist) está no documento "Especificação dos inimigos da Vila do Moinho".
@@ -63,5 +70,5 @@ node ferramentas/testar-inimigos.js 8765
 
 Testa cada inimigo com `folha`: tamanho, pés nos 20 quadros, verde que sobrou, restos de grade, altura na tela,
 espelho, linha de cada estado, ordem do ataque e da queda, tempo da queda, ícone, e a janela Mapa.
-Resultado com Grumete e Caranguejo-pedra: 29/29 (inclui morte e renascimento ao vivo de cada um).
+Resultado com Grumete, Caranguejo-pedra e Javali selvagem: 43/43 (inclui morte e renascimento ao vivo de cada um).
 Uma ponta de pinça ou arma encostando na borda da célula é aceita; só uma faixa contínua (resto de linha) reprova.

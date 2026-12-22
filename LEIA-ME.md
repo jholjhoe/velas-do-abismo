@@ -24,7 +24,7 @@ Jogo idle de piratas, de navegador, separado do Grimório Errante. Abra `index.h
 | `js/desenho-ilha.js` | desenha a ilha, árvores, personagens e o minimapa |
 | `js/efeitos.js` | as animações de cada tipo de poder |
 | `js/arte.js` | desenhos SVG (retratos, inimigos, barco, ilhas) usados quando não há imagem |
-| `img/inimigos/` | folhas de sprites dos inimigos (4×5, padrão em `docs/PADRAO-INIMIGOS.md`; referências: Grumete rival e Caranguejo-pedra) |
+| `img/inimigos/` | folhas de sprites dos inimigos (4×5, padrão em `docs/PADRAO-INIMIGOS.md`; referências: Grumete rival, Caranguejo-pedra e Javali selvagem) |
 | `js/telas.js` | as telas e o laço do jogo |
 | `js/salvar.js` | onde o progresso fica (hoje no navegador) |
 

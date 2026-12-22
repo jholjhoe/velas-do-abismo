@@ -228,6 +228,7 @@ const INIMIGOS = {
   grumete:   {nome:'Grumete rival',      corpo:'pirata',     poder:'porretada', cor:'#7a5a3a', imagem:'', folha:'img/inimigos/grumete-folha.png', altura:100},
   pistoleiro:{nome:'Pistoleiro do cais', corpo:'pirata',     poder:'tiro',   cor:'#4a5a6a', imagem:''},
   caranguejo:{nome:'Caranguejo-pedra',   corpo:'caranguejo', poder:'impactoInim', cor:'#c4553a', imagem:'', folha:'img/inimigos/caranguejo-folha.png', altura:50, quadros:{derrota:[16,17,18]}},
+  javali:    {nome:'Javali selvagem',    corpo:'pirata',     poder:'investidaInim', cor:'#6a4a2a', imagem:'', folha:'img/inimigos/javali-folha.png', altura:70}, // corpo: só reserva até a folha carregar
   enguia:    {nome:'Enguia-faísca',      corpo:'enguia',     poder:'trovao', cor:'#3aa88a', imagem:''},
   cacador:   {nome:'Caçador de recompensas', corpo:'pirata', poder:'espada', cor:'#2b3a2a', imagem:''},
   polvo:     {nome:'Polvo-tinteiro',     corpo:'polvo',      poder:'tinta',  cor:'#8a3a7a', imagem:''},
@@ -246,6 +247,7 @@ const INIMIGOS = {
 // Poderes que só inimigos usam (reaproveitam as animações).
 PODERES.impactoInim = {nome:'Pinça',  anim:'impacto', cor:'#ffb38a', cor2:'#c4553a', area:false, efeito:''};
 PODERES.corteInim   = {nome:'Mordida',anim:'garra',   cor:'#ffffff', cor2:'#8ab0c0', area:false, efeito:''};
+PODERES.investidaInim = {nome:'Investida', anim:'impacto', cor:'#ffd9a8', cor2:'#7a5a3a', area:false, efeito:''};
 PODERES.porretada   = {nome:'Porretada', anim:'impacto', cor:'#ffe08a', cor2:'#a8743a', area:false, efeito:''};
 
 // Folhas de sprites dos inimigos (padrão oficial; referências: Grumete rival e Caranguejo-pedra, docs/PADRAO-INIMIGOS.md).
@@ -263,7 +265,7 @@ const FOLHA_INIM = {cel:256, cols:4, linhas:5,
 // inimigos: quem aparece nas etapas; chefe: quem guarda a etapa 10.
 const MARES = [
   {nome:'Mar das Gaivotas', cor:'#2f8fb8', desc:'Águas calmas, portos pequenos e piratas de primeira viagem.', ilhas:[
-    {nome:'Porto Salgado',       x:110, y:420, inimigos:['grumete','caranguejo'],          chefe:'grumete'},
+    {nome:'Porto Salgado',       x:110, y:420, inimigos:['grumete','caranguejo','javali'], chefe:'grumete'},
     {nome:'Farol Torto',         x:290, y:300, inimigos:['grumete','pistoleiro'],          chefe:'pistoleiro'},
     {nome:'Recife das Garrafas', x:470, y:430, inimigos:['caranguejo','enguia'],           chefe:'cascalho'},
     {nome:'Vila Maré-Baixa',     x:660, y:250, inimigos:['pistoleiro','cacador'],          chefe:'cacador'},
