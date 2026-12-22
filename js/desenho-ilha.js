@@ -144,8 +144,9 @@ function desenharIlha(cv, g, dt) {
   const ox = Math.round(CAM.x), oy = Math.round(CAM.y);
   g.fillStyle = m.th.agua2; g.fillRect(0, 0, vw, vh);
   g.drawImage(fundoIlha(m), -ox, -oy);
-  // brilho da água
-  g.fillStyle = '#ffffff10'; for (let k = 0; k < 14; k++) { const wx = ((k * 173 + tm * 20) % (IW * TL)) - ox, wy = ((k * 97) % (IH * TL)) - oy; if (tipoI(m, Math.floor((wx + ox) / TL), Math.floor((wy + oy) / TL)) === B.AGUA) g.fillRect(wx, wy, 18, 2); }
+  // brilho da água (ilhas autorais: água animada com as peças do atlas)
+  if (m.autoral && m._fundo) aguaAnimada(g, m, ox, oy, vw, vh, tm);
+  else { g.fillStyle = '#ffffff10'; for (let k = 0; k < 14; k++) { const wx = ((k * 173 + tm * 20) % (IW * TL)) - ox, wy = ((k * 97) % (IH * TL)) - oy; if (tipoI(m, Math.floor((wx + ox) / TL), Math.floor((wy + oy) / TL)) === B.AGUA) g.fillRect(wx, wy, 18, 2); } }
   // paliçadas fechadas / abertas
   PALICADA_X.forEach((px, k) => { const aberto = zonaAberta(S, S.ilha, k + 1);
     for (let d = -1; d <= 1; d++) { const sx = px * TL - ox, sy = (m.gy[k] + d) * TL - oy;
@@ -157,7 +158,7 @@ function desenharIlha(cv, g, dt) {
   // objetos e personagens em ordem de altura
   const x0 = Math.floor(ox / TL) - 1, y0 = Math.floor(oy / TL) - 1, x1 = x0 + Math.ceil(vw / TL) + 2, y1 = y0 + Math.ceil(vh / TL) + 3, lista = [];
   if (m.autoral && m._fundo) for (const p of pecasVisiveis(m, ox, oy, vw, vh, L)) lista.push({y:p.y, d:() => desenharPeca(g, p.o, ox, oy, p.alfa)});
-  for (let y = Math.max(0, y0); y <= Math.min(IH - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(IW - 1, x1); x++) { const t = m.g[y * IW + x]; if (m.autoral && m._fundo && (t === B.ARVORE || t === B.OBJ)) continue; if (t === B.ARVORE || t === B.PEDRA) { const im = objIlha(t, m.th, Math.floor(hashI(x, y, 5) * 3)); lista.push({y:y + .9, d:() => g.drawImage(im, x * TL - ox - 12, y * TL - oy - 44)}); } }
+  for (let y = Math.max(0, y0); y <= Math.min(IH - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(IW - 1, x1); x++) { const t = m.g[y * IW + x]; if (m.autoral && m._fundo && (t === B.ARVORE || t === B.OBJ || t === B.PEDRA)) continue; if (t === B.ARVORE || t === B.PEDRA) { const im = objIlha(t, m.th, Math.floor(hashI(x, y, 5) * 3)); lista.push({y:y + .9, d:() => g.drawImage(im, x * TL - ox - 12, y * TL - oy - 44)}); } }
   for (const e of Ilha.ents) if (e.vivo && e.x > x0 - 2 && e.x < x1 + 2 && e.y > y0 - 2 && e.y < y1 + 3) { if (e._dor > 0) e._dor -= dt; lista.push({y:e.y, d:() => desenharInimigo(g, e, e.x * TL - ox, e.y * TL - oy, tm, e === Ilha.alvo)}); }
   if (L && (!L.down || (Ilha.nocaute > 0 && Folhas.de(L.id)))) lista.push({y:L.y, d:() => desenharMembro(g, L, L.x * TL - ox, L.y * TL - oy, tm, true)});
   lista.sort((a, b) => a.y - b.y).forEach(o => o.d());

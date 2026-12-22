@@ -4,8 +4,8 @@
 // o terreno vem das letras do arquivo, as colisões vêm do terreno + base dos objetos,
 // e o desenho usa as imagens recortadas do atlas (img/mapas/<pasta>/...).
 // Continua valendo tudo das outras ilhas: cais, 3 áreas com paliçada e portão, covil do chefe.
-// Camadas: água → areia (com espuma) → grama → terra → pedra → penhascos → peças planas (doca,
-// hortas, barcos) → muros. Objetos altos (casas, árvores, cercas...) entram na ordem de
+// Camadas: água (funda, ondas, rasa, espuma) → areia → grama com manchas → caminhos → calçamento →
+// penhascos → peças planas (doca, hortas, flores...) → sombras. Objetos altos (casas, árvores, cercas...) entram na ordem de
 // profundidade junto com personagens e inimigos (js/desenho-ilha.js).
 // =====================================================================
 
@@ -71,13 +71,69 @@ const MAPA_SPRITES = {
   'ancora':             {arq:'decoracao/ancora', pe:[1, 1], dy:4, esc:.5},
   'rede':               {arq:'decoracao/rede', area:[2, 1], plano:true, esc:.5}
 };
-// Texturas do chão: arquivo e recorte [x, y, l, a] em fração da imagem (só o miolo, sem bordas de outro terreno).
-const MAPA_CHAO = {
-  agua:  ['terreno/agua-1', [.02, .02, .96, .96]], areia: ['terreno/areia-1', [.02, .02, .96, .96]],
-  grama: ['terreno/grama-1', [.02, .02, .96, .96]], grama2: ['terreno/grama-3', [.02, .02, .96, .96]],
-  terra: ['terreno/trilha-cruz-1', [.36, .34, .28, .32]], pedra: ['terreno/pedra-1', [.02, .02, .96, .96]],
-  rocha: ['penhascos/penhasco-areia-esq', [.05, .2, .9, .42], .9], muro: ['cercas/muro-pedra-v', [0, 0, 1, 1]]
+// Peças dos atlas de refinamento (ferramentas/recortar-pecas.py). V = bloqueia a base; P = plana (pintada no chão, não bloqueia).
+const V = (arq, esc, pe = [1, 1], o = {}) => ({arq, esc, pe, dy:4, ...o});
+const P = (arq, esc, area = [1, 1], o = {}) => ({arq, esc, area, plano:true, ...o});
+Object.assign(MAPA_SPRITES, {
+  'arvore-grande':   V('vegetacao/arvore-grande', .55, [2, 1], {dy:8}), 'arvore-escura': V('vegetacao/arvore-escura', .55, [1, 1], {dy:8}),
+  'arvore-jovem':    V('vegetacao/arvore-jovem', .55, [1, 1], {dy:8}),  'arvore-laranja': V('vegetacao/arvore-laranja', .52, [1, 1], {dy:8}),
+  'arvore-limao':    V('vegetacao/arvore-limao', .52, [1, 1], {dy:8}),  'arvore-alta': V('vegetacao/arvore-alta', .6, [1, 1], {dy:8}),
+  'arvore-cipo':     V('vegetacao/arvore-cipo', .55, [2, 1], {dy:8}),
+  'palmeira-3':      V('vegetacao/palmeira-3', .42, [1, 1], {dy:6}),   'palmeira-4': V('vegetacao/palmeira-4', .42, [1, 1], {dy:6}),
+  'palmeira-pequena':V('vegetacao/palmeira-pequena', .42, [1, 1], {dy:6}), 'palmeira-torta': V('vegetacao/palmeira-torta', .42, [1, 1], {dy:6}),
+  'palmeira-baixa':  V('vegetacao/palmeira-baixa', .36, [1, 1], {dy:6}), 'palmeira-dupla-2': V('vegetacao/palmeira-dupla-2', .42, [2, 1], {dy:6}),
+  'arbusto-3':       V('vegetacao/arbusto-3', .32), 'arbusto-4': V('vegetacao/arbusto-4', .32), 'arbusto-5': V('vegetacao/arbusto-5', .32),
+  'arbusto-flor-branca': V('vegetacao/arbusto-flor-branca', .3), 'arbusto-flor-rosa': V('vegetacao/arbusto-flor-rosa', .3),
+  'arbusto-seco':    V('vegetacao/arbusto-seco', .32), 'arbusto-largo': V('vegetacao/arbusto-largo', .34, [2, 1]),
+  'samambaia-1':     V('vegetacao/samambaia-1', .3, [1, 1], {passa:true}), 'samambaia-2': V('vegetacao/samambaia-2', .3, [1, 1], {passa:true}),
+  'folhagem':        V('vegetacao/folhagem', .28, [1, 1], {passa:true}), 'capim-alto': V('vegetacao/capim-alto', .3, [1, 1], {passa:true}),
+  'capim-seco':      V('vegetacao/capim-seco', .26, [1, 1], {passa:true}), 'capim-8': V('vegetacao/capim-8', .3, [1, 1], {passa:true}),
+  'margaridas':      P('vegetacao/margaridas', .28), 'flores-laranja': P('vegetacao/flores-laranja', .28), 'margarida-2': P('vegetacao/margarida-2', .3),
+  'margarida-3':     P('vegetacao/margarida-3', .3), 'flor-amarela': P('vegetacao/flor-amarela', .3), 'flor-vermelha': P('vegetacao/flor-vermelha', .3),
+  'trevos-1':        P('vegetacao/trevos-1', .3), 'trevos-2': P('vegetacao/trevos-2', .3), 'tufo-1': P('vegetacao/tufo-1', .32),
+  'tufo-2':          P('vegetacao/tufo-2', .32), 'tufo-3': P('vegetacao/tufo-3', .32), 'musgo-1': P('vegetacao/musgo-1', .3),
+  'musgo-2':         P('vegetacao/musgo-2', .3, [2, 1]), 'suculenta': P('vegetacao/suculenta', .3), 'trepadeira': P('vegetacao/trepadeira', .3),
+  'rocha-grande':    V('pedras/rocha-grande', .3, [2, 1]), 'rocha-media': V('pedras/rocha-media', .28), 'rochas-grupo': V('pedras/rochas-grupo', .3, [2, 1]),
+  'rocha-chata':     V('pedras/rocha-chata', .28, [2, 1]), 'rocha-grama': V('pedras/rocha-grama', .3, [2, 1]), 'rocha-musgo': V('pedras/rocha-musgo', .3),
+  'rocha-limite':    V('pedras/rocha-grande', .26, [1, 1], {sombra:'sombra-rocha'}), 'rochas-limite': V('pedras/rochas-grupo', .26),
+  'rochas-areia':    V('pedras/rochas-areia', .28, [2, 1]), 'laje-musgo': V('pedras/laje-musgo', .3, [2, 1]),
+  'seixos':          P('pedras/seixos', .24), 'pedrinhas': P('pedras/pedrinhas', .24), 'pisantes': P('pedras/pisantes', .26),
+  'monte-terra':     P('pedras/monte-terra', .26, [2, 1]), 'monte-terra-2': P('pedras/monte-terra-2', .26, [2, 1]),
+  'tronco-musgo':    V('madeira/tronco-musgo', .28, [2, 1]), 'tronco-oco': V('madeira/tronco-oco', .28, [2, 1]), 'tora': V('madeira/tora', .26, [2, 1]),
+  'toco':            V('madeira/toco', .26), 'toco-machado': V('madeira/toco-machado', .26), 'tronco-morto': V('madeira/tronco-morto', .32),
+  'galho':           P('madeira/galho', .26, [2, 1]), 'raizes': P('madeira/raizes', .28, [2, 1]), 'madeira-praia': P('madeira/madeira-praia', .26, [2, 1]),
+  'lenha-pilha':     V('madeira/lenha-pilha', .26, [2, 1]),
+  'cerca-quebrada':  V('cercas/cerca-quebrada', .3), 'estacas-agua': P('agua/estacas', .32, [3, 2]), 'pedras-submersas': P('agua/pedras-submersas', .3, [4, 2], {alfa:.7}),
+  'algas':           P('agua/algas', .3, [2, 1])
+});
+// Sombras projetadas (atlas de sombras): largura da silhueta e pé (base da silhueta) dentro do recorte, em px do atlas.
+const MAPA_SOMBRAS = {
+  'sombra-palmeira':[242, 118, 33], 'sombra-palmeira-dupla':[335, 36, 110], 'sombra-palmeira-2':[220, 69, 40], 'sombra-arvore-grande':[378, 97, 154],
+  'sombra-arvore':[248, 49, 104], 'sombra-arvore-pequena':[165, 28, 23], 'sombra-arvore-alta':[186, 19, 86], 'sombra-moinho':[286, 81, 75],
+  'sombra-casa-varanda':[463, -34, 121], 'sombra-casa':[360, -30, 94], 'sombra-casa-pequena':[249, 7, 76], 'sombra-galpao':[236, 2, 66], 'sombra-rocha':[296, 104, 90]
 };
+// qual sombra cada peça usa (as demais peças que bloqueiam ganham uma elipse suave)
+for (const [som, nomes] of Object.entries({
+  'sombra-palmeira':['palmeira-1', 'palmeira-3', 'palmeira-4', 'palmeira-torta'], 'sombra-palmeira-2':['palmeira-2', 'palmeira-pequena', 'palmeira-baixa'],
+  'sombra-palmeira-dupla':['palmeira-dupla', 'palmeira-dupla-2'], 'sombra-arvore-grande':['arvore-grande', 'arvore-cipo'],
+  'sombra-arvore':['arvore-1', 'arvore-2', 'arvore-escura', 'arvore-laranja', 'arvore-limao'], 'sombra-arvore-pequena':['arvore-3', 'arvore-jovem'],
+  'sombra-arvore-alta':['arvore-alta'], 'sombra-moinho':['moinho'], 'sombra-casa-varanda':['casa-palha-varanda', 'taverna'],
+  'sombra-casa':['casa-telha', 'casa-palha'], 'sombra-casa-pequena':['casa-palha-pequena'], 'sombra-galpao':['galpao', 'telheiro'],
+  'sombra-rocha':['rocha-grande', 'rochas-grupo', 'rocha-grama', 'rocha-limite']})) for (const n of nomes) MAPA_SPRITES[n].sombra = som;
+// Peças animadas na água (aparecem e somem em ciclo): ondulações, espuma, ondinhas.
+const MAPA_ONDAS = ['agua/ondulacao-1', 'agua/ondulacao-2', 'agua/espuma-1', 'agua/espuma-2', 'agua/onda-pequena'];
+// Texturas do chão: arquivo, recorte [x, y, l, a] em fração da imagem (só o miolo) e escala opcional.
+const MAPA_CHAO = {
+  agua:['agua/agua-funda', [.02, .02, .96, .96]], rasa:['agua/agua-rasa', [.02, .02, .96, .96]], ondas:['agua/agua-calma', [.02, .02, .96, .96]],
+  areia:['terreno/t-areia-lisa', [.03, .03, .94, .94]], areiaOndas:['terreno/t-areia-ondas', [.03, .03, .94, .94]],
+  areiaPedras:['terreno/t-areia-pedrinhas', [.03, .03, .94, .94]], areiaConchas:['terreno/t-areia-conchas', [.03, .03, .94, .94]],
+  grama:['terreno/t-grama-lisa', [.03, .03, .94, .94]], grama2:['terreno/grama-3', [.02, .02, .96, .96]], gramaTrevo:['terreno/t-grama-trevos', [.03, .03, .94, .94]],
+  gramaFlor:['terreno/t-grama-flores', [.03, .03, .94, .94]], gramaSeca:['terreno/t-grama-seca', [.03, .03, .94, .94]],
+  gramaPedra:['terreno/t-grama-pedrinhas', [.03, .03, .94, .94]], gramaGalho:['terreno/t-grama-galhos', [.03, .03, .94, .94]],
+  terra:['terreno/t-terra-cruz', [.3, .3, .4, .4], 1], cascalho:['terreno/t-cascalho', [.3, .06, .4, .88], .8], pedra:['terreno/t-calcada', [.02, .02, .96, .96], .5]
+};
+// Penhascos desenhados em faixas com as peças do atlas (bordas esfumadas para casar com a grama do mapa).
+const MAPA_PENHASCO = {meio:['penhascos/pen-meio-1', 'penhascos/pen-meio-2', 'penhascos/pen-canto-2'], esq:'penhascos/pen-fim-esq', dir:'penhascos/pen-fim-dir', escada:'penhascos/pen-escada'};
 const CHAR_B = {'~':B.AGUA, '.':B.AREIA, ',':B.GRAMA, ':':B.TRILHA, '=':B.TRILHA, '^':B.PENHASCO, F:B.ARVORE, D:B.CAIS, W:B.ROCHA, G:B.PORTAO, A:B.ARENA, o:B.PEDRA};
 
 // ---------------- imagens ----------------
@@ -112,7 +168,14 @@ function gerarAutoral(i) {
   const spawns = [[], [], [], []];
   (cfg.combate || []).forEach((rets, z) => { for (const [x0, y0, x1, y1] of rets) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = id(x, y);
     if (x >= 0 && y >= 0 && x < IW && y < IH && alc[k] && [B.GRAMA, B.AREIA, B.TRILHA].includes(g[k]) && zonaX(x) === z && x > ZX[z] + 1 && livre(x, y)) spawns[z].push([x + .5, y + .5]); } });
-  return {i, g, th, gy:cfg.gy, spawns, autoral:cfg, chao, objs};
+  // distância (em blocos) até a água para a terra, e até a terra para a água: decide areia molhada, água rasa e ondas
+  const dist = alvo => { const d = new Float32Array(IW * IH).fill(99), f = []; for (let k = 0; k < IW * IH; k++) if (alvo(chao[k])) { d[k] = 0; f.push(k); }
+    for (let q = 0; q < f.length; q++) { const k = f[q], x = k % IW, y = (k / IW) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, n = ny * IW + nx; if (nx >= 0 && ny >= 0 && nx < IW && ny < IH && d[n] > d[k] + 1) { d[n] = d[k] + 1; f.push(n); } } } return d; };
+  const dAgua = dist(c => c === '~'), dTerra = dist(c => c !== '~' && c !== 'D');
+  const ondas = []; for (let k = 0; k < IW * IH; k++) if (dTerra[k] >= 1 && dTerra[k] <= 4 && hashI(k % IW, (k / IW) | 0, 41) > .86) ondas.push({x:k % IW + .5, y:((k / IW) | 0) + .5, f:hashI(k, 3, 42), im:imgMapa(cfg, MAPA_ONDAS[(k * 7) % MAPA_ONDAS.length])});
+  for (const v of Object.values(MAPA_PENHASCO).flat()) imgMapa(cfg, v);
+  for (const n of new Set(objs.map(o => o.S.sombra).filter(Boolean))) imgMapa(cfg, 'sombras/' + n);
+  return {i, g, th, gy:cfg.gy, spawns, autoral:cfg, chao, objs, dAgua, dTerra, ondas};
 }
 const tipoAut = (g, x, y) => x < 0 || y < 0 || x >= IW || y >= IH ? B.AGUA : g[y * IW + x];
 
@@ -131,7 +194,7 @@ function mascaraMapa(m, teste, {limiar = .5, amp = .3, suave = .08, sem = 1, dx 
   const P = document.createElement('canvas'); P.width = IW; P.height = IH; const p = P.getContext('2d'), d = p.createImageData(IW, IH);
   for (let k = 0; k < IW * IH; k++) if (teste(m.chao[k], k)) { d.data[k * 4 + 3] = 255; d.data[k * 4] = d.data[k * 4 + 1] = d.data[k * 4 + 2] = 255; }
   p.putImageData(d, 0, 0);
-  const F = 10, M = document.createElement('canvas'); M.width = IW * F; M.height = IH * F; const mx = M.getContext('2d');
+  const F = 6, M = document.createElement('canvas'); M.width = IW * F; M.height = IH * F; const mx = M.getContext('2d');
   mx.imageSmoothingEnabled = true; mx.imageSmoothingQuality = 'high'; mx.drawImage(P, 0, 0, IW, IH, 0, 0, IW * F, IH * F);
   const md = mx.getImageData(0, 0, M.width, M.height), a = md.data;
   for (let y = 0; y < M.height; y++) for (let x = 0; x < M.width; x++) { const k = (y * M.width + x) * 4;
@@ -148,53 +211,127 @@ function pintarMascara(dst, masc, fonte, alfa = 1, modo = 'source-over') {
   t.globalCompositeOperation = 'destination-in'; t.drawImage(masc, 0, 0);
   dst.save(); dst.globalAlpha = alfa; dst.globalCompositeOperation = modo; dst.drawImage(T, 0, 0); dst.restore();
 }
+const ruidoK = (k, e, sem) => ruidoI(k % IW, (k / IW) | 0, e, sem);
 function fundoAutoral(m) {
-  const cfg = m.autoral, T = {}; for (const k in MAPA_CHAO) if (!(T[k] = k === 'muro' ? (pronta(imgMapa(cfg, MAPA_CHAO.muro[0])) && MAPA_IMG[cfg.pasta + MAPA_CHAO.muro[0]]) : texturaMapa(cfg, k))) return null;
-  if (m.objs.some(o => o.S.plano && !pronta(o.im))) return null;
+  const cfg = m.autoral, T = {}; for (const k in MAPA_CHAO) if (!(T[k] = texturaMapa(cfg, k))) return null;
+  if (m.objs.some(o => (o.S.plano || o.S.sombra) && !pronta(o.im)) || !Object.values(MAPA_PENHASCO).flat().every(a => pronta(imgMapa(cfg, a)))) return null;
+  if (m.objs.some(o => o.S.sombra && !pronta(imgMapa(cfg, 'sombras/' + o.S.sombra)))) return null;
   const C = document.createElement('canvas'); C.width = IW * TL; C.height = IH * TL; const x = C.getContext('2d');
-  const terra = c => c !== '~' && c !== 'D';
-  // 1. mar com água rasa perto da costa e espuma
+  const terra = c => c !== '~' && c !== 'D', dA = k => m.dAgua[k], dT = k => m.dTerra[k];
+  // 1. mar: água funda, ondas ao largo, água rasa (transparente, com fundo de areia) perto da costa e espuma
   x.fillStyle = x.createPattern(T.agua, 'repeat'); x.fillRect(0, 0, C.width, C.height);
-  pintarMascara(x, mascaraMapa(m, terra, {limiar:.12, amp:.2, suave:.5, sem:3}), '#8ff0e6', .35);
-  pintarMascara(x, mascaraMapa(m, terra, {limiar:.03, amp:.1, suave:.9, sem:4}), '#0a3a5a', .18, 'source-atop');
-  pintarMascara(x, mascaraMapa(m, terra, {limiar:.36, amp:.32, suave:.06, sem:5}), '#ffffff', .75);
-  // 2. areia em toda a terra firme
-  pintarMascara(x, mascaraMapa(m, terra, {limiar:.46, amp:.32, suave:.06, sem:5}), T.areia);
-  pintarMascara(x, mascaraMapa(m, terra, {limiar:.46, amp:.32, suave:.35, sem:5}), '#6b5a3a', .12, 'source-atop');
-  // 3. grama (com manchas de outra grama para quebrar a repetição), mais escura perto da mata
+  pintarMascara(x, mascaraMapa(m, (c, k) => !terra(c) && dT(k) > 5 && ruidoK(k, 7, 31) > .45, {limiar:.5, amp:.5, suave:.6, sem:32}), T.ondas, .5);
+  pintarMascara(x, mascaraMapa(m, (c, k) => terra(c) || dT(k) <= 2, {limiar:.3, amp:.3, suave:.6, sem:3}), T.rasa, .85);
+  pintarMascara(x, mascaraMapa(m, terra, {limiar:.2, amp:.2, suave:.4, sem:3}), '#e8d29a', .25);
+  pintarMascara(x, mascaraMapa(m, terra, {limiar:.36, amp:.32, suave:.06, sem:5}), '#ffffff', .55);
+  // 2. areia: lisa por baixo, molhada junto à água, ondulada perto do mar e manchas de pedrinhas e conchas
+  const mAreia = mascaraMapa(m, terra, {limiar:.46, amp:.32, suave:.06, sem:5});
+  pintarMascara(x, mAreia, T.areia);
+  const sobreAreia = (teste, op) => { const t = mascaraMapa(m, (c, k) => terra(c) && teste(c, k), op); const c2 = t.getContext('2d'); c2.globalCompositeOperation = 'destination-in'; c2.drawImage(mAreia, 0, 0); return t; };
+  pintarMascara(x, sobreAreia((c, k) => dA(k) <= 3 && ruidoK(k, 5, 33) > .35, {limiar:.5, amp:.5, suave:.5, sem:34}), T.areiaOndas, .8);
+  pintarMascara(x, sobreAreia((c, k) => dA(k) > 2 && ruidoK(k, 4, 35) > .62, {limiar:.5, amp:.5, suave:.4, sem:36}), T.areiaPedras, .8);
+  pintarMascara(x, sobreAreia((c, k) => dA(k) >= 1 && dA(k) <= 4 && ruidoK(k, 3, 37) > .66, {limiar:.5, amp:.5, suave:.4, sem:38}), T.areiaConchas, .75);
+  pintarMascara(x, sobreAreia((c, k) => dA(k) <= 1, {limiar:.35, amp:.25, suave:.5, sem:39}), '#6b5530', .3, 'source-atop');
+  // 3. grama: lisa por baixo, manchas grandes de grama seca, trevos, flores, pedrinhas e galhos (sem padrão repetido)
   const verde = c => c === ',' || c === 'F' || c === 'o' || c === 'W' || c === '^';
-  const mg = mascaraMapa(m, verde, {limiar:.5, amp:.45, suave:.1, sem:7}); pintarMascara(x, mg, T.grama);
-  const manchas = mascaraMapa(m, (c, k) => verde(c) && ruidoI(k % IW, (k / IW) | 0, 4, 11) > .55, {limiar:.5, amp:.5, suave:.3, sem:12});
-  pintarMascara(x, manchas, T.grama2, .7);
-  pintarMascara(x, mascaraMapa(m, c => c === 'F', {limiar:.4, amp:.3, suave:.4, sem:8}), '#1d3a12', .38);
-  // 4. terra (trilhas, portões e arena) e 5. calçamento de pedra
-  pintarMascara(x, mascaraMapa(m, c => c === ':' || c === 'G' || c === 'A' || c === '=', {limiar:.5, amp:.35, suave:.1, sem:13}), T.terra);
-  pintarMascara(x, mascaraMapa(m, c => c === 'A', {limiar:.5, amp:.25, suave:.3, sem:14}), '#3a1e10', .28);
-  pintarMascara(x, mascaraMapa(m, c => c === '=', {limiar:.52, amp:.28, suave:.08, sem:15}), T.pedra);
-  // 6. penhascos: face de rocha, sombra embaixo, borda de grama por cima
-  const pen = c => c === '^';
-  pintarMascara(x, mascaraMapa(m, pen, {limiar:.5, amp:.2, suave:.25, sem:16, dy:26}), '#000', .35);
-  pintarMascara(x, mascaraMapa(m, pen, {limiar:.45, amp:.18, suave:.05, sem:16, dy:8}), T.rocha);
-  pintarMascara(x, mascaraMapa(m, pen, {limiar:.45, amp:.18, suave:.05, sem:16, dy:8}), '#2a1a0a', .2, 'source-atop');
-  const linhaTopo = (c, k) => c === '^' && m.chao[k - IW] !== '^';
-  pintarMascara(x, mascaraMapa(m, linhaTopo, {limiar:.6, amp:.4, suave:.05, sem:17, dy:-18}), '#16300c', .45);
-  pintarMascara(x, mascaraMapa(m, linhaTopo, {limiar:.6, amp:.4, suave:.05, sem:17, dy:-22}), T.grama);
-  // 7. luz e sombra suaves para não parecer tudo igual
-  pintarMascara(x, mascaraMapa(m, (c, k) => terra(c) && ruidoI(k % IW, (k / IW) | 0, 6, 21) > .58, {limiar:.5, amp:.4, suave:.8, sem:22}), '#fff3c4', .08);
-  // 8. muros das paliçadas (pedra empilhada)
-  const mu = T.muro, mw = mu.naturalWidth * MAPA_ESC, mh = mu.naturalHeight * MAPA_ESC;
-  PALICADA_X.forEach(px => { for (let y = 0; y < IH; y++) { if (m.chao[y * IW + px] !== 'W') continue; let y1 = y; while (y1 + 1 < IH && m.chao[(y1 + 1) * IW + px] === 'W') y1++;
-    const alt = (y1 - y + 1) * TL, n = Math.max(1, Math.round(alt / mh)), h = alt / n; for (let k = 0; k < n; k++) x.drawImage(mu, px * TL + (TL - mw) / 2, y * TL + k * h - 6, mw, h + 8); y = y1; } });
-  // 9. peças planas: doca, hortas, barcos
-  for (const o of m.objs) if (o.S.plano) desenharPeca(x, o, 0, 0);
+  pintarMascara(x, mascaraMapa(m, verde, {limiar:.5, amp:.45, suave:.12, sem:7}), T.grama);
+  const mancha = (tex, e, lim, sem, alfa = 1, extra = () => true) => pintarMascara(x, mascaraMapa(m, (c, k) => verde(c) && extra(k) && ruidoK(k, e, sem) > lim, {limiar:.5, amp:.55, suave:.45, sem:sem + 1}), T[tex], alfa);
+  mancha('grama2', 6, .55, 11, .55); mancha('gramaSeca', 9, .63, 41, .75); mancha('gramaTrevo', 4, .66, 43, .6);
+  mancha('gramaFlor', 3.5, .72, 45, .85); mancha('gramaPedra', 4, .7, 47, .8); mancha('gramaGalho', 3, .74, 49, .6, k => m.chao[k] === 'F' || dA(k) > 6);
+  pintarMascara(x, mascaraMapa(m, c => c === 'F', {limiar:.4, amp:.3, suave:.4, sem:8}), '#1d3a12', .32);
+  // 4. caminhos: borda gasta, terra batida com cascalho; calçamento com meio-fio de terra
+  const caminho = c => c === ':' || c === 'G' || c === 'A' || c === '=';
+  pintarMascara(x, mascaraMapa(m, caminho, {limiar:.38, amp:.4, suave:.25, sem:13}), '#4a3520', .22);
+  pintarMascara(x, mascaraMapa(m, caminho, {limiar:.5, amp:.38, suave:.12, sem:13}), T.terra);
+  pintarMascara(x, mascaraMapa(m, (c, k) => caminho(c) && ruidoK(k, 3, 51) > .55, {limiar:.55, amp:.5, suave:.35, sem:52}), T.cascalho, .55, 'source-atop');
+  pintarMascara(x, mascaraMapa(m, c => c === 'A', {limiar:.5, amp:.25, suave:.3, sem:14}), '#3a1e10', .25);
+  pintarMascara(x, mascaraMapa(m, c => c === '=', {limiar:.56, amp:.25, suave:.1, sem:15}), T.pedra);
+  pintarMascara(x, mascaraMapa(m, c => c === '=', {limiar:.56, amp:.25, suave:.5, sem:15}), '#2a2016', .12, 'source-atop');
+  // 5. luz suave (quebra a uniformidade de tom)
+  pintarMascara(x, mascaraMapa(m, (c, k) => terra(c) && ruidoK(k, 6, 21) > .58, {limiar:.5, amp:.4, suave:.8, sem:22}), '#fff3c4', .07);
+  pintarMascara(x, mascaraMapa(m, (c, k) => terra(c) && ruidoK(k, 8, 23) < .35, {limiar:.5, amp:.4, suave:.8, sem:24}), '#0b2a10', .07);
+  // 6. penhascos, 7. peças planas (doca, hortas, flores, pedrinhas...), 8. sombras projetadas
+  desenharPenhascos(x, m);
+  for (const o of m.objs) if (o.S.plano) desenharPeca(x, o, 0, 0, o.S.alfa);
+  desenharSombras(x, m);
+  // camadas animadas (usadas a cada quadro): espuma da costa e reflexo da água deslocado
+  m._espuma = mascaraMapa(m, terra, {limiar:.33, amp:.32, suave:.05, sem:5});
+  const R = document.createElement('canvas'); R.width = C.width; R.height = C.height; const r = R.getContext('2d');
+  r.fillStyle = r.createPattern(T.rasa, 'repeat'); r.translate(T.rasa.width / 4, T.rasa.height / 3); r.fillRect(-T.rasa.width, -T.rasa.height, C.width + T.rasa.width * 2, C.height + T.rasa.height * 2);
+  r.setTransform(1, 0, 0, 1, 0, 0); r.globalCompositeOperation = 'destination-out'; r.drawImage(mascaraMapa(m, terra, {limiar:.42, amp:.32, suave:.06, sem:5}), 0, 0);
+  m._reflexo = R;
   return C;
 }
+// Faixas de penhasco: cada trecho de '^' (linha de cima) recebe peças do atlas emendadas; rampas de terra viram escada.
+function penhascoPeca(cfg, arq, fades) {
+  const k = 'pen:' + arq + fades; if (MAPA_IMG[k]) return MAPA_IMG[k];
+  const im = imgMapa(cfg, arq), c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  x.globalCompositeOperation = 'destination-out';
+  const borda = (x0, y0, x1, y1, w, h) => { const gr = x.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, '#000'); gr.addColorStop(1, '#0000'); x.fillStyle = gr; x.fillRect(...w); };
+  borda(0, 0, 0, c.height * .2, [0, 0, c.width, c.height * .2]);                                       // topo: grama some na grama do mapa
+  borda(0, c.height, 0, c.height * .86, [0, c.height * .86, c.width, c.height * .14]);                 // pé: areia some no chão
+  if (fades.includes('e')) borda(0, 0, c.width * .12, 0, [0, 0, c.width * .12, c.height]);
+  if (fades.includes('d')) borda(c.width, 0, c.width * .88, 0, [c.width * .88, 0, c.width * .12, c.height]);
+  return MAPA_IMG[k] = c;
+}
+function desenharPenhascos(x, m) {
+  const cfg = m.autoral, ch = (X, Y) => X < 0 || Y < 0 || X >= IW || Y >= IH ? '~' : m.chao[Y * IW + X];
+  for (let y = 0; y < IH; y++) for (let x0 = 0; x0 < IW; x0++) {
+    if (ch(x0, y) !== '^' || ch(x0, y - 1) === '^' || (ch(x0 - 1, y) === '^' && ch(x0 - 1, y - 1) !== '^')) continue;
+    let x1 = x0; while (ch(x1 + 1, y) === '^' && ch(x1 + 1, y - 1) !== '^') x1++;
+    let lin = 1; while (ch(x0, y + lin) === '^') lin++;
+    const alt = (lin + 1.25) * TL, top = y * TL - .42 * TL, peca = a => penhascoPeca(cfg, a, 'ed');
+    const pw = alt * 239 / 224, ini = x0 * TL, fim = (x1 + 1) * TL, n = Math.max(1, Math.round((fim - ini) / (pw * .8))), passo = n > 1 ? (fim - ini - pw) / (n - 1) : 0;
+    for (let j = 0; j < n; j++) { const a = MAPA_PENHASCO.meio[(j + x0 + y) % 3]; x.drawImage(peca(a), n > 1 ? ini + j * passo : (ini + fim - pw) / 2, top, pw, alt); }
+    // pontas: quando o trecho não encosta em outra rocha, termina com a peça de canto
+    const ponta = (lado, X) => { if (ch(X, y) === '^' || ch(X, y) === ':' || ch(X, y) === '~') return; const im = penhascoPeca(cfg, MAPA_PENHASCO[lado], lado === 'esq' ? 'd' : 'e');
+      const w = alt * im.width / im.height; x.drawImage(im, lado === 'esq' ? ini - w * .55 : fim - w * .45, top, w, alt); };
+    ponta('esq', x0 - 1); ponta('dir', x1 + 1);
+    x0 = x1;
+  }
+  // escadas onde uma trilha corta o penhasco
+  for (let y = 0; y < IH; y++) for (let x0 = 0; x0 < IW; x0++) {
+    if (ch(x0, y) !== ':' || ch(x0 - 1, y) !== '^' || ch(x0, y - 1) === '^') continue;
+    let x1 = x0; while (ch(x1 + 1, y) === ':') x1++; if (ch(x1 + 1, y) !== '^') continue;
+    let lin = 1; while (ch(x0 - 1, y + lin) === '^') lin++;
+    const alt = (lin + 1.25) * TL, im = penhascoPeca(cfg, MAPA_PENHASCO.escada, 'ed'), w = alt * im.width / im.height;
+    x.drawImage(im, (x0 + x1 + 1) / 2 * TL - w / 2, y * TL - .42 * TL, w, alt);
+  }
+}
+// Sombras: as do atlas para árvores, palmeiras, casas e rochas; elipse suave para o resto do que bloqueia.
+function desenharSombras(x, m) {
+  x.save();
+  for (const o of m.objs) { if (o.S.plano || !pronta(o.im)) continue; const r = retPeca(o), bx = r.x + r.w / 2, by = r.y + r.h;
+    if (o.S.sombra) { const im = imgMapa(m.autoral, 'sombras/' + o.S.sombra), [sw, px, py] = MAPA_SOMBRAS[o.S.sombra], e = r.w / sw;
+      x.globalAlpha = .26; x.drawImage(im, bx - px * e, by - py * e, im.naturalWidth * e, im.naturalHeight * e); }
+    else if (!o.S.passa) { x.globalAlpha = .2; x.fillStyle = '#000'; x.beginPath(); x.ellipse(bx + r.w * .08, by - 4, r.w * .42, Math.max(5, r.w * .12), 0, 0, 7); x.fill(); } }
+  x.restore();
+}
+// Água viva: o reflexo deslocado respira por cima do mar, a espuma da costa vai e volta, e ondulações aparecem e somem.
+function aguaAnimada(g, m, ox, oy, vw, vh, tm) {
+  if (!m._reflexo) return;
+  // só a faixa que tem mar (as camadas são grandes; desenhar a tela toda custaria quadros)
+  if (m._aguaX == null) { let mx = 0; for (let k = 0; k < IW * IH; k++) if (m.chao[k] === '~') mx = Math.max(mx, k % IW); m._aguaX = (mx + 2) * TL; }
+  const sx = Math.max(0, ox), sy = Math.max(0, oy), w = Math.min(vw, m._aguaX - sx, IW * TL - sx), h = Math.min(vh, IH * TL - sy); if (w <= 0 || h <= 0) return;
+  g.save();
+  g.globalAlpha = .18 + .14 * Math.sin(tm * .9); g.drawImage(m._reflexo, sx, sy, w, h, sx - ox, sy - oy, w, h);
+  const d = Math.sin(tm * 1.1) * 3; g.globalAlpha = .22 + .2 * Math.sin(tm * 1.1 + 1);
+  g.drawImage(m._espuma, sx, sy, w, h, sx - ox - d, sy - oy, w, h);
+  for (const o of m.ondas) { const px = o.x * TL - ox, py = o.y * TL - oy; if (px < -80 || py < -60 || px > vw + 80 || py > vh + 60 || !pronta(o.im)) continue;
+    const f = (tm / 4 + o.f) % 1, e = .22 + .12 * f, iw = o.im.naturalWidth * e, ih = o.im.naturalHeight * e;
+    g.globalAlpha = Math.sin(f * Math.PI) * .55; g.drawImage(o.im, px - iw / 2, py - ih / 2, iw, ih); }
+  g.restore();
+}
 // Desenha uma peça com a base alinhada ao fundo do seu retângulo em blocos.
-function retPeca(o) { const e = o.S.esc || MAPA_ESC, w = o.im.naturalWidth * e, h = o.im.naturalHeight * e, cx = (o.x + o.w / 2) * TL, by = (o.y + o.h) * TL + (o.S.dy || 0); return {x:cx - w / 2, y:by - h, w, h}; }
+function retPeca(o) { const e = o.S.esc || MAPA_ESC, w = o.im.naturalWidth * e, h = o.im.naturalHeight * e, cx = (o.x + o.w / 2) * TL + (o.ox || 0), by = (o.y + o.h) * TL + (o.S.dy || 0) + (o.oy || 0); return {x:cx - w / 2, y:by - h, w, h}; }
 function desenharPeca(g, o, ox, oy, alfa) {
   if (!pronta(o.im)) return; const r = retPeca(o);
   if (alfa) { g.save(); g.globalAlpha = alfa; }
-  g.drawImage(o.im, r.x - ox, r.y - oy, r.w, r.h);
+  // a cada quadro: cópia já reduzida ao tamanho da tela (reduzir a imagem grande em todo quadro pesa)
+  if (ox || oy || !o.S.plano) { const w = Math.round(r.w), h = Math.round(r.h), k = 'esc:' + o.S.arq + w + 'x' + h;
+    let c = MAPA_IMG[k]; if (!c) { c = MAPA_IMG[k] = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(o.im, 0, 0, w, h); }
+    g.drawImage(c, Math.round(r.x - ox), Math.round(r.y - oy)); }
+  else g.drawImage(o.im, r.x - ox, r.y - oy, r.w, r.h);
   if (alfa) g.restore();
 }
 // Peças altas visíveis na tela, para a lista de profundidade (y = linha da base).

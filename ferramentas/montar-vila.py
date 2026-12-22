@@ -122,40 +122,142 @@ for s, x, y in [('barril-1', 16, 16), ('barril-2', 26, 18), ('caixas-pilha', 26,
 # barcos na água (enfeite)
 obj('barco-1', 1, 28); obj('barco-vertical', 2, 33); obj('barco-2', 3, 41); obj('doca-rampa', 1, 37)
 
-# vegetação: palmeiras na praia, árvores na mata e nos campos
-ocup = set()
-for o in O: ocup.add((o['x'], o['y']))
-def livre(x, y, r=1):
-    for a in range(-r, r + 1):
-        for b in range(-r, r + 1):
-            if get(x + b, y + a) in ':=DWGA^': return False
+# ---- vegetação, pedras e limites naturais ----
+COMBATE = [[[20, 33, 27, 44], [21, 3, 27, 12], [13, 39, 19, 45]], [[30, 15, 45, 32], [30, 34, 45, 43], [40, 4, 45, 12]], [[48, 4, 63, 20], [48, 23, 63, 34], [48, 38, 63, 44]]]
+PE = {'moinho': (7, 4), 'casa-telha': (6, 3), 'casa-palha': (6, 3), 'casa-palha-varanda': (6, 3), 'casa-palha-pequena': (4, 2), 'taverna': (7, 3),
+      'galpao': (4, 2), 'telheiro': (4, 2), 'poco': (2, 1), 'doca-grande': (7, 3), 'palmeira-dupla': (2, 1), 'varal-2': (3, 1), 'caixas-pilha': (2, 1),
+      'mesa-banco-1': (2, 1), 'carroca': (2, 1), 'carrinho': (2, 1), 'lenha': (2, 1), 'cerca-1': (2, 1), 'cerca-2': (2, 1), 'cerca-estacas': (2, 1),
+      'arvore-grande': (2, 1), 'arvore-cipo': (2, 1), 'palmeira-dupla-2': (2, 1), 'arbusto-largo': (2, 1), 'rocha-grande': (2, 1), 'rochas-grupo': (2, 1),
+      'rocha-chata': (2, 1), 'rocha-grama': (2, 1), 'rochas-areia': (2, 1), 'laje-musgo': (2, 1), 'tronco-musgo': (2, 1), 'tronco-oco': (2, 1), 'tora': (2, 1),
+      'lenha-pilha': (2, 1)}
+PASSA = {'capim-1', 'capim-2', 'capim-3', 'capim-4', 'capim-5', 'capim-6', 'capim-7', 'flor-1', 'corda', 'rede', 'samambaia-1', 'samambaia-2', 'folhagem', 'capim-alto', 'capim-seco', 'capim-8'}
+PLANO = {'margaridas', 'flores-laranja', 'margarida-2', 'margarida-3', 'flor-amarela', 'flor-vermelha', 'trevos-1', 'trevos-2', 'tufo-1', 'tufo-2', 'tufo-3',
+         'musgo-1', 'musgo-2', 'suculenta', 'trepadeira', 'seixos', 'pedrinhas', 'pisantes', 'monte-terra', 'monte-terra-2', 'galho', 'raizes', 'madeira-praia',
+         'estacas-agua', 'pedras-submersas', 'algas', 'plantacao-1', 'plantacao-2', 'plantacao-3', 'plantacao-4', 'doca-rampa', 'barco-1', 'barco-2', 'barco-vertical'}
+bloq = set()        # blocos ocupados por bases que bloqueiam
+plano_oc = set()    # blocos já com enfeite plano (evita amontoar)
+def ocupar(o):
+    w, h = PE.get(o['s'], (1, 1))
+    if o['s'] in PLANO or o['s'] in PASSA: return
+    for yy in range(o['y'], o['y'] + h):
+        for xx in range(o['x'], o['x'] + w): bloq.add((xx, yy))
+for o in O: ocupar(o)
+def em_combate(x, y): return any(x0 <= x <= x1 and y0 <= y <= y1 for z in COMBATE for (x0, y0, x1, y1) in z)
+def perto_de(x, y, r, conj):
+    return any(get(x + b, y + a) in conj for a in range(-r, r + 1) for b in range(-r, r + 1))
+def cabe(x, y, w, h, chao=',', margem=1, combate_ok=False):
+    for yy in range(y, y + h):
+        for xx in range(x, x + w):
+            if get(xx, yy) not in chao or (xx, yy) in bloq or (not combate_ok and em_combate(xx, yy)): return False
+    for yy in range(y - margem, y + h + margem):
+        for xx in range(x - margem, x + w + margem):
+            if get(xx, yy) in ':=DGA^W' or (xx, yy) in bloq: return False
     return True
-palmas = [(8, 15), (7, 9), (9, 18), (8, 33), (10, 39), (12, 44), (6, 12), (7, 31), (11, 43), (29, 41), (48, 30), (49, 12), (52, 14), (61, 39), (66, 32)]
-for x, y in palmas:
-    if get(x, y) in ',.' and livre(x, y, 0): obj(rnd.choice(['palmeira-1', 'palmeira-2', 'palmeira-1']), x, y)
-obj('palmeira-dupla', 40, 41); obj('palmeira-dupla', 50, 18)
-# mata: árvores espaçadas sobre as células F
+def por(s, x, y, **extra):
+    o = {'s': s, 'x': x, 'y': y, **extra}; O.append(o); ocupar(o); return o
+def jit(): return {'ox': rnd.randint(-8, 8), 'oy': rnd.randint(-4, 4)}
+
+# limites naturais: o muro reto das paliçadas vira uma sebe de rochas, arbustos e tocos (a colisão do muro continua a mesma)
+LIMITE = ['rocha-limite', 'arbusto-3', 'rocha-musgo', 'arbusto-seco', 'rochas-limite', 'arbusto-4', 'rocha-media', 'arbusto-flor-branca', 'tronco-morto', 'arbusto-5']
+for px in PAL:
+    for y in range(H):
+        if get(px, y) == 'W' and (not perto_de(px, y, 1, 'F') or rnd.random() < .5):
+            O.append({'s': LIMITE[(y * 7 + px) % len(LIMITE)] if rnd.random() < .8 else rnd.choice(LIMITE), 'x': px, 'y': y, 'ox': rnd.randint(-12, 12), 'oy': rnd.randint(-6, 6)})
+            # dos lados, plantas baixas que não bloqueiam quebram a linha reta
+            for d in (-1, 1):
+                if get(px + d, y) == ',' and rnd.random() < .3: O.append({'s': rnd.choice(['samambaia-1', 'samambaia-2', 'capim-alto', 'folhagem', 'tufo-1', 'trevos-1']), 'x': px + d, 'y': y, 'ox': -d * rnd.randint(4, 14), 'oy': rnd.randint(-4, 4)})
+# pedras soltas ('o') ganham rochas de verdade
+for y in range(H):
+    for x in range(W):
+        if g[y][x] == 'o': O.append({'s': rnd.choice(['rocha-media', 'rocha-musgo', 'rocha-limite', 'rochas-limite']), 'x': x, 'y': y, **jit()})
+
+# mata fechada: árvores variadas espaçadas, com sub-bosque
+ARV_MATA = ['arvore-1', 'arvore-2', 'arvore-escura', 'arvore-escura', 'arvore-alta', 'arvore-grande', 'arvore-3', 'arvore-cipo', 'arvore-jovem']
 pontos = []
 for y in range(H):
     for x in range(W):
-        if g[y][x] == 'F' and rnd.random() < .55:
-            if all(math.hypot(x - a, (y - b) * 1.35) > 2.3 for a, b in pontos): pontos.append((x, y))
-for x, y in pontos: obj(rnd.choice(['arvore-1', 'arvore-2', 'arvore-3']), x, y)
-# bosques nos campos
-for cx, cy, n in [(31, 9, 3), (43, 10, 4), (58, 10, 3), (33, 42, 3), (47, 41, 3), (62, 42, 3), (69, 9, 2), (68, 40, 3), (24, 8, 2)]:
-    for k in range(n):
-        x, y = cx + rnd.randint(-2, 2), cy + rnd.randint(-1, 1)
-        if get(x, y) == ',' and livre(x, y, 1) and all(math.hypot(x - a, y - b) > 2 for a, b in pontos): pontos.append((x, y)); obj(rnd.choice(['arvore-1', 'arvore-2', 'arvore-3']), x, y)
-# arbustos e capim (não bloqueiam o capim)
-for k in range(120):
-    x, y = rnd.randint(8, 77), rnd.randint(2, 45)
-    if get(x, y) == ',' and livre(x, y, 1) and (x, y) not in ocup:
-        s = rnd.choice(['capim-1', 'capim-2', 'capim-3', 'capim-4', 'capim-5', 'capim-6', 'capim-7', 'flor-1', 'capim-2', 'arbusto-1', 'arbusto-2', 'arbusto-flor-1', 'arbusto-flor-2'])
-        obj(s, x, y); ocup.add((x, y))
+        if g[y][x] == 'F' and rnd.random() < .6 and (x, y) not in bloq:
+            if all(math.hypot(x - a, (y - b) * 1.35) > 2.2 for a, b in pontos):
+                s = rnd.choice(ARV_MATA); w = PE.get(s, (1, 1))[0]
+                if w == 2 and (get(x + 1, y) != 'F' or (x + 1, y) in bloq): s = 'arvore-escura'
+                pontos.append((x, y)); por(s, x, y, ox=rnd.randint(-6, 6))
+for y in range(H):
+    for x in range(W):
+        if g[y][x] == 'F' and (x, y) not in bloq and rnd.random() < .35:
+            por(rnd.choice(['samambaia-1', 'samambaia-2', 'arbusto-4', 'arbusto-5', 'arbusto-3', 'folhagem', 'capim-alto']), x, y, **jit())
+# orla da mata: arbustos, samambaias, troncos e tocos (fora das áreas de caça e das trilhas)
+for k in range(260):
+    x, y = rnd.randint(8, 78), rnd.randint(1, 46)
+    if get(x, y) != ',' or not perto_de(x, y, 1, 'F'): continue
+    s = rnd.choice(['arbusto-3', 'arbusto-4', 'arbusto-5', 'arbusto-flor-rosa', 'arbusto-flor-branca', 'arbusto-seco', 'samambaia-1', 'samambaia-2', 'folhagem',
+                    'capim-alto', 'tronco-musgo', 'toco', 'toco-machado', 'rocha-musgo', 'arbusto-largo', 'tronco-oco', 'rocha-grama'])
+    w, h = PE.get(s, (1, 1))
+    if s in PASSA or cabe(x, y, w, h, margem=1): por(s, x, y, **jit())
+
+# praia: palmeiras variadas, madeira trazida pelo mar, seixos e rochas
+PALMAS = ['palmeira-1', 'palmeira-2', 'palmeira-3', 'palmeira-4', 'palmeira-torta', 'palmeira-pequena', 'palmeira-baixa']
+for x, y in [(8, 15), (7, 9), (9, 18), (8, 33), (10, 39), (12, 44), (6, 12), (7, 31), (11, 43), (6, 16), (7, 38), (9, 41), (6, 6), (8, 46), (10, 45)]:
+    if get(x, y) in ',.' and cabe(x, y, 1, 1, chao=',.', margem=0): por(rnd.choice(PALMAS), x, y, ox=rnd.randint(-6, 6))
+for x, y in [(29, 41), (48, 30), (49, 12), (52, 14), (61, 39), (66, 32)]:
+    if cabe(x, y, 1, 1, margem=0, combate_ok=True): por(rnd.choice(PALMAS[:5]), x, y)
+if cabe(40, 41, 2, 1, margem=0, combate_ok=True): por('palmeira-dupla-2', 40, 41)
+if cabe(50, 18, 2, 1, margem=0, combate_ok=True): por('palmeira-dupla', 50, 18)
+for k in range(40):
+    x, y = rnd.randint(4, 14), rnd.randint(2, 46)
+    if get(x, y) != '.' or (x, y) in plano_oc or (x, y) in bloq or perto_de(x, y, 0, 'D'): continue
+    s = rnd.choice(['seixos', 'madeira-praia', 'pedrinhas', 'algas', 'seixos', 'musgo-1'])
+    if s == 'algas' and not perto_de(x, y, 1, '~'): s = 'seixos'
+    O.append({'s': s, 'x': x, 'y': y, **jit()}); plano_oc.add((x, y))
+for x, y in [(6, 4), (7, 44), (9, 36)]:
+    if cabe(x, y, 2, 1, chao='.', margem=0): por('rochas-areia', x, y)
+# mar: estacas velhas perto do cais, pedras no raso e algas
+O.append({'s': 'estacas-agua', 'x': 1, 'y': 19}); O.append({'s': 'algas', 'x': 3, 'y': 15}); O.append({'s': 'algas', 'x': 2, 'y': 31})
+
+# vila: árvores de fruta nos quintais e canteiros de flores junto às casas
+for s, x, y in [('arvore-laranja', 7, 20), ('arvore-limao', 26, 23), ('arvore-laranja', 16, 33), ('arvore-limao', 25, 9), ('arvore-jovem', 15, 13)]:
+    if cabe(x, y, 1, 1, chao=',.', margem=0): por(s, x, y)
+# bosques nos campos (fora das áreas de caça)
+for cx, cy, n in [(31, 9, 3), (43, 10, 4), (58, 10, 3), (33, 42, 3), (47, 41, 3), (62, 42, 3), (69, 9, 2), (68, 40, 3), (24, 8, 2), (74, 34, 2), (70, 18, 2)]:
+    for k in range(n * 3):
+        x, y = cx + rnd.randint(-3, 3), cy + rnd.randint(-2, 2)
+        s = rnd.choice(['arvore-1', 'arvore-2', 'arvore-3', 'arvore-jovem', 'arvore-escura', 'arvore-alta', 'arvore-grande'])
+        w, h = PE.get(s, (1, 1))
+        if cabe(x, y, w, h, margem=1) and all(math.hypot(x - a, y - b) > 2.2 for a, b in pontos):
+            pontos.append((x, y)); por(s, x, y, ox=rnd.randint(-6, 6)); n -= 1
+            # sub-bosque ao redor
+            for d in range(2):
+                bx, by = x + rnd.choice([-1, 1, 2]), y + rnd.choice([0, 1])
+                b2 = rnd.choice(['arbusto-4', 'arbusto-5', 'samambaia-1', 'capim-alto', 'arbusto-flor-rosa'])
+                if b2 in PASSA or cabe(bx, by, 1, 1, margem=0): por(b2, bx, by, **jit())
+        if n <= 0: break
+# pedras e troncos espalhados pelos campos, longe das trilhas e das áreas de caça
+for k in range(70):
+    x, y = rnd.randint(9, 77), rnd.randint(2, 45)
+    s = rnd.choice(['rocha-media', 'rocha-musgo', 'rocha-grande', 'rochas-grupo', 'rocha-chata', 'tora', 'toco', 'arbusto-3', 'arbusto-flor-branca', 'arbusto-largo', 'lenha-pilha' if x < 30 else 'arbusto-5'])
+    w, h = PE.get(s, (1, 1))
+    if cabe(x, y, w, h, margem=1): por(s, x, y, **jit())
+# chão vivo: flores, tufos, trevos, musgo e pedrinhas (planos, não bloqueiam; entram também nas áreas de caça, de leve)
+CHAO_VIVO = ['tufo-1', 'tufo-2', 'tufo-3', 'trevos-1', 'trevos-2', 'margaridas', 'margarida-2', 'margarida-3', 'flor-amarela', 'flor-vermelha', 'flores-laranja',
+             'musgo-1', 'pedrinhas', 'suculenta', 'tufo-1', 'tufo-2', 'galho', 'trepadeira']
+for k in range(900):
+    x, y = rnd.randint(7, 78), rnd.randint(1, 46)
+    if get(x, y) != ',' or (x, y) in bloq or (x, y) in plano_oc: continue
+    if em_combate(x, y) and rnd.random() < .6: continue
+    # aglomerados: flores perto de flores, em vez de espalhar por igual
+    viz = sum((x + b, y + a) in plano_oc for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2))
+    if viz == 0 and rnd.random() < .45: continue
+    O.append({'s': rnd.choice(CHAO_VIVO), 'x': x, 'y': y, **jit()}); plano_oc.add((x, y))
+for k in range(130):
+    x, y = rnd.randint(8, 78), rnd.randint(2, 45)
+    if get(x, y) == ',' and (x, y) not in bloq and not perto_de(x, y, 0, ':=') and not em_combate(x, y):
+        O.append({'s': rnd.choice(['capim-1', 'capim-2', 'capim-3', 'capim-5', 'capim-6', 'capim-7', 'capim-8', 'capim-seco', 'flor-1']), 'x': x, 'y': y, **jit()})
+# pisantes e montinhos de terra junto às trilhas
+for k in range(60):
+    x, y = rnd.randint(8, 78), rnd.randint(2, 45)
+    if get(x, y) == ',' and perto_de(x, y, 1, ':') and (x, y) not in bloq and (x, y) not in plano_oc:
+        O.append({'s': rnd.choice(['pisantes', 'monte-terra-2', 'pedrinhas', 'seixos']), 'x': x, 'y': y, **jit()}); plano_oc.add((x, y))
 
 # áreas de combate (onde os inimigos nascem), por área 1, 2 e 3: retângulos x0, y0, x1, y1
-COMBATE = [[[20, 33, 27, 44], [21, 3, 27, 12], [13, 39, 19, 45]], [[30, 15, 45, 32], [30, 34, 45, 43], [40, 4, 45, 12]], [[48, 4, 63, 20], [48, 23, 63, 34], [48, 38, 63, 44]]]
-
 linhas = [''.join(r) for r in g]
 if '--ver' in sys.argv: print('\n'.join(linhas)); sys.exit()
 out = ['// =====================================================================',
@@ -173,7 +275,7 @@ out = ['// =====================================================================
        *["    '" + l + "'," for l in linhas],
        '  ],',
        '  objetos: [',
-       *['    ' + ', '.join('{s:%s, x:%d, y:%d}' % (json.dumps(o['s']).replace('"', "'"), o['x'], o['y']) for o in O[i:i + 4]) + ',' for i in range(0, len(O), 4)],
+       *['    ' + ', '.join(('{s:%s, x:%d, y:%d' % (json.dumps(o['s']).replace('"', "'"), o['x'], o['y']) + (', ox:%d, oy:%d' % (o.get('ox', 0), o.get('oy', 0)) if o.get('ox') or o.get('oy') else '') + '}') for o in O[i:i + 4]) + ',' for i in range(0, len(O), 4)],
        '  ]',
        '};', '']
 open(sys.argv[1], 'w').write('\n'.join(out))
