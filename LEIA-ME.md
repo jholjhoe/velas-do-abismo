@@ -128,3 +128,10 @@ melhorar e vender (EQUIP_CFG.venda). Embaixo: materiais e fragmentos de cada per
 - Teclas: C personagem, H tripulação, B mochila, M mapa, N navegação, U caça automática, T taverna, Y estaleiro, O configurações; Q E F R habilidades; 1 2 3 troca de personagem; Esc fecha.
 - A tela do personagem dentro da janela usa 3 colunas (boneco com equipamentos e palco | identidade e atributos | habilidades e evolução) e se reorganiza sozinha quando a janela fica estreita (container queries).
 - Tudo no HUD vem de dados reais do jogo (`Motor.sess`, `atributos`, `Ilha.lider`). Sistemas que ainda não existem (missões, eventos, loja, jogadores online, canais) não aparecem.
+
+## Inventário (janela "Mochila", js/mochila.js)
+- É uma visão sobre os dados que já existem no save: equipamentos (`S.itens`), materiais (`S.mat`) e fragmentos de personagem (`S.pers[id].frag`). Não há um segundo inventário.
+- Abas em `CATEG_INV` (dados.js): Todos, Recursos, Equipamentos, Frutas, Consumíveis, Tesouros. Para uma categoria nova, acrescente-a ali e marque as entradas com `cat` em `entradasInv`. Abas sem itens mostram um texto próprio (frutas, consumíveis e tesouros ainda não existem como item).
+- Busca por nome (sem acento), filtro por raridade e por tipo (`TIPOS_INV`), ordem por raridade, nome, quantidade, nível ou mais novos, com seta para inverter.
+- Capacidade em `INVENTARIO` (140 espaços, 48 por página). Cada pilha ocupa 1 espaço. Com a mochila cheia, equipamento novo é vendido na hora e o diário avisa.
+- Painel de detalhes com só as ações que cabem: equipamento (equipar em quem pode usar, desequipar, melhorar, vender, descartar, bloquear, ver no personagem), material (usar no Estaleiro), fragmento (utilizar para evoluir quando dá, ver personagem). Item bloqueado (`it.trava`) não pode ser vendido nem descartado.

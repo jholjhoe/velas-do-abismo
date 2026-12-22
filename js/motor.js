@@ -123,9 +123,13 @@ function donoItem(S, u) { for (const id in S.equip || {}) for (const k in S.equi
 function itemServe(S, id, slot, it) { const s = SLOTS_EQUIP.find(x => x.k === slot), B = ITENS[it.b]; if (!s || !B || B.cat !== s.cat) return false; return B.cat !== 'arma' || B.tipo === armasDe(S, id).tipo; }
 const precoItem = it => Math.round(EQUIP_CFG.venda * (it.r + 1) ** 2 * (1 + (it.lv - 1) * .5));
 const custoItem = it => Math.round(EQUIP_CFG.custo * EQUIP_CFG.custoCresce ** (it.lv - 1) * (it.r + 1));
+// Espaços ocupados no inventário: cada equipamento, cada material com quantidade e os fragmentos de cada personagem.
+const espacosUsados = S => (S.itens || []).length + Object.values(S.mat || {}).filter(q => q > 0).length + Object.keys(S.pers || {}).filter(id => S.pers[id].frag > 0 && noElenco(id)).length;
 function novoItem(S, mar) {
   const ps = EQUIP_CFG.pesos.map((w, i) => w * (1 + mar * .6) ** i), r = pick(ps.map((_, i) => i), ps), bs = Object.keys(ITENS), b = bs[Math.floor(Math.random() * bs.length)];
-  S.itens = S.itens || []; S.itemSeq = (S.itemSeq || 0) + 1; const it = {u:S.itemSeq, b, r, lv:1}; S.itens.push(it); Motor.sess.itens++; ev({t:'item', u:it.u, b, r}); return it;
+  S.itens = S.itens || []; S.itemSeq = (S.itemSeq || 0) + 1; const it = {u:S.itemSeq, b, r, lv:1};
+  if (espacosUsados(S) >= INVENTARIO.capacidade) { const v = precoItem(it); S.dob += v; Motor.sess.dob += v; ev({t:'itemCheio', b, r, v}); return null; }
+  S.itens.push(it); Motor.sess.itens++; ev({t:'item', u:it.u, b, r}); return it;
 }
 // Corpo a corpo: espadas, punhos, garras. O resto ataca de longe.
 const alcance = k => ['corte', 'impacto', 'garra'].includes(PODERES[k].anim) ? 1.5 : 5;
@@ -211,8 +215,11 @@ const Acoes = {
     S.equip = S.equip || {}; (S.equip[id] = S.equip[id] || {})[slot] = u; Ilha.atualizarTripulacao(); return null;
   },
   desequipar(id, slot) { const S = Motor.S; if (S.equip && S.equip[id]) delete S.equip[id][slot]; Ilha.atualizarTripulacao(); },
-  venderItem(u) { const S = Motor.S, it = itemDe(S, u); if (!it) return 'Item não encontrado.'; const dn = donoItem(S, u); if (dn) delete S.equip[dn.id][dn.k];
+  venderItem(u) { const S = Motor.S, it = itemDe(S, u); if (!it) return 'Item não encontrado.'; if (it.trava) return 'Item bloqueado: desbloqueie antes de vender.'; const dn = donoItem(S, u); if (dn) delete S.equip[dn.id][dn.k];
     const v = precoItem(it); S.itens = S.itens.filter(i => i.u !== u); S.dob += v; if (dn) Ilha.atualizarTripulacao(); return null; },
+  descartarItem(u) { const S = Motor.S, it = itemDe(S, u); if (!it) return 'Item não encontrado.'; if (it.trava) return 'Item bloqueado: desbloqueie antes de descartar.'; const dn = donoItem(S, u); if (dn) delete S.equip[dn.id][dn.k];
+    S.itens = S.itens.filter(i => i.u !== u); if (dn) Ilha.atualizarTripulacao(); return null; },
+  travarItem(u) { const it = itemDe(Motor.S, u); if (!it) return 'Item não encontrado.'; if (it.trava) delete it.trava; else it.trava = true; return null; },
   melhorarItem(u) { const S = Motor.S, it = itemDe(S, u); if (!it) return 'Item não encontrado.'; if (it.lv >= EQUIP_CFG.nivelMax) return 'Item no nível máximo.';
     const c = custoItem(it); if (S.dob < c) return `Faltam ${fmt(c - S.dob)} dobrões.`; S.dob -= c; it.lv++; Ilha.atualizarTripulacao(); return null; },
   subirNivel(id, vezes = 1) {

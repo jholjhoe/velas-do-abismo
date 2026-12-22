@@ -276,6 +276,21 @@ const BARCO = {
   porao:     {nome:'Porão',        desc:'+1 h de ganho offline e +5% de saque por nível.', max:10, base:120, cresce:1.55, mat:'madeira'},
   carranca:  {nome:'Carranca',     desc:'+6% de dano da tripulação por nível.',           max:20, base:150, cresce:1.38, mat:'ferro'}
 };
+// Inventário (js/mochila.js): espaços totais e espaços por página. Cada pilha ocupa 1 espaço
+// (cada equipamento, cada material com quantidade > 0, os fragmentos de cada personagem).
+// Mochila cheia: equipamento novo é vendido na hora (vira dobrões).
+const INVENTARIO = {capacidade:140, porPagina:48};
+// Abas do inventário, na ordem. Para uma categoria nova: acrescente aqui e marque as entradas com cat em entradasInv (js/mochila.js).
+// vazio = texto quando a aba não tem nada.
+const CATEG_INV = [
+  {k:'todos', nome:'Todos', vazio:'A mochila está vazia. Derrote inimigos e chefes para encontrar itens.'},
+  {k:'recursos', nome:'Recursos', vazio:'Nenhum recurso. Materiais caem dos inimigos e fragmentos vêm de chefes e da taverna.'},
+  {k:'equipamentos', nome:'Equipamentos', vazio:'Nenhum equipamento. Eles caem dos chefes e, às vezes, de inimigos comuns.'},
+  {k:'frutas', nome:'Frutas', vazio:'Frutas ainda não caem como item: cada personagem nasce com a sua (veja na tela do personagem).'},
+  {k:'consumiveis', nome:'Consumíveis', vazio:'O jogo ainda não tem consumíveis.'},
+  {k:'tesouros', nome:'Tesouros', vazio:'Nenhum tesouro ainda. Dobrões e pérolas aparecem no rodapé da mochila.'}
+];
+const TIPOS_INV = {arma:'Armas', chapeu:'Chapéus', camisa:'Camisas', calca:'Calças', sapato:'Sapatos', escudo:'Escudos', material:'Materiais', fragmento:'Fragmentos'};
 const MATERIAIS = {madeira:{nome:'Madeira', cor:'#b7814a'}, ferro:{nome:'Ferro', cor:'#9aa7b3'}, lona:{nome:'Lona', cor:'#e8dcc0'}};
 
 // Taverna (recrutar). Pesos por raridade e custo em pérolas.

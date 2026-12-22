@@ -74,6 +74,7 @@ function processarEventos() {
     if (e.t === 'fragmentos') { diario(`+${e.q} fragmento${e.q > 1 ? 's' : ''} de ${PID[e.id].nome}.`, 'bom'); continue; }
     if (e.t === 'evoluiu') continue;
     if (e.t === 'nivel') { diario(`${PID[e.id].nome} subiu para o nível ${e.lv}.`, 'bom'); const t = Ilha.trip.find(t => t.id === e.id); if (t && t === Ilha.lider && naIlha()) { const q = px(t); Efeitos.texto(q.x, q.y - 64, 'Nível ' + e.lv + '!', '#ffd166', true); } continue; }
+    if (e.t === 'itemCheio') { diario(`Mochila cheia: ${ITENS[e.b].nome} (${RAR[e.r].nome}) foi vendido por ${fmt(e.v)} dobrões.`, 'ruim'); continue; }
     if (e.t === 'item') { diario(`Item encontrado: ${ITENS[e.b].nome} (${RAR[e.r].nome}).`, 'bom'); continue; }
     if (e.t === 'levantou') { diario(`${PID[e.id].nome} se recuperou na reserva.`); continue; }
     if (!ve) continue;
@@ -444,7 +445,7 @@ function rota() {
   if (inicio) { tela = 'inicio'; JAN.fecharTodas(); telaInicio(); return; }
   if (tela === 'inicio' || !tela) tela = 'ilha';
   setTimeout(tamanhoCanvas, 0); R.ilha(); desenharHud(true);
-  if (h !== 'ilha') JAN.abrir(h); else JAN.fecharTodas(); hud();
+  if (h !== 'ilha') setTimeout(() => JAN.abrir(h), 0); else JAN.fecharTodas(); hud(); // espera os scripts seguintes (personagem.js) carregarem
 }
 // Desenha o conteúdo de uma janela aberta.
 function prepararJanela(h) {
@@ -666,6 +667,7 @@ function quadro(agora) {
 setInterval(() => { if (document.hidden && Motor.S) { for (let i = 0; i < 10; i++) passo(.1); processarEventos(); } }, 1000);
 setInterval(() => { if (Motor.S && visivel('auto') && !(document.activeElement && document.activeElement.matches('input'))) desenharAuto(); if (Motor.S && visivel('mapa') && !document.activeElement?.closest?.('#t-mapa button')) { const w = $('mapaVisao'); if (w.firstChild) w.replaceChildren(Object.assign(visaoIlha(mapaIlha, Motor.S), {className:'visao'})); } }, 2000);
 setInterval(() => { if (Motor.S) { atualizarTaxa(); salvar(); if (visivel('mar') && Motor.S.viagem) desenharCarta(); if (visivel('estaleiro') || visivel('taverna')) hud(); } }, 5000);
+setInterval(atualizarMochila, 1500);
 addEventListener('beforeunload', salvar);
 
 // ---------------- início ----------------

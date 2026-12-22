@@ -34,7 +34,7 @@ const ICJ = {
 // Janelas que existem (sections #t-<chave> do index.html): título, ícone, largura padrão e tecla.
 const JANELAS = {
   tripulacao: {t:'Tripulação', i:'tripulacao', w:1120, k:'C'},
-  mochila:    {t:'Mochila', i:'mochila', w:940, k:'B'},
+  mochila:    {t:'Inventário', i:'mochila', w:780, k:'B'},
   mapa:       {t:'Mapa da ilha', i:'mapa', w:1040, k:'M'},
   mar:        {t:'Navegação', i:'mar', w:1040, k:'N'},
   auto:       {t:'Caça automática', i:'auto', w:860, k:'U'},
@@ -46,7 +46,7 @@ const JANELAS = {
 const ATALHOS = [
   {k:'personagem', t:'Personagem', i:'personagem', perso:true, tecla:'C'},
   {k:'tripulacao', t:'Tripulação', i:'tripulacao', tecla:'H'},
-  {k:'mochila', t:'Mochila', i:'mochila', tecla:'B'},
+  {k:'mochila', t:'Inventário', i:'mochila', tecla:'B'},
   {k:'habilidades', t:'Habilidades', i:'habilidades', perso:true, ancora:'hab'},
   {k:'equipamentos', t:'Equipamentos', i:'equipamentos', perso:true, ancora:'equip'},
   {k:'mapa', t:'Mapa', i:'mapa', tecla:'M'},
