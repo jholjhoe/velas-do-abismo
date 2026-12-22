@@ -12,7 +12,8 @@ no acabamento e na ordem das animações):
 ## Chance de nascimento na Vila
 
 O tipo de cada monstro é sorteado com chance igual entre os tipos da lista `inimigos` da ilha (`ILHAS` em `js/dados.js`).
-Ao integrar um inimigo novo, basta incluir o ID na lista: com 3 tipos é 1/3 cada; com os 8, 12,5% cada.
+Elenco definitivo da Vila do Moinho: Grumete rival, Caranguejo-pedra e Javali selvagem, 1/3 cada (~33,33%).
+Em outra ilha, basta incluir o ID na lista dela: a chance fica igual entre todos os tipos listados.
 O nível (1–5) é sorteado à parte, pelos pesos do mapa, igual para todos os tipos. O teste confere as duas coisas.
 
 Criaturas largas: escolha a `altura` olhando a largura também, para não ficarem com mais volume que um humanoide. A especificação completa (prompt base do Gemini
