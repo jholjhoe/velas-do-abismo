@@ -130,7 +130,7 @@ const MAPA_CHAO = {
   grama:['terreno/t-grama-lisa', [.03, .03, .94, .94]], grama2:['terreno/grama-3', [.02, .02, .96, .96]], gramaTrevo:['terreno/t-grama-trevos', [.03, .03, .94, .94]],
   gramaFlor:['terreno/t-grama-flores', [.03, .03, .94, .94]], gramaSeca:['terreno/t-grama-seca', [.03, .03, .94, .94]],
   gramaPedra:['terreno/t-grama-pedrinhas', [.03, .03, .94, .94]], gramaGalho:['terreno/t-grama-galhos', [.03, .03, .94, .94]],
-  terra:['terreno/t-terra-cruz', [.3, .3, .4, .4], 1], cascalho:['terreno/t-cascalho', [.3, .06, .4, .88], .8], pedra:['terreno/t-calcada', [.02, .02, .96, .96], .5]
+  terra:['terreno/t-terra-cruz', [.3, .3, .4, .4], 1], cascalho:['terreno/t-cascalho', [.4, .1, .2, .8], .8], pedra:['terreno/t-calcada', [.02, .02, .96, .96], .5]
 };
 // Penhascos desenhados em faixas com as peças do atlas (bordas esfumadas para casar com a grama do mapa).
 const MAPA_PENHASCO = {meio:['penhascos/pen-meio-1', 'penhascos/pen-meio-2', 'penhascos/pen-canto-2'], esq:'penhascos/pen-fim-esq', dir:'penhascos/pen-fim-dir', escada:'penhascos/pen-escada'};
@@ -190,28 +190,35 @@ function texturaMapa(cfg, k, esc = MAPA_ESC) {
 }
 // Máscara com bordas orgânicas: blocos que passam no teste, suavizados e com ruído na borda.
 // limiar < .5 avança para fora dos blocos; amp = quanto o ruído ondula a borda; suave = largura do degradê.
-function mascaraMapa(m, teste, {limiar = .5, amp = .3, suave = .08, sem = 1, dx = 0, dy = 0} = {}) {
+function mascaraMapa(m, teste, {limiar = .5, amp = .3, suave = .08, sem = 1, dx = 0, dy = 0, blur = 0} = {}) {
   const P = document.createElement('canvas'); P.width = IW; P.height = IH; const p = P.getContext('2d'), d = p.createImageData(IW, IH);
   for (let k = 0; k < IW * IH; k++) if (teste(m.chao[k], k)) { d.data[k * 4 + 3] = 255; d.data[k * 4] = d.data[k * 4 + 1] = d.data[k * 4 + 2] = 255; }
   p.putImageData(d, 0, 0);
   const F = 6, M = document.createElement('canvas'); M.width = IW * F; M.height = IH * F; const mx = M.getContext('2d');
-  mx.imageSmoothingEnabled = true; mx.imageSmoothingQuality = 'high'; mx.drawImage(P, 0, 0, IW, IH, 0, 0, IW * F, IH * F);
+  mx.imageSmoothingEnabled = true; mx.imageSmoothingQuality = 'high'; if (blur) mx.filter = `blur(${blur * F}px)`; mx.drawImage(P, 0, 0, IW, IH, 0, 0, IW * F, IH * F); mx.filter = 'none';
   const md = mx.getImageData(0, 0, M.width, M.height), a = md.data;
   for (let y = 0; y < M.height; y++) for (let x = 0; x < M.width; x++) { const k = (y * M.width + x) * 4;
     const n = amp ? (ruidoI(x / F, y / F, 1.6, sem) * .65 + ruidoI(x / F, y / F, .55, sem + 9) * .35 - .5) * amp : 0;
     const v = a[k + 3] / 255 + n, t = Math.max(0, Math.min(1, (v - limiar) / suave + .5)); a[k] = a[k + 1] = a[k + 2] = 255; a[k + 3] = t * 255; }
   mx.putImageData(md, 0, 0);
-  const C = document.createElement('canvas'); C.width = IW * TL; C.height = IH * TL; const c = C.getContext('2d');
-  c.imageSmoothingEnabled = true; c.drawImage(M, dx, dy, IW * TL, IH * TL); return C;
+  // devolve a máscara pequena (F px por bloco); quem pinta amplia na hora: poupa ~24 MB por máscara
+  M._dx = dx; M._dy = dy; return M;
 }
+// Máscara no tamanho do mapa (só para as camadas usadas a cada quadro).
+function ampliarMascara(M) { const C = document.createElement('canvas'); C.width = IW * TL; C.height = IH * TL; const c = C.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(M, M._dx || 0, M._dy || 0, IW * TL, IH * TL); return C; }
+let _tmpPintura = null;
 // Pinta uma textura (ou cor) através de uma máscara no canvas do chão.
-function pintarMascara(dst, masc, fonte, alfa = 1, modo = 'source-over') {
-  const T = document.createElement('canvas'); T.width = dst.canvas.width; T.height = dst.canvas.height; const t = T.getContext('2d');
-  if (typeof fonte === 'string') { t.fillStyle = fonte; t.fillRect(0, 0, T.width, T.height); } else { t.fillStyle = t.createPattern(fonte, 'repeat'); t.fillRect(0, 0, T.width, T.height); }
-  t.globalCompositeOperation = 'destination-in'; t.drawImage(masc, 0, 0);
+function pintarMascara(dst, masc, fonte, alfa = 1, modo = 'source-over', giro = 0) {
+  // uma tela de trabalho reaproveitada em todas as pinturas
+  const T = _tmpPintura && _tmpPintura.width === dst.canvas.width && _tmpPintura.height === dst.canvas.height ? _tmpPintura : (_tmpPintura = document.createElement('canvas'), _tmpPintura.width = dst.canvas.width, _tmpPintura.height = dst.canvas.height, _tmpPintura);
+  const t = T.getContext('2d'); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, T.width, T.height); t.imageSmoothingEnabled = true; t.imageSmoothingQuality = 'high';
+  if (typeof fonte === 'string') { t.fillStyle = fonte; t.fillRect(0, 0, T.width, T.height); } else { const pt = t.createPattern(fonte, 'repeat'); if (giro) pt.setTransform(new DOMMatrix().translate(fonte.width * .37, fonte.height * .61).rotate(giro)); t.fillStyle = pt; t.fillRect(0, 0, T.width, T.height); }
+  t.globalCompositeOperation = 'destination-in'; if (masc.width === T.width) t.drawImage(masc, 0, 0); else t.drawImage(masc, masc._dx || 0, masc._dy || 0, T.width, T.height);
   dst.save(); dst.globalAlpha = alfa; dst.globalCompositeOperation = modo; dst.drawImage(T, 0, 0); dst.restore();
 }
 const ruidoK = (k, e, sem) => ruidoI(k % IW, (k / IW) | 0, e, sem);
+// Cor média de uma textura (fundo liso por baixo dela).
+function corMedia(c) { const t = document.createElement('canvas'); t.width = t.height = 1; const x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, 1, 1); const [r, g, b] = x.getImageData(0, 0, 1, 1).data; return `rgb(${r},${g},${b})`; }
 function fundoAutoral(m) {
   const cfg = m.autoral, T = {}; for (const k in MAPA_CHAO) if (!(T[k] = texturaMapa(cfg, k))) return null;
   if (m.objs.some(o => (o.S.plano || o.S.sombra) && !pronta(o.im)) || !Object.values(MAPA_PENHASCO).flat().every(a => pronta(imgMapa(cfg, a)))) return null;
@@ -235,17 +242,22 @@ function fundoAutoral(m) {
   // 3. grama: lisa por baixo, manchas grandes de grama seca, trevos, flores, pedrinhas e galhos (sem padrão repetido)
   const verde = c => c === ',' || c === 'F' || c === 'o' || c === 'W' || c === '^';
   pintarMascara(x, mascaraMapa(m, verde, {limiar:.5, amp:.45, suave:.12, sem:7}), T.grama);
+  pintarMascara(x, mascaraMapa(m, (c, k) => verde(c) && ruidoK(k, 5, 61) > .5, {limiar:.5, amp:.6, suave:.6, sem:62}), T.grama, 1, 'source-over', 90);
   const mancha = (tex, e, lim, sem, alfa = 1, extra = () => true) => pintarMascara(x, mascaraMapa(m, (c, k) => verde(c) && extra(k) && ruidoK(k, e, sem) > lim, {limiar:.5, amp:.55, suave:.45, sem:sem + 1}), T[tex], alfa);
   mancha('grama2', 6, .55, 11, .55); mancha('gramaSeca', 9, .63, 41, .75); mancha('gramaTrevo', 4, .66, 43, .6);
   mancha('gramaFlor', 3.5, .72, 45, .85); mancha('gramaPedra', 4, .7, 47, .8); mancha('gramaGalho', 3, .74, 49, .6, k => m.chao[k] === 'F' || dA(k) > 6);
   pintarMascara(x, mascaraMapa(m, c => c === 'F', {limiar:.4, amp:.3, suave:.4, sem:8}), '#1d3a12', .32);
   // 4. caminhos: borda gasta, terra batida com cascalho; calçamento com meio-fio de terra
   const caminho = c => c === ':' || c === 'G' || c === 'A' || c === '=';
-  pintarMascara(x, mascaraMapa(m, caminho, {limiar:.38, amp:.4, suave:.25, sem:13}), '#4a3520', .22);
-  pintarMascara(x, mascaraMapa(m, caminho, {limiar:.5, amp:.38, suave:.12, sem:13}), T.terra);
+  pintarMascara(x, mascaraMapa(m, caminho, {limiar:.3, amp:.4, suave:.25, sem:13, blur:.5}), '#4a3520', .22);
+  const mCam = mascaraMapa(m, caminho, {limiar:.4, amp:.36, suave:.12, sem:13, blur:.5});
+  // terra: cor média por baixo e a textura com contraste reduzido (a área grande da arena não mostra o espelhamento)
+  pintarMascara(x, mCam, corMedia(T.terra)); pintarMascara(x, mCam, T.terra, .6);
+  pintarMascara(x, mascaraMapa(m, (c, k) => caminho(c) && ruidoK(k, 5, 63) > .5, {limiar:.5, amp:.6, suave:.7, sem:64}), '#e8cf9a', .12, 'source-atop');
+  pintarMascara(x, mascaraMapa(m, (c, k) => caminho(c) && ruidoK(k, 6, 65) > .55, {limiar:.5, amp:.5, suave:.7, sem:66}), '#2e1d0e', .12, 'source-atop');
   pintarMascara(x, mascaraMapa(m, (c, k) => caminho(c) && ruidoK(k, 3, 51) > .55, {limiar:.55, amp:.5, suave:.35, sem:52}), T.cascalho, .55, 'source-atop');
   pintarMascara(x, mascaraMapa(m, c => c === 'A', {limiar:.5, amp:.25, suave:.3, sem:14}), '#3a1e10', .25);
-  pintarMascara(x, mascaraMapa(m, c => c === '=', {limiar:.56, amp:.25, suave:.1, sem:15}), T.pedra);
+  pintarMascara(x, mascaraMapa(m, c => c === '=', {limiar:.5, amp:.25, suave:.1, sem:15, blur:.35}), T.pedra);
   pintarMascara(x, mascaraMapa(m, c => c === '=', {limiar:.56, amp:.25, suave:.5, sem:15}), '#2a2016', .12, 'source-atop');
   // 5. luz suave (quebra a uniformidade de tom)
   pintarMascara(x, mascaraMapa(m, (c, k) => terra(c) && ruidoK(k, 6, 21) > .58, {limiar:.5, amp:.4, suave:.8, sem:22}), '#fff3c4', .07);
@@ -255,10 +267,10 @@ function fundoAutoral(m) {
   for (const o of m.objs) if (o.S.plano) desenharPeca(x, o, 0, 0, o.S.alfa);
   desenharSombras(x, m);
   // camadas animadas (usadas a cada quadro): espuma da costa e reflexo da água deslocado
-  m._espuma = mascaraMapa(m, terra, {limiar:.33, amp:.32, suave:.05, sem:5});
+  m._espuma = ampliarMascara(mascaraMapa(m, terra, {limiar:.33, amp:.32, suave:.05, sem:5}));
   const R = document.createElement('canvas'); R.width = C.width; R.height = C.height; const r = R.getContext('2d');
   r.fillStyle = r.createPattern(T.rasa, 'repeat'); r.translate(T.rasa.width / 4, T.rasa.height / 3); r.fillRect(-T.rasa.width, -T.rasa.height, C.width + T.rasa.width * 2, C.height + T.rasa.height * 2);
-  r.setTransform(1, 0, 0, 1, 0, 0); r.globalCompositeOperation = 'destination-out'; r.drawImage(mascaraMapa(m, terra, {limiar:.42, amp:.32, suave:.06, sem:5}), 0, 0);
+  r.setTransform(1, 0, 0, 1, 0, 0); r.globalCompositeOperation = 'destination-out'; r.drawImage(mascaraMapa(m, terra, {limiar:.42, amp:.32, suave:.06, sem:5}), 0, 0, C.width, C.height);
   m._reflexo = R;
   return C;
 }
@@ -303,7 +315,7 @@ function desenharSombras(x, m) {
   x.save();
   for (const o of m.objs) { if (o.S.plano || !pronta(o.im)) continue; const r = retPeca(o), bx = r.x + r.w / 2, by = r.y + r.h;
     if (o.S.sombra) { const im = imgMapa(m.autoral, 'sombras/' + o.S.sombra), [sw, px, py] = MAPA_SOMBRAS[o.S.sombra], e = r.w / sw;
-      x.globalAlpha = .26; x.drawImage(im, bx - px * e, by - py * e, im.naturalWidth * e, im.naturalHeight * e); }
+      x.filter = 'blur(2px)'; x.globalAlpha = /casa|moinho|taverna|galpao|telheiro/.test(o.S.arq) ? .2 : .26; x.drawImage(im, bx - px * e, by - py * e, im.naturalWidth * e, im.naturalHeight * e); x.filter = 'none'; }
     else if (!o.S.passa) { x.globalAlpha = .2; x.fillStyle = '#000'; x.beginPath(); x.ellipse(bx + r.w * .08, by - 4, r.w * .42, Math.max(5, r.w * .12), 0, 0, 7); x.fill(); } }
   x.restore();
 }

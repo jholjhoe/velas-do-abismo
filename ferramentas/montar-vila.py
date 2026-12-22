@@ -61,10 +61,10 @@ trilha([(28, 22), (32, 20), (37, 24), (42, 26), (46, 25)], ':', 1)
 trilha([(46, 25), (50, 22), (55, 21), (60, 24), (64, 23)], ':', 1)
 trilha([(64, 23), (67, 24), (72, 24.5)], ':', 1)
 # trilhas secundárias de terra pelos campos
-trilha([(24, 22), (25, 30), (23, 38), (24, 43)], ':', 0)
-trilha([(37, 24), (36, 32), (39, 40)], ':', 0)
+trilha([(24, 22), (26, 28), (27, 34), (26, 35)], ':', 0)
+trilha([(37, 24), (36, 30), (40, 31), (41, 38), (39, 41)], ':', 0)
 trilha([(37, 24), (35, 15), (38, 8)], ':', 0)
-trilha([(55, 21), (54, 12)], ':', 0); trilha([(55, 21), (57, 33), (53, 40)], ':', 0)
+trilha([(55, 21), (54, 12), (54, 5)], ':', 0); trilha([(55, 21), (57, 33), (53, 40)], ':', 0)
 # ---- arena do chefe ----
 for y in range(H):
     for x in range(W):
@@ -103,8 +103,9 @@ obj('casa-telha', 10, 15); obj('casa-palha', 20, 16); obj('casa-palha-varanda', 
 obj('taverna', 18, 25); obj('casa-telha', 10, 35); obj('casa-palha-pequena', 22, 31)
 obj('galpao', 39, 19); obj('telheiro', 57, 26)
 obj('poco', 15, 19)
-# hortas cercadas
-for (fx, fy, cols, rows) in [(18, 39, 3, 2), (33, 33, 3, 2)]:
+# hortas cercadas (fora das trilhas)
+HORTAS = [(18, 37, 3, 2), (33, 33, 3, 2)]
+for (fx, fy, cols, rows) in HORTAS:
     for r in range(rows):
         for c in range(cols): obj(['plantacao-1', 'plantacao-2', 'plantacao-3', 'plantacao-4'][(r + c + fx) % 4], fx + c * 2, fy + r * 2)
     for c in range(cols): obj('cerca-1', fx + c * 2, fy - 1); obj('cerca-1', fx + c * 2, fy + rows * 2)
@@ -116,7 +117,7 @@ for x in range(60, 64, 2): obj('cerca-estacas', x, 18)
 # decoração da vila
 for s, x, y in [('barril-1', 16, 16), ('barril-2', 26, 18), ('caixas-pilha', 26, 26), ('barril-3', 15, 30), ('sacos-1', 8, 22),
                 ('caixas-pilha', 7, 27), ('caixa', 9, 21), ('lampiao', 13, 22), ('lampiao', 17, 29), ('placa', 27, 20), ('varal-2', 21, 13),
-                ('mesa-banco-1', 25, 29), ('carroca', 20, 6), ('lenha', 26, 15), ('corda', 6, 28), ('ancora', 6, 20), ('rede', 8, 30),
+                ('carroca', 20, 6), ('lenha', 26, 15), ('corda', 6, 28), ('ancora', 6, 20), ('rede', 8, 30),
                 ('carrinho', 42, 17), ('lenha', 43, 21), ('barril-1', 59, 25), ('sacos-graos', 61, 28), ('placa', 45, 23), ('placa', 63, 21)]:
     obj(s, x, y)
 # barcos na água (enfeite)
@@ -129,7 +130,7 @@ PE = {'moinho': (7, 4), 'casa-telha': (6, 3), 'casa-palha': (6, 3), 'casa-palha-
       'mesa-banco-1': (2, 1), 'carroca': (2, 1), 'carrinho': (2, 1), 'lenha': (2, 1), 'cerca-1': (2, 1), 'cerca-2': (2, 1), 'cerca-estacas': (2, 1),
       'arvore-grande': (2, 1), 'arvore-cipo': (2, 1), 'palmeira-dupla-2': (2, 1), 'arbusto-largo': (2, 1), 'rocha-grande': (2, 1), 'rochas-grupo': (2, 1),
       'rocha-chata': (2, 1), 'rocha-grama': (2, 1), 'rochas-areia': (2, 1), 'laje-musgo': (2, 1), 'tronco-musgo': (2, 1), 'tronco-oco': (2, 1), 'tora': (2, 1),
-      'lenha-pilha': (2, 1)}
+      'lenha-pilha': (2, 1), 'galho': (2, 1), 'raizes': (2, 1), 'madeira-praia': (2, 1), 'monte-terra': (2, 1), 'monte-terra-2': (2, 1), 'musgo-2': (2, 1)}
 PASSA = {'capim-1', 'capim-2', 'capim-3', 'capim-4', 'capim-5', 'capim-6', 'capim-7', 'flor-1', 'corda', 'rede', 'samambaia-1', 'samambaia-2', 'folhagem', 'capim-alto', 'capim-seco', 'capim-8'}
 PLANO = {'margaridas', 'flores-laranja', 'margarida-2', 'margarida-3', 'flor-amarela', 'flor-vermelha', 'trevos-1', 'trevos-2', 'tufo-1', 'tufo-2', 'tufo-3',
          'musgo-1', 'musgo-2', 'suculenta', 'trepadeira', 'seixos', 'pedrinhas', 'pisantes', 'monte-terra', 'monte-terra-2', 'galho', 'raizes', 'madeira-praia',
@@ -176,7 +177,8 @@ ARV_MATA = ['arvore-1', 'arvore-2', 'arvore-escura', 'arvore-escura', 'arvore-al
 pontos = []
 for y in range(H):
     for x in range(W):
-        if g[y][x] == 'F' and rnd.random() < .6 and (x, y) not in bloq:
+        perto_horta = any(fx - 2 <= x <= fx + c * 2 + 1 and fy - 1 <= y <= fy + r * 2 + 4 for fx, fy, c, r in HORTAS)  # copa não cobre a horta
+        if g[y][x] == 'F' and rnd.random() < .6 and (x, y) not in bloq and not perto_horta:
             if all(math.hypot(x - a, (y - b) * 1.35) > 2.2 for a, b in pontos):
                 s = rnd.choice(ARV_MATA); w = PE.get(s, (1, 1))[0]
                 if w == 2 and (get(x + 1, y) != 'F' or (x + 1, y) in bloq): s = 'arvore-escura'
@@ -196,7 +198,7 @@ for k in range(260):
 
 # praia: palmeiras variadas, madeira trazida pelo mar, seixos e rochas
 PALMAS = ['palmeira-1', 'palmeira-2', 'palmeira-3', 'palmeira-4', 'palmeira-torta', 'palmeira-pequena', 'palmeira-baixa']
-for x, y in [(8, 15), (7, 9), (9, 18), (8, 33), (10, 39), (12, 44), (6, 12), (7, 31), (11, 43), (6, 16), (7, 38), (9, 41), (6, 6), (8, 46), (10, 45)]:
+for x, y in [(8, 15), (7, 9), (9, 18), (8, 33), (10, 39), (12, 44), (6, 12), (7, 31), (11, 43), (6, 16), (7, 38), (9, 41), (8, 46), (10, 45)]:
     if get(x, y) in ',.' and cabe(x, y, 1, 1, chao=',.', margem=0): por(rnd.choice(PALMAS), x, y, ox=rnd.randint(-6, 6))
 for x, y in [(29, 41), (48, 30), (49, 12), (52, 14), (61, 39), (66, 32)]:
     if cabe(x, y, 1, 1, margem=0, combate_ok=True): por(rnd.choice(PALMAS[:5]), x, y)
@@ -208,7 +210,7 @@ for k in range(40):
     s = rnd.choice(['seixos', 'madeira-praia', 'pedrinhas', 'algas', 'seixos', 'musgo-1'])
     if s == 'algas' and not perto_de(x, y, 1, '~'): s = 'seixos'
     O.append({'s': s, 'x': x, 'y': y, **jit()}); plano_oc.add((x, y))
-for x, y in [(6, 4), (7, 44), (9, 36)]:
+for x, y in [(7, 44), (9, 36)]:
     if cabe(x, y, 2, 1, chao='.', margem=0): por('rochas-areia', x, y)
 # mar: estacas velhas perto do cais, pedras no raso e algas
 O.append({'s': 'estacas-agua', 'x': 1, 'y': 19}); O.append({'s': 'algas', 'x': 3, 'y': 15}); O.append({'s': 'algas', 'x': 2, 'y': 31})
@@ -258,6 +260,34 @@ for k in range(60):
         O.append({'s': rnd.choice(['pisantes', 'monte-terra-2', 'pedrinhas', 'seixos']), 'x': x, 'y': y, **jit()}); plano_oc.add((x, y))
 
 # áreas de combate (onde os inimigos nascem), por área 1, 2 e 3: retângulos x0, y0, x1, y1
+# ---- revisão: nada de enfeite no meio do caminho nem dentro das hortas ----
+def na_horta(x, y): return any(fx - 1 <= x <= fx + c * 2 and fy - 1 <= y <= fy + r * 2 for fx, fy, c, r in HORTAS)
+GRANDES = {'moinho', 'casa-telha', 'casa-palha', 'casa-palha-varanda', 'casa-palha-pequena', 'taverna', 'galpao', 'telheiro', 'doca-grande', 'doca-rampa', 'barco-1', 'barco-2', 'barco-vertical', 'estacas-agua', 'algas'}
+HORTA_PECAS = {'plantacao-1', 'plantacao-2', 'plantacao-3', 'plantacao-4', 'cerca-1', 'cerca-poste'}
+def cobre_trilha(o, w, h): return any(get(xx, yy) in ':=' for yy in range(o['y'], o['y'] + h) for xx in range(o['x'], o['x'] + w))
+limpos = []
+bloq.clear()
+for o in O:
+    if o['s'] in GRANDES or o['s'] in HORTA_PECAS: ocupar(o)
+for o in O:
+    s_ = o['s']; w, h = PE.get(s_, (1, 1))
+    if s_ in GRANDES or s_ in HORTA_PECAS: limpos.append(o); continue
+    leve = s_ in PLANO or s_ in PASSA
+    if leve and (cobre_trilha(o, w, h) or na_horta(o['x'], o['y'])): continue      # enfeite de chão no caminho: some
+    if not leve and get(o['x'], o['y']) not in 'FWo' and (cobre_trilha(o, w, h) or any((xx, yy) in bloq for yy in range(o['y'], o['y'] + h) for xx in range(o['x'], o['x'] + w))):
+        # objeto sólido em cima da trilha ou de outra base: procura o lugar livre mais perto
+        alvo = None
+        for r in range(1, 4):
+            for dy in range(-r, r + 1):
+                for dx in range(-r, r + 1):
+                    nx, ny = o['x'] + dx, o['y'] + dy
+                    if alvo is None and all(get(xx, yy) in ',.' and (xx, yy) not in bloq for yy in range(ny, ny + h) for xx in range(nx, nx + w)) and not cobre_trilha({'x': nx, 'y': ny}, w, h): alvo = (nx, ny)
+        if alvo is None: continue
+        o = {**o, 'x': alvo[0], 'y': alvo[1]}
+    if not leve: ocupar(o)
+    limpos.append(o)
+O = limpos
+
 linhas = [''.join(r) for r in g]
 if '--ver' in sys.argv: print('\n'.join(linhas)); sys.exit()
 out = ['// =====================================================================',
