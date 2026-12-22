@@ -18,8 +18,7 @@ const imgPers = id => retratoP(PID[id], 64);
 // ---------------- topo ----------------
 function hud() {
   const S = Motor.S; if (!S) return; $('nAuto').hidden = !S.auto;
-  $('rDob').textContent = fmt(S.dob); $('rPer').textContent = fmt(S.per);
-  $('rMad').textContent = fmt(S.mat.madeira); $('rFer').textContent = fmt(S.mat.ferro); $('rLon').textContent = fmt(S.mat.lona);
+  for (const [id, v] of [['rDob', S.dob], ['rPer', S.per], ['rMad', S.mat.madeira], ['rFer', S.mat.ferro], ['rLon', S.mat.lona]]) { const b = $(id), t = fmtRec(v); if (b.textContent !== t) b.textContent = t; const r = b.parentNode, dica = `${r.dataset.nome}: ${Math.floor(v || 0).toLocaleString('pt-BR')}`; if (r.title !== dica) r.title = dica; }
 }
 
 // ---------------- início ----------------

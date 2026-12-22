@@ -560,3 +560,72 @@ body.no-inicio #hud{display:none}
 .inv-grade{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}
 .inv-det{min-height:104px}
 @media (max-width:760px){#t-mochila .jan-corpo{overflow:auto;display:block}#t-mochila .inv-grade-box{overflow:visible}}
+
+/* =====================================================================
+   HUD SUPERIOR — identidade pirata (menu de atalhos + barra de recursos)
+   Azul-marinho profundo, dourado envelhecido, moldura metálica, corda náutica,
+   leme central e flâmulas nas pontas. Ícones: .ic-topo (janelas.js, ICT/ICR).
+   ===================================================================== */
+.ic-topo{display:block;overflow:visible}
+.ic-topo *{stroke:var(--ic-o,#1a1208);stroke-width:1.25;stroke-linejoin:round;stroke-linecap:round}
+.ic-topo .a{fill:var(--ic-a)}.ic-topo .b{fill:var(--ic-b)}.ic-topo .h{fill:var(--ic-h)}.ic-topo .n{fill:none}
+#hud .hp-atalhos{pointer-events:none;gap:0;top:24px}
+#hud .hp-atalhos>*{pointer-events:auto}
+.topo-barra{position:relative;display:flex;align-items:center;z-index:2}
+/* placa do menu: azul-marinho, moldura dourada dupla com cravos nos cantos */
+#hud .atalhos.mmo{position:relative;gap:6px;padding:8px 12px;border-radius:12px;border:2px solid transparent;
+  background:linear-gradient(180deg,#1b3150 0%,#0e1d35 50%,#081325 100%) padding-box,linear-gradient(180deg,#f7dc93,#a07428 40%,#f0cd75 65%,#6d4c17) border-box;
+  box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #0b1527,inset 0 0 0 4px #7a5c27,0 6px 18px #000c}
+#hud .atalhos.mmo::before,#hud .atalhos.mmo::after{content:"";position:absolute;top:5px;width:5px;height:5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff1b8,#b9882e 60%,#5a3c0e);box-shadow:0 0 0 1px #2a1a06;pointer-events:none}
+#hud .atalhos.mmo::before{left:5px}#hud .atalhos.mmo::after{right:5px}
+/* leme central com cordas */
+.topo-emblema{position:absolute;left:50%;top:-22px;transform:translateX(-50%);width:320px;height:44px;z-index:3;pointer-events:none}
+.topo-emblema .cordas{position:absolute;left:0;right:0;top:12px;width:320px;height:26px;filter:drop-shadow(0 2px 1px #000a)}
+.topo-emblema .leme{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:72px;height:54px;filter:drop-shadow(0 2px 2px #000c)}
+/* flâmulas nas pontas */
+.topo-cap{position:relative;z-index:1;width:30px;height:58px;pointer-events:none;align-self:flex-start;margin-top:-2px}
+.topo-cap.esq{margin-right:-4px}.topo-cap.dir{margin-left:-4px;transform:scaleX(-1)}
+.topo-cap svg{width:30px;height:58px;filter:drop-shadow(0 2px 2px #000a)}
+/* botões: placa azul em relevo, moldura dourada, ícone e nome */
+#hud .atalho{width:auto;min-width:74px;height:60px;padding:5px 7px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:9px;border:2px solid transparent;color:inherit;
+  background:radial-gradient(120% 95% at 50% 12%,#2b4a74 0%,#162a47 52%,#0a1628 100%) padding-box,
+             linear-gradient(160deg,#f6dc95 0%,#9a7228 34%,#e9c770 58%,#6b4c18 100%) border-box;
+  box-shadow:inset 0 0 0 1px #000c,inset 0 -8px 12px #0007,0 2px 0 #03070d,0 3px 6px #0009;
+  --ic-a:#ecd49a;--ic-b:#a87f38;--ic-h:#fff5d8;--ic-o:#140d05;transition:transform .08s,box-shadow .15s}
+#hud .atalho::before{content:"";position:absolute;inset:1px 1px 55% 1px;border-radius:7px 7px 12px 12px;background:linear-gradient(180deg,#ffffff22,#ffffff00);pointer-events:none}
+#hud .atalho svg{width:30px;height:30px;flex:none;filter:drop-shadow(0 1px 0 #000a)}
+.at-rot{font:700 .74rem/1 "Alegreya Sans",sans-serif;color:#f4e7c6;white-space:nowrap;text-shadow:0 1px 0 #000,0 0 3px #000;letter-spacing:.01em;pointer-events:none}
+#hud .atalho:hover{transform:translateY(-1px);--ic-a:#fff0c6;--ic-b:#c8973f;
+  background:radial-gradient(120% 95% at 50% 12%,#386293 0%,#1d375c 52%,#0d1c33 100%) padding-box,linear-gradient(160deg,#fff0b8 0%,#b8892f 34%,#ffdc80 58%,#7d5a1d 100%) border-box}
+#hud .atalho:hover .at-rot{color:#fff}
+#hud .atalho:active{transform:translateY(1px);box-shadow:inset 0 0 0 1px #000c,inset 0 3px 9px #000d,0 1px 0 #03070d}
+#hud .atalho:active::before{opacity:.3}
+#hud .atalho:focus-visible{outline:2px solid #ffe08a;outline-offset:2px}
+/* selecionado (janela aberta): placa azul acesa e moldura dourada com brilho */
+#hud .atalho.on{--ic-a:#ffe49a;--ic-b:#d49a32;--ic-h:#fffbe8;
+  background:radial-gradient(120% 95% at 50% 20%,#3f74ad 0%,#1f4775 50%,#0f2645 100%) padding-box,linear-gradient(160deg,#fff4c6 0%,#e0b24a 34%,#fff0a8 58%,#a87a22 100%) border-box;
+  box-shadow:inset 0 0 0 1px #000a,inset 0 0 10px #ffd36a33,0 2px 0 #03070d,0 0 0 1px #ffd77a99,0 0 10px #f2c65a77}
+#hud .atalho.on .at-rot{color:#fff6d6}
+#hud .atalho.topo{box-shadow:inset 0 0 0 1px #000a,inset 0 0 12px #ffd36a44,0 2px 0 #03070d,0 0 0 1px #ffe08acc,0 0 14px #f2c65a99}
+#hud .atalho kbd{right:3px;top:3px;bottom:auto;min-width:11px;padding:0 2px;border-radius:3px;background:#07101ccc;border:1px solid #7a5c26;color:#ecd294;font:800 .5rem/10px Cinzel,serif;text-align:center}
+#hud .atalho span{top:calc(100% + 10px);background:linear-gradient(180deg,#14263f,#091424);border:1px solid #a8823a;box-shadow:0 3px 8px #000a;color:#f3e2b4;padding:3px 9px;border-radius:4px;font:700 .72rem Cinzel,serif}
+#hud .atalho:has(.at-rot:not([hidden])) span{display:none}
+/* barra de recursos: placa pendurada sob o menu, cada recurso numa cápsula com aro dourado */
+#hud .hp-atalhos .recursos.mmo{position:relative;z-index:1;display:flex;align-items:center;flex-wrap:nowrap;gap:5px;margin-top:-3px;padding:6px 12px;border-radius:0 0 14px 14px;border:2px solid transparent;border-top:0;
+  background:linear-gradient(180deg,#0c1a31,#081223) padding-box,linear-gradient(180deg,#a07428,#f0cd75 70%,#6d4c17) border-box;box-shadow:inset 0 0 0 1px #000,0 5px 12px #000b}
+#hud .hp-atalhos .rc{border-radius:999px;padding:3px 12px 3px 4px;gap:7px;font-size:.84rem;border:1px solid transparent;
+  background:linear-gradient(180deg,#13233c,#0a1527) padding-box,linear-gradient(180deg,#c9a24a,#5d4720) border-box;box-shadow:inset 0 1px 0 #ffffff12,0 1px 0 #000}
+#hud .hp-atalhos .rc i{width:22px;height:22px;border-radius:0;background:none!important;flex:none}
+#hud .hp-atalhos .rc i svg{width:100%;height:100%;filter:drop-shadow(0 1px 1px #000c)}
+#hud .hp-atalhos .rc b{min-width:2ch;text-align:left;font:800 .9rem/1 "Alegreya Sans",sans-serif;font-variant-numeric:tabular-nums lining-nums;color:#f6e7c2;text-shadow:0 1px 0 #000,0 0 3px #000;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){#hud .atalho{transition:none}#hud .atalho:hover,#hud .atalho:active{transform:none}}
+/* resoluções: com pouco espaço os nomes somem (ficam na dica) e o menu se centra no espaço livre entre os painéis */
+@media (max-width:1700px){#hud .atalho{min-width:0;height:54px;padding:4px 5px 3px}.at-rot{font-size:.64rem}#hud .atalho svg{width:24px;height:24px}#hud .atalhos.mmo{gap:4px;padding:7px 9px}}
+@media (max-width:1560px){.at-rot{display:none}#hud .atalho span{display:block}#hud .atalho{width:48px;height:48px;padding:0}#hud .atalho svg{width:30px;height:30px}#hud .hp-atalhos{left:calc((356px + 100vw - 256px) / 2)}}
+@media (max-width:1400px){#hud .hp-atalhos{left:calc((326px + 100vw - 246px) / 2)}#hud .atalho{width:44px;height:44px}#hud .atalho svg{width:27px;height:27px}}
+@media (max-width:1240px){.topo-cap{display:none}.topo-emblema{width:220px;top:-20px}.topo-emblema .cordas{width:220px;left:0}.topo-emblema .leme{width:56px;height:42px;top:-2px}#hud .atalho{width:39px;height:39px;border-radius:7px}#hud .atalho svg{width:24px;height:24px}#hud .atalhos.mmo{gap:3px;padding:6px 7px}
+  #hud .hp-atalhos .rc{padding:2px 8px 2px 3px;gap:4px}#hud .hp-atalhos .rc i{width:18px;height:18px}#hud .hp-atalhos .rc b{font-size:.78rem}#hud .hp-atalhos .recursos.mmo{gap:3px;padding:4px 8px}}
+@media (max-width:1100px){#hud .atalho{width:36px;height:36px}#hud .atalho svg{width:22px;height:22px}#hud .atalho kbd{display:none}}
+@media (min-width:761px) and (max-width:1023px){#hud .atalhos.mmo{flex-wrap:wrap;justify-content:center;max-width:calc(6 * 39px + 18px)}
+  #hud .hp-atalhos .rc{padding:1px 5px 1px 2px;gap:2px}#hud .hp-atalhos .rc i{width:15px;height:15px}#hud .hp-atalhos .rc b{font-size:.7rem}#hud .hp-atalhos .recursos.mmo{gap:2px;padding:3px 5px}}
+@media (max-width:760px){#hud .hp-atalhos{left:4px;top:auto}.topo-emblema{display:none}.topo-barra{max-width:100%;min-width:0}#hud .atalhos.mmo{min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:3px;gap:3px}#hud .atalhos.mmo::before,#hud .atalhos.mmo::after{display:none}#hud .atalho{flex:none;width:40px;height:40px}}
