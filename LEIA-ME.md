@@ -115,6 +115,15 @@ Atributos novos: chance e dano crítico (ATRIB_BASE) e velocidade de golpe; o co
 Cada personagem sobe de nível com XP (XP_CFG em dados.js): quem derrota o inimigo ganha tudo e o resto da equipe
 ganha 50%. Chefes valem 10×. O tempo fora (offline) também dá XP.
 
+Curva 2 (decisão do usuário, ritmo B):
+- XP de um monstro de nível L: `10 × 1,2^(L−1)` (10, 12, 14, 17 e 21 nos níveis 1 a 5).
+- XP para subir do nível nv: `10 × 1,2^(nv−1) × 5 × 1,11^(nv−1)`, ou seja, "quantos abates de um monstro do seu nível" (5 no nível 1, cada vez mais depois). Nível 2 pede 50, nível 10 pede 660.
+- Cada monstro tem o próprio nível, sorteado ao nascer e ao renascer (faixa e pesos no arquivo do mapa: `niveis`, `pesosNivel`). Vida, ataque, defesa, dobrões e XP seguem esse nível. Materiais, itens, fragmentos e pérolas não dependem do nível.
+- Caça automática: "mais forte" e "mais fraco" escolhem pelo nível do monstro (depois pela vida); sem ninguém no raio de busca, procuram no mapa inteiro com a mesma regra.
+- Caça offline: XP médio de um abate pela distribuição real de níveis do mapa (13,45 na Vila).
+- Saves antigos são convertidos uma única vez (`S.curvaXp = 2`): o nível fica igual e a barra de XP fica na mesma porcentagem.
+- Testes: `node ferramentas/testar-niveis.js 8765`.
+
 ## Mochila (js/mochila.js)
 Aba com todos os itens: filtro por tipo, ordem (raridade, nível, força, mais novos), detalhe do item com atributos
 e o ganho do próximo nível, quem usa, equipar em qualquer personagem que tenha espaço compatível (mostra a troca),
@@ -143,7 +152,7 @@ melhorar e vender (EQUIP_CFG.venda). Embaixo: materiais e fragmentos de cada per
 - Refinamento (atlas de vegetação, terrenos, água, sombras e pedras/madeira): os atlas brutos ficam intactos em `img/mapas/vila-do-moinho/brutos/`; `ferramentas/numerar-atlas.py` gera a folha numerada de conferência e `ferramentas/recortar-pecas.py` recorta as peças nas pastas `vegetacao/`, `terreno/` (prefixo `t-`), `agua/`, `pedras/`, `madeira/`, `penhascos/` (`pen-*`), `sombras/`, `cercas/` e `decoracao/`.
 - Chão: mar fundo com ondas ao largo, água rasa transparente perto da costa, espuma, areia molhada junto à água, areia ondulada, manchas de pedrinhas e conchas; grama lisa com manchas grandes de grama seca, trevos, flores, pedrinhas e galhos (quebra a repetição); trilhas com borda gasta e cascalho; calçamento com meio-fio de terra; leve variação de luz.
 - Penhascos usam as peças do atlas em faixas (bordas esfumadas para casar com a grama); rampas viram escada. Sombras projetadas vêm do atlas de sombras (`MAPA_SOMBRAS`, alinhadas pelo pé da silhueta); o que não tem sombra própria ganha uma elipse suave. Chão, peças planas e sombras são pintados uma vez só (cache), então não pesam a cada quadro.
-- **Mapa único:** cada mapa autoral é uma só área de caça (`unico: true`). A Vila inteira é livre para caçar: sem paliçadas, portões, contadores, nomes de área nem chefe; todos os inimigos têm o mesmo nível. A dificuldade sobe de mapa para mapa. Com `EQ.mapaMeta` (60) abates o mapa fica vencido e a rota para a próxima ilha abre. O HUD e a janela do mapa mostram "Vila do Moinho · caça livre" e o progresso até abrir a rota.
+- **Mapa único:** cada mapa autoral é uma só área de caça (`unico: true`). A Vila inteira é livre para caçar: sem paliçadas, portões, contadores, nomes de área nem chefe; cada monstro tem o próprio nível dentro da faixa do mapa (Vila: 1 a 5). A dificuldade sobe de mapa para mapa. Com `EQ.mapaMeta` (60) abates o mapa fica vencido e a rota para a próxima ilha abre. O HUD e a janela do mapa mostram "Vila do Moinho · caça livre" e o progresso até abrir a rota.
 - Água animada: reflexo que "respira", espuma da costa indo e voltando e ondulações/espuma do atlas aparecendo e sumindo (`aguaAnimada`), desenhado só na faixa de mar visível.
 - Padrão de qualidade (revisão da vila, vale para os próximos mapas): trilha nunca termina dentro de casa ou horta (só na porta); enfeite de chão nunca fica no caminho nem dentro de horta; objeto sólido em cima de trilha ou de outra base é empurrado para o lugar livre mais perto (`montar-vila.py`, fim do arquivo); copa da mata não cobre hortas; nenhuma colisão sem peça visível; nenhum bolsão andável sem saída fora das hortas; inimigos só em blocos alcançáveis das áreas de combate. As máscaras do chão ficam pequenas (6 px por bloco) e são ampliadas na hora de pintar, com uma tela de trabalho reaproveitada.
 - Peças novas no catálogo: `V(...)` bloqueia a base, `P(...)` é plana (flores, tufos, trevos, pedrinhas, galhos). As peças desenhadas a cada quadro usam uma cópia já reduzida ao tamanho da tela.

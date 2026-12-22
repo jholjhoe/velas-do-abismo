@@ -18,8 +18,14 @@ referência: em caso de dúvida, faça como ela.
 | Movimento | grade de 4 direções (o caminho pode cortar canto só se os dois lados estiverem livres) | `js/ilha.js` |
 
 **Regra de jogo (decisão do usuário): cada mapa é uma só área de caça.** O mapa inteiro é livre para caçar, sem
-paliçadas, portões, contadores de área, nomes de área no chão nem névoa de área fechada. Todos os inimigos do mapa têm
-o mesmo nível (`nivelZona(i, 0)` = `i * 10`) e não há chefe. A dificuldade sobe de um mapa para o outro.
+paliçadas, portões, contadores de área, nomes de área no chão nem névoa de área fechada, e não há chefe.
+A dificuldade sobe de um mapa para o outro.
+
+**Nível dos monstros (decisão do usuário):** cada monstro sorteia o próprio nível quando nasce e de novo ao renascer,
+dentro da faixa do mapa e pelos pesos do mapa, sem relação com o lugar nem com o nível do personagem. No arquivo do
+mapa: `niveis: [mín, máx]` e `pesosNivel: [...]` (chance de cada nível, do menor para o maior). Faixas: Vila 1–5,
+segunda ilha 6–10, terceira 11–15, quarta 16–20, quinta 21–25 (padrão sem configuração: ilha i = 5i+1 a 5i+5).
+Pesos da Vila: 30, 25, 20, 15 e 10%. O nível define vida, ataque, defesa, dobrões (`inimigoStats`) e XP (`xpMob`).
 Depois de `EQ.mapaMeta` abates (60) o mapa fica vencido (`S.conc[i]`) e a rota para a próxima ilha abre.
 Não usar as letras `W`, `G` nem `A` num mapa único (o validador reprova muro ou portão).
 
@@ -169,7 +175,7 @@ O script reprova se encontrar qualquer um destes problemas:
 - colisão sem peça visível;
 - penhasco andável;
 - ponto de nascimento inválido, ou menos de 90 no mapa;
-- mapa único com muro, portão, chefe ou inimigos de níveis diferentes;
+- mapa único com muro, portão, chefe ou monstro fora da faixa de níveis;
 - imagem que não carrega, ou peça desconhecida no mapa;
 - passo da caça automática em bloco proibido, ou nenhum abate;
 - erro no console.

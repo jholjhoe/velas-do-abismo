@@ -54,7 +54,7 @@ const AUTO_PERFIS = {
 };
 function novoEstado(capitao) {
   const S = {v:1, capitao, dob:EQ.dobroesInicio, per:EQ.perolasInicio, mat:{madeira:0, ferro:0, lona:0},
-    pers:{}, time:[capitao], ilha:0, zonas:{}, zonaCaca:0, conc:{}, liberada:0,
+    pers:{}, curvaXp:2, time:[capitao], ilha:0, zonas:{}, zonaCaca:0, conc:{}, liberada:0,
     barco:{casco:0, cozinha:0, velas:0, enfermaria:0, porao:0, carranca:0},
     viagem:null, auto:true, autoCfg:autoPadrao(), luta:{}, last:Date.now(), taxa:0, recrutas:0, abates:0, primeiros:{}};
   S.pers[capitao] = {lv:1, est:1, tier:PID[capitao].r, frag:0};
@@ -66,6 +66,11 @@ function migrar(d) {
   S.barco = Object.assign(novoEstado(d.capitao).barco, d.barco); delete S.barco.canhoes; delete S.barco.alojamento; S.time = S.time.slice(0, EQUIPE_MAX).filter(noElenco);
   for (const it of S.itens || []) if (ITENS_ANTIGOS[it.b]) it.b = ITENS_ANTIGOS[it.b];
   for (const id in S.equip || {}) { const e = S.equip[id]; for (const k of ['armadura', 'acess1', 'acess2']) if (e[k]) { const it = (S.itens || []).find(x => x.u === e[k]), c = it && ITENS[it.b] && ITENS[it.b].cat; delete e[k]; if (c && !e[c] && c !== 'arma') e[c] = it.u; } }
+  // curva de XP 2: converte uma única vez o progresso dentro do nível (mesmo nível, mesma % da barra).
+  // Olha o save original (d.curvaXp), não o estado novo, que já nasce com curvaXp 2.
+  if (d.curvaXp !== 2) { for (const id in S.pers) { const p = S.pers[id], x = p.xp || 0, lv = p.lv || 1;
+    p.xp = Math.min(xpNivel(lv) - 1, Math.floor(Math.min(1, x / xpNivelAntigo(lv)) * xpNivel(lv))); } }
+  S.curvaXp = 2;
   for (const id in S.pers) { const d = S.pers[id]; if (!PID[id]) continue; d.xp = d.xp || 0; if (d.tier == null) d.tier = PID[id].r; d.frag = d.frag || 0; d.est = Math.min(5, Math.max(1, d.est || 1)); }
   if (!S.time.length) { const p = PERSONAGENS.find(p => S.pers[p.id]) || PERSONAGENS[0]; if (!S.pers[p.id]) S.pers[p.id] = {lv:1, est:1}; S.time = [p.id]; }
   delete S.etapa; delete S.prog; if (!S.zonas) S.zonas = {};
@@ -78,7 +83,9 @@ function migrar(d) {
 
 // ---------------- números ----------------
 const vagas = S => EQUIPE_MAX;
-const xpNivel = lv => Math.ceil(XP_CFG.base * XP_CFG.cresce ** (lv - 1) * (1 + lv / 20));
+// XP para subir do nível lv (curva 2): XP de um monstro do mesmo nível × a × r^(lv−1)
+const xpNivel = lv => Math.round(XP_CFG.mob * XP_CFG.mobCresce ** (lv - 1) * XP_CFG.a * XP_CFG.r ** (lv - 1));
+const xpNivelAntigo = lv => Math.ceil(XP_ANTIGA.base * XP_ANTIGA.cresce ** (lv - 1) * (1 + lv / 20));
 // XP para um personagem; sobe quantos níveis couberem.
 function ganharXp(S, id, q) { const d = S.pers[id]; if (!d || q <= 0) return 0; d.xp = (d.xp || 0) + q; let n = 0;
   while (d.xp >= xpNivel(d.lv)) { d.xp -= xpNivel(d.lv); d.lv++; n++; }
@@ -150,7 +157,7 @@ function ev(e) { Motor.eventos.push(e); if (Motor.eventos.length > 300) Motor.ev
 function ganhar(S, dob) { S.dob += dob; Motor.janela.push([Date.now(), dob]); }
 const zonasDe = (S, i) => S.zonas[i] || (S.zonas[i] = [0, 0, 0]);
 // Mapa único (mapas autorais com unico:true): a ilha inteira é uma só área de caça livre,
-// todos os inimigos no mesmo nível e sem chefe. A dificuldade sobe de mapa para mapa.
+// sem chefe; cada monstro sorteia o próprio nível dentro da faixa do mapa (faixaMapa). A dificuldade sobe de mapa para mapa.
 const mapaUnico = i => !!(MAPAS_AUTORAIS[i] && MAPAS_AUTORAIS[i].unico);
 // área z (0, 1, 2 = caça; 3 = covil do chefe) está aberta?
 const zonaAberta = (S, i, z) => mapaUnico(i) ? z === 0 : z <= 0 || !!S.conc[i] || zonasDe(S, i)[z - 1] >= EQ.zonaMeta;
@@ -159,9 +166,26 @@ function textoArea(S, i, z) {
   if (mapaUnico(i)) return `${MAPAS_AUTORAIS[i].nome} · caça livre`;
   return z === 3 ? 'Covil do chefe' : `Área ${z + 1} · ${TEMAS_ILHA[ILHAS[i].mar].zonas[z] || ''}`;
 }
-const nivelZona = (i, z) => i * 10 + (mapaUnico(i) ? 0 : z >= 3 ? 9 : z * 3); // dificuldade de 0 a 149
-function recompensa(S, tipo, z, chefe, quem) {
-  const i = S.ilha, st = inimigoStats(nivelZona(i, z), chefe), mar = ILHAS[i].mar + 1, mats = {};
+// Faixa de níveis dos monstros da ilha i e a chance de cada nível (pesos do menor para o maior).
+function faixaMapa(i) {
+  const c = MAPAS_AUTORAIS[i] || {}, n = c.niveis || [i * NIVEIS_POR_ILHA + 1, (i + 1) * NIVEIS_POR_ILHA], qt = n[1] - n[0] + 1;
+  const p = c.pesosNivel && c.pesosNivel.length === qt ? c.pesosNivel : PESOS_NIVEL.length === qt ? PESOS_NIVEL : Array(qt).fill(1);
+  return {min:n[0], max:n[1], pesos:p};
+}
+// Nível de um monstro que nasce agora no mapa único (independe do nível do personagem e do lugar).
+function sortearNivel(i) { const F = faixaMapa(i), tot = F.pesos.reduce((a, b) => a + b, 0); let r = Math.random() * tot;
+  for (let k = 0; k < F.pesos.length; k++) { r -= F.pesos[k]; if (r < 0) return F.min + k; } return F.max; }
+// nivelZona: nível − 1 (base 0) de uma área. Mapa único: o menor nível da faixa (cada monstro sorteia o seu).
+// Ilhas antigas (3 áreas + chefe): área 1 = mín, área 2 = mín + 2, área 3 = máx, chefe = máx + 1.
+const nivelZona = (i, z) => { const F = faixaMapa(i); return (mapaUnico(i) ? F.min : z >= 3 ? F.max + 1 : z === 2 ? F.max : z === 1 ? F.min + 2 : F.min) - 1; };
+// texto do nível de uma área para as telas (mapa único: a faixa inteira)
+const textoNivel = (i, z) => { if (mapaUnico(i)) { const F = faixaMapa(i); return `${F.min}–${F.max}`; } return String(nivelZona(i, z) + 1); };
+// XP de um monstro do nível L, e o XP médio de um abate no mapa (offline), pela distribuição real de níveis
+const xpMob = L => Math.round(XP_CFG.mob * XP_CFG.mobCresce ** (L - 1));
+function xpMedioMapa(i, z) { if (!mapaUnico(i)) return xpMob(nivelZona(i, z) + 1); const F = faixaMapa(i), tot = F.pesos.reduce((a, b) => a + b, 0);
+  return F.pesos.reduce((s, w, k) => s + w * xpMob(F.min + k), 0) / tot; }
+function recompensa(S, tipo, z, chefe, quem, nivel) {
+  const i = S.ilha, L = nivel || nivelZona(i, z) + 1, st = inimigoStats(L - 1, chefe), mar = ILHAS[i].mar + 1, mats = {};
   const dob = Math.ceil(st.dob * saque(S)); ganhar(S, dob); S.abates++;
   for (const [m, ch] of [['madeira', .3], ['ferro', .15], ['lona', .15]]) if (Math.random() < ch * (chefe ? 6 : 1)) { const q = Math.ceil(mar * (1 + Math.random() * 2) * (chefe ? 3 : 1)); mats[m] = q; S.mat[m] += q; }
   let per = Math.random() < .02 ? 1 : 0;
@@ -189,7 +213,7 @@ function recompensa(S, tipo, z, chefe, quem) {
   else if (Math.random() < F.abate && Ilha.lider) ganharFragmentos(S, Ilha.lider.id, 1);
   if (Math.random() < (chefe ? EQUIP_CFG.chefe : EQUIP_CFG.abate)) novoItem(S, ILHAS[i].mar);
   // XP: quem derrotou ganha tudo, o resto da equipe ganha uma parte
-  const xp = Math.ceil(XP_CFG.inimigo * XP_CFG.inimCresce ** nivelZona(i, z) * (chefe ? XP_CFG.chefe : 1)), mata = quem || S.time[0];
+  const xp = xpMob(L) * (chefe ? XP_CFG.chefe : 1), mata = quem || S.time[0];
   for (const id of S.time) { const q = id === mata ? xp : Math.ceil(xp * XP_CFG.equipe); ganharXp(S, id, q); Motor.sess.xp += q; }
   const se = Motor.sess; se.abates++; se.dob += dob; se.per += per; for (const k in mats) se.mats[k] += mats[k];
   ev({t:'abate', tipo, dob, per, mats, chefe});
@@ -302,7 +326,7 @@ function offline(S) {
   for (const [m, ch] of [['madeira', .35], ['ferro', .18], ['lona', .18]]) { const q = Math.floor(k * ch * (ILHAS[S.ilha].mar + 1) * 2); if (q) { mats[m] = q; S.mat[m] += q; } }
   S.dob += dob;
   // XP de quem ficou caçando: o capitão da equipe como "quem derrota", o resto com a parte da equipe
-  const xp = Math.floor(k * XP_CFG.inimigo * XP_CFG.inimCresce ** nivelZona(S.ilha, S.zonaCaca || 0));
+  const xp = Math.floor(k * xpMedioMapa(S.ilha, S.zonaCaca || 0)); // média pela distribuição real de níveis do mapa
   if (xp > 0) S.time.forEach((id, j) => ganharXp(S, id, j === 0 ? xp : Math.ceil(xp * XP_CFG.equipe)));
   return {seg, dob, mats, xp};
 }

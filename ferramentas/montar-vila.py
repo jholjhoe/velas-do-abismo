@@ -117,7 +117,7 @@ for s, x, y in [('barril-1', 16, 16), ('barril-2', 26, 18), ('caixas-pilha', 26,
 obj('barco-1', 1, 28); obj('barco-vertical', 2, 33); obj('barco-2', 3, 41); obj('doca-rampa', 1, 37)
 
 # ---- vegetação, pedras e limites naturais ----
-# uma só área de caça: todos os campos da vila valem igual (mesmo nível de inimigo)
+# uma só área de caça: monstros de qualquer nível da faixa nascem em qualquer campo
 COMBATE = [[[20, 33, 27, 44], [21, 3, 27, 12], [13, 39, 19, 45], [30, 15, 45, 32], [30, 34, 45, 43], [40, 4, 45, 12],
             [48, 4, 63, 20], [48, 23, 63, 34], [48, 38, 63, 44], [66, 4, 77, 13], [66, 17, 77, 33], [66, 36, 77, 44]]]
 PE = {'moinho': (7, 4), 'casa-telha': (6, 3), 'casa-palha': (6, 3), 'casa-palha-varanda': (6, 3), 'casa-palha-pequena': (4, 2), 'taverna': (7, 3),
@@ -285,7 +285,9 @@ out = ['// =====================================================================
        '// =====================================================================',
        'MAPAS_AUTORAIS[0] = {',
        "  nome: 'Vila do Moinho', pasta: 'img/mapas/vila-do-moinho/',",
-       '  unico: true,                // mapa único: uma só área de caça, todos os inimigos no mesmo nível, sem chefe',
+       '  unico: true,                // mapa único: uma só área de caça, sem chefe',
+       '  niveis: [1, 5],             // faixa de níveis dos monstros deste mapa',
+       '  pesosNivel: [30, 25, 20, 15, 10], // chance (%) de cada nível ao nascer, do menor para o maior',
        '  combate: ' + json.dumps(COMBATE) + ',',
        '  terreno: [',
        *["    '" + l + "'," for l in linhas],

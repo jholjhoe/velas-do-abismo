@@ -71,9 +71,16 @@ const ELENCO = [];
 // Momento do impacto (s depois do início da animação): o dano só cai aí, junto com o golpe na tela.
 // golpe = ataque normal; hab = habilidade; entre = intervalo entre golpes/projéteis repetidos.
 const IMPACTO = {golpe:.25, hab:.62, entre:.12};
-// XP: cada inimigo dá xp × crescimento^nível da área (chefe ×chefe). Quem derrota ganha tudo;
-// os outros da equipe (em campo ou na reserva) ganham a parte "equipe". Nível seguinte pede base × cresce^(nível−1).
-const XP_CFG = {inimigo:4, inimCresce:1.07, chefe:10, equipe:.5, base:10, cresce:1.11};
+// XP (curva 2): cada monstro dá mob × mobCresce^(nível do monstro − 1) (chefe ×chefe). Quem derrota ganha tudo;
+// os outros da equipe (em campo ou na reserva) ganham a parte "equipe".
+// Para subir do nível nv: XP de um monstro do mesmo nível × a × r^(nv−1) ("quantos abates de um monstro do seu nível").
+const XP_CFG = {mob:10, mobCresce:1.2, a:5, r:1.11, chefe:10, equipe:.5};
+// Curva antiga (versão 1): usada só para converter saves antigos uma única vez (migrar em motor.js).
+const XP_ANTIGA = {base:10, cresce:1.11};
+// Nível dos monstros: cada ilha tem uma faixa (padrão: ilha i = 5i+1 a 5i+5). Um mapa autoral pode trocar
+// com niveis:[mín, máx] e pesosNivel:[...] (chance de cada nível, do menor para o maior).
+const NIVEIS_POR_ILHA = 5;
+const PESOS_NIVEL = [30, 25, 20, 15, 10];
 const EQUIPE_MAX = 3;
 
 // Tiers (comum → mítico). mult = força base do tier; cor e brilho (0 a 1) = moldura e efeito na tela do personagem.

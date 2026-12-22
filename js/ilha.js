@@ -102,9 +102,11 @@ function novoInimigo(S, z, chefe) {
   const m = Ilha.m, il = ILHAS[S.ilha];
   let p; if (chefe) p = [ARENA_POS.x, ARENA_POS.y];
   else { const L = m.spawns[z]; if (!L.length) return null; p = L[Math.floor(Math.random() * L.length)]; }
-  const tipo = chefe ? il.chefe : il.inimigos[Math.floor(Math.random() * il.inimigos.length)], st = inimigoStats(nivelZona(S.ilha, z), chefe), P = PODERES[INIMIGOS[tipo].poder];
+  // nível do monstro: no mapa único cada um sorteia o seu pela faixa e pelos pesos do mapa (de novo a cada renascimento)
+  const nv = !chefe && m.unico ? sortearNivel(S.ilha) : nivelZona(S.ilha, z) + 1;
+  const tipo = chefe ? il.chefe : il.inimigos[Math.floor(Math.random() * il.inimigos.length)], st = inimigoStats(nv - 1, chefe), P = PODERES[INIMIGOS[tipo].poder];
   return {tipo, z, chefe:!!chefe, x:p[0], y:p[1], hx:p[0], hy:p[1], hp:st.hp, max:st.hp, atk:st.atk, def:st.def, vel:st.vel, cd:1, vivo:true, morto:0,
-    aggro:null, dest:null, espera:Math.random() * 3, dir:-1, anda:0, poder:INIMIGOS[tipo].poder, alc:['corte', 'impacto', 'garra'].includes(P.anim) ? 1.2 : 3.5, nivel:nivelZona(S.ilha, z) + 1};
+    aggro:null, dest:null, espera:Math.random() * 3, dir:-1, anda:0, poder:INIMIGOS[tipo].poder, alc:['corte', 'impacto', 'garra'].includes(P.anim) ? 1.2 : 3.5, nivel:nv};
 }
 // Números de cada habilidade: o padrão do jogo, trocado pelo "kit" do personagem (dados.js, pacote ou ficha).
 // n = 1 (Q), 2 (E), 4 (F) ou 3 (forma R). Dano em % do ATQ.
@@ -177,10 +179,13 @@ function escolherAlvo(S) {
   const longe = zonaI(L.x) !== z; // ainda a caminho da área: aceita qualquer um dela
   for (const e of Ilha.ents) { if (!e.vivo) continue; if (e.z !== z && !e.aggro) continue;
     const d = Math.hypot(e.x - L.x, e.y - L.y); if (!e.aggro && !longe && d > A.raio) continue;
-    const sc = e.aggro ? d - 100 : A.alvo === 'fraco' ? e.hp + d * .01 : A.alvo === 'forte' ? -e.max + d * .01 : d;
+    // mais forte / mais fraco: pelo nível do monstro primeiro, depois pela vida (máxima / atual) e por fim pela distância
+    const sc = e.aggro ? d - 1e9 : A.alvo === 'fraco' ? e.nivel * 1e6 + e.hp + d * .01 : A.alvo === 'forte' ? -e.nivel * 1e6 - e.max + d * .01 : d;
     if (sc < bs) { bs = sc; best = e; } }
-  // mapa único: ninguém no raio de busca → vai até o inimigo vivo mais perto (o mapa é grande; sem isso o automático fica parado)
-  if (!best && Ilha.m && Ilha.m.unico) for (const e of Ilha.ents) { if (!e.vivo || e.z !== z) continue; const d = Math.hypot(e.x - L.x, e.y - L.y); if (d < bs) { bs = d; best = e; } }
+  // mapa único: ninguém no raio de busca → procura no mapa inteiro com a mesma regra (mais perto / mais forte / mais fraco);
+  // o mapa é grande e, sem isso, o automático fica parado
+  if (!best && Ilha.m && Ilha.m.unico) for (const e of Ilha.ents) { if (!e.vivo || e.z !== z) continue; const d = Math.hypot(e.x - L.x, e.y - L.y);
+    const sc = A.alvo === 'fraco' ? e.nivel * 1e6 + e.hp + d * .01 : A.alvo === 'forte' ? -e.nivel * 1e6 - e.max + d * .01 : d; if (sc < bs) { bs = sc; best = e; } }
   return best;
 }
 // Regras de vida do automático: trocar de personagem e descansar no cais.
@@ -201,7 +206,7 @@ function ativarForma(L) {
 // Ferida num inimigo: número na tela e, se zerar a vida, morte e recompensa.
 function ferir(S, a, d, quem, crit, skill) {
   a.hp -= d; if (quem) a.aggro = a.aggro || quem; ev({t:'dano', x:a.x, y:a.y, q:d, crit, skill:!!skill, lado:'ini'});
-  if (a.hp <= 0) { a.vivo = false; a.morto = a.chefe ? EQ.chefeRenasce : EQ.renasce; a.aggro = null; a.sangra = null; a.quebraT = 0; if (Ilha.alvo === a) Ilha.alvo = null; recompensa(S, a.tipo, a.z, a.chefe, quem ? quem.id : Ilha.lider && Ilha.lider.id); ev({t:'morte', x:a.x, y:a.y, chefe:a.chefe}); }
+  if (a.hp <= 0) { a.vivo = false; a.morto = a.chefe ? EQ.chefeRenasce : EQ.renasce; a.aggro = null; a.sangra = null; a.quebraT = 0; if (Ilha.alvo === a) Ilha.alvo = null; recompensa(S, a.tipo, a.z, a.chefe, quem ? quem.id : Ilha.lider && Ilha.lider.id, a.nivel); ev({t:'morte', x:a.x, y:a.y, chefe:a.chefe}); }
 }
 // Quem a habilidade acerta: um alvo, todos em volta do alvo (área) ou todos num corredor reto (linha).
 function alvosHab(quem, e, k) {

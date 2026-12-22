@@ -7,7 +7,9 @@
 // =====================================================================
 MAPAS_AUTORAIS[0] = {
   nome: 'Vila do Moinho', pasta: 'img/mapas/vila-do-moinho/',
-  unico: true,                // mapa único: uma só área de caça, todos os inimigos no mesmo nível, sem chefe
+  unico: true,                // mapa único: uma só área de caça, sem chefe
+  niveis: [1, 5],             // faixa de níveis dos monstros deste mapa
+  pesosNivel: [30, 25, 20, 15, 10], // chance (%) de cada nível ao nascer, do menor para o maior
   combate: [[[20, 33, 27, 44], [21, 3, 27, 12], [13, 39, 19, 45], [30, 15, 45, 32], [30, 34, 45, 43], [40, 4, 45, 12], [48, 4, 63, 20], [48, 23, 63, 34], [48, 38, 63, 44], [66, 4, 77, 13], [66, 17, 77, 33], [66, 36, 77, 44]]],
   terreno: [
     '~~~~~FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF',
