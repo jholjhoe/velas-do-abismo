@@ -36,5 +36,5 @@ Referência visual: canvas "Velas do Abismo: nova direção artística da HUD", 
 
 ## Etapas
 
-1. Base (feito). 2. Menu superior e recursos. 3. Painéis laterais. 4. Barra inferior e combate. 5. Janelas.
+1. Base (feito). 2. Menu superior e recursos (feito: ícones em `img/ui/icones/`, nomes nos botões a partir de 1600 px). 3. Painéis laterais. 4. Barra inferior e combate. 5. Janelas.
 Cada janela pode ter personalidade própria, respeitando estes tokens.
