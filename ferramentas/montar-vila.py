@@ -99,12 +99,12 @@ O = []
 def obj(s, x, y): O.append({'s': s, 'x': x, 'y': y})
 obj('doca-grande', 0, 23)
 obj('moinho', 10, 5)
-obj('casa-telha', 12, 15); obj('casa-palha', 21, 16); obj('casa-palha-varanda', 9, 27)
-obj('taverna', 18, 24); obj('casa-telha', 11, 31); obj('casa-palha-pequena', 21, 30)
+obj('casa-telha', 10, 15); obj('casa-palha', 20, 16); obj('casa-palha-varanda', 9, 27)
+obj('taverna', 18, 25); obj('casa-telha', 10, 35); obj('casa-palha-pequena', 22, 31)
 obj('galpao', 39, 19); obj('telheiro', 57, 26)
-obj('poco', 15, 18)
+obj('poco', 15, 19)
 # hortas cercadas
-for (fx, fy, cols, rows) in [(4 + 9, 36, 3, 2), (22, 34, 2, 2), (33, 33, 3, 2)]:
+for (fx, fy, cols, rows) in [(18, 39, 3, 2), (33, 33, 3, 2)]:
     for r in range(rows):
         for c in range(cols): obj(['plantacao-1', 'plantacao-2', 'plantacao-3', 'plantacao-4'][(r + c + fx) % 4], fx + c * 2, fy + r * 2)
     for c in range(cols): obj('cerca-1', fx + c * 2, fy - 1); obj('cerca-1', fx + c * 2, fy + rows * 2)
@@ -114,9 +114,9 @@ for x in range(24, 27, 2): obj('cerca-2', x, 13)
 for x in range(41, 45, 2): obj('cerca-2', x, 30)
 for x in range(60, 64, 2): obj('cerca-estacas', x, 18)
 # decoração da vila
-for s, x, y in [('barril-1', 16, 16), ('barril-2', 26, 18), ('caixas-pilha', 26, 26), ('barril-3', 13, 29), ('sacos-1', 8, 22),
-                ('caixas-pilha', 7, 27), ('caixa', 9, 21), ('lampiao', 13, 22), ('lampiao', 20, 28), ('placa', 27, 20), ('varal-2', 9, 14),
-                ('mesa-banco-1', 24, 28), ('carroca', 15, 8), ('lenha', 25, 15), ('corda', 6, 28), ('ancora', 6, 20), ('rede', 8, 30),
+for s, x, y in [('barril-1', 16, 16), ('barril-2', 26, 18), ('caixas-pilha', 26, 26), ('barril-3', 15, 30), ('sacos-1', 8, 22),
+                ('caixas-pilha', 7, 27), ('caixa', 9, 21), ('lampiao', 13, 22), ('lampiao', 17, 29), ('placa', 27, 20), ('varal-2', 21, 13),
+                ('mesa-banco-1', 25, 29), ('carroca', 20, 6), ('lenha', 26, 15), ('corda', 6, 28), ('ancora', 6, 20), ('rede', 8, 30),
                 ('carrinho', 42, 17), ('lenha', 43, 21), ('barril-1', 59, 25), ('sacos-graos', 61, 28), ('placa', 45, 23), ('placa', 63, 21)]:
     obj(s, x, y)
 # barcos na água (enfeite)
