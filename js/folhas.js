@@ -184,3 +184,52 @@ Folhas.desenhar = function (g, f, t, sx, sy, caido) {
   g.drawImage(f, col * C, lin * C, C, C, -h / 2, -h, h, h); g.restore();
   return h;
 };
+
+// ---------------------------------------------------------------------
+// Folhas dos inimigos (FOLHA_INIM em dados.js). Carregadas uma vez, limpas
+// com a mesma remoção de fundo dos personagens, pés alinhados quadro a quadro.
+// Folhas.inim[tipo] = {cv, corpo, icone} quando pronta; null enquanto carrega ou se não houver folha.
+// ---------------------------------------------------------------------
+Folhas.inim = {};
+Folhas.inimigo = function (tipo) {
+  if (tipo in Folhas.inim) return Folhas.inim[tipo];
+  const e = INIMIGOS[tipo]; Folhas.inim[tipo] = null;
+  if (!e || !e.folha) return null;
+  const im = new Image();
+  im.onload = () => { try { Folhas.inim[tipo] = Folhas.processarInimigo(im); } catch (err) { console.warn('Folha do inimigo', tipo, err); } if (typeof aoMudarFolhaInimigo === 'function') aoMudarFolhaInimigo(tipo); };
+  im.onerror = () => console.warn('Folha do inimigo não encontrada:', e.folha);
+  im.src = e.folha;
+  return null;
+};
+Folhas.processarInimigo = function (img) {
+  const F = FOLHA_INIM, C = F.cel, out = document.createElement('canvas'); out.width = C * F.cols; out.height = C * F.linhas;
+  const chave = corDeFundo(img), o = out.getContext('2d'), cw = img.naturalWidth / F.cols, ch = img.naturalHeight / F.linhas, borda = Math.max(3, Math.round(Math.min(cw, ch) * .02));
+  const tmp = document.createElement('canvas'); tmp.width = tmp.height = C; const t = tmp.getContext('2d', {willReadFrequently:true});
+  let corpo = 0, icone = null;
+  for (let r = 0; r < F.linhas; r++) for (let c = 0; c < F.cols; c++) {
+    t.clearRect(0, 0, C, C);
+    t.drawImage(img, c * cw + borda, r * ch + borda, cw - borda * 2, ch - borda * 2, 0, 0, C, C);
+    const maxY = Folhas.limpar(t, C, chave);
+    if (r === 0 && c === 0) { // 1º quadro parado: mede o corpo e faz o ícone das janelas
+      const d = t.getImageData(0, 0, C, C).data; let x0 = C, x1 = -1, y0 = C, y1 = -1;
+      for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) if (d[(y * C + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 >= 0) { corpo = y1 - y0 + 1;
+        const lado = Math.max(x1 - x0, y1 - y0) * 1.08, T = 128, ic = document.createElement('canvas'); ic.width = ic.height = T;
+        ic.getContext('2d').drawImage(tmp, (x0 + x1) / 2 - lado / 2, (y0 + y1) / 2 - lado / 2, lado, lado, 0, 0, T, T); icone = ic.toDataURL('image/png'); } }
+    o.drawImage(tmp, c * C, r * C + (maxY >= 0 ? (C - 4) - maxY : 0)); // pés na mesma linha em todos os quadros
+  }
+  return {cv:out, corpo:corpo || C * .8, icone};
+};
+// Quadro do inimigo agora: [índice, opacidade].
+Folhas.quadroInimigo = function (e, agora) {
+  const F = FOLHA_INIM, Q = F.quadros, em = (t0, fps, q) => Math.floor((agora - t0) / 1000 * fps), q = (k, i) => Q[k][Math.min(Q[k].length - 1, i)];
+  if (!e.vivo) { const i = em(e.morteT || agora, F.fps.derrota), resto = F.morte * 1000 - (agora - (e.morteT || agora)); return [q('derrota', i), Math.max(0, Math.min(1, resto / 300))]; }
+  if (agora - (e.atkT || 0) < Q.ataque.length / F.fps.ataque * 1000) return [q('ataque', em(e.atkT, F.fps.ataque)), 1];
+  if (agora - (e.dorT || 0) < Q.dor.length / F.fps.dor * 1000) return [q('dor', em(e.dorT, F.fps.dor)), 1];
+  if (agora - (e.movT || 0) < 160) return [Q.anda[Math.floor(e.anda * 2.4) % Q.anda.length], 1];
+  return [Q.parado[Math.floor(agora / 1000 * F.fps.parado + (e.hx || 0) * 1.7) % Q.parado.length], 1];
+};
+// Ícone (1º quadro parado, fundo transparente) ou null se a folha não existir/ainda não carregou.
+Folhas.iconeInimigo = tipo => (Folhas.inimigo(tipo) || {}).icone || null;
+// Já começa a carregar as folhas cadastradas.
+for (const t in INIMIGOS) if (INIMIGOS[t].folha) Folhas.inimigo(t);

@@ -47,6 +47,9 @@ const imgAliado = id => { const p = PID[id], fr = !p.imagem && Folhas.retrato(id
 // Retrato em HTML: imagem própria, rosto da folha de sprites ou o desenho do jogo.
 function retratoP(p, tam) { const fr = !p.imagem && Folhas.retrato(p.id); return fr ? `<img class="retrato-img" src="${fr}" alt="${esc(p.nome)}" width="${tam}" height="${tam}" style="--rc:${RAR[tierDe(p.id)].cor}">` : Arte.retrato(p, tam); }
 function aoMudarFolha(id) { sigTime = ''; if (visivel('tripulacao')) desenharTripulacao(); }
+// Ícone do inimigo nas janelas: 1º quadro parado da folha, ou o desenho do jogo enquanto não houver folha.
+const iconeInimigo = (t, tam) => { const ic = Folhas.iconeInimigo(t); return ic ? `<img class="ico-inim" src="${ic}" alt="" width="${tam}" height="${tam}">` : Arte.inimigo(t, tam); };
+function aoMudarFolhaInimigo() { if (typeof visivel === 'function' && visivel('mapa') && typeof desenharMapa === 'function') desenharMapa(); }
 const imgInimigo = t => { const e = INIMIGOS[t]; return imagemDe('i:' + t, e.imagem ? '' : Arte.inimigo(t, 120), e.imagem || null); };
 function tamanhoCanvas() { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; const w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv._dpr = d; } }
 addEventListener('resize', tamanhoCanvas);
@@ -93,7 +96,7 @@ function processarEventos() {
     if (e.t === 'status') { const p = px(e); Efeitos.texto(p.x, p.y - 44, EFEITOS_HAB[e.ef].nome, e.ef === 'sangra' ? '#ff6b6b' : '#9ec9ff'); }
     if (e.t === 'ataque' && e.hab === 2 && !propria) { const q = px(e.para), P = PODERES[e.poder]; Efeitos.lista.push({poder:'eco', P:{anim:'onda', cor:P.cor, cor2:P.cor2}, a:{x:q.x - 70, y:q.y}, b:{x:q.x + 70, y:q.y}, t:0, dur:.7, skill:true, seed:2}); }
     if (e.t === 'dano') { const p = px(e); setTimeout(() => Efeitos.texto(p.x + (Math.random() - .5) * 24, p.y - 20, (e.crit ? '!' : '') + fmt(e.q), e.lado === 'ini' ? (e.crit ? '#ffd166' : '#fff') : '#ff8a8a', e.crit || e.skill), e.lado === 'ini' ? 0 : 200);
-      if (e.lado === 'ini') { const alvo = Ilha.ents.find(o => Math.abs(o.x - e.x) < .01 && Math.abs(o.y - e.y) < .01); if (alvo) alvo._dor = .15; } }
+      if (e.lado === 'ini') { const alvo = Ilha.ents.find(o => Math.abs(o.x - e.x) < .01 && Math.abs(o.y - e.y) < .01); if (alvo) { alvo._dor = .15; alvo.dorT = Date.now(); } } }
     if (e.t === 'cura') { const p = px(Ilha.lider); Efeitos.texto(p.x, p.y - 30, '+' + fmt(e.q), '#7dff9a'); }
     if (e.t === 'caiu') { const t = Ilha.trip.find(t => t.id === e.id); if (t) { const p = px(t); Efeitos.texto(p.x, p.y - 30, 'Caiu!', '#ff8a8a', true); } }
     if (e.t === 'ataque' && e.hab && e.id) { const n = {1:PID[e.id].hab1, 2:PID[e.id].hab2, 4:PID[e.id].hab3}[e.hab]; if (n) gritar(n, px(e.de)); }
@@ -205,7 +208,7 @@ function desenharInfoIlha(i) {
   const st = inimigoStats(nivelZona(i, 0), false);
   $('ilhaInfo').innerHTML = `<h2>${ok ? esc(il.nome) : 'Ilha desconhecida'}</h2>
     <p class="ds">${esc(MARES[il.mar].nome)} · ${mapaUnico(i) ? (S.conc[i] ? 'Mapa vencido' : ok ? 'Caça livre, sem chefe' : 'Rota fechada') : S.conc[i] ? 'Chefe vencido' : ok ? 'Chefe ainda de pé' : 'Rota fechada'}</p>
-    ${ok ? `<div class="inims">${[...new Set(il.inimigos)].map(t => `<span title="${esc(INIMIGOS[t].nome)}">${Arte.inimigo(t, 46)}</span>`).join('')}${mapaUnico(i) ? '' : `<span class="boss" title="Chefe: ${esc(INIMIGOS[il.chefe].nome)}">${Arte.inimigo(il.chefe, 46)}</span>`}</div>
+    ${ok ? `<div class="inims">${[...new Set(il.inimigos)].map(t => `<span title="${esc(INIMIGOS[t].nome)}">${iconeInimigo(t, 46)}</span>`).join('')}${mapaUnico(i) ? '' : `<span class="boss" title="Chefe: ${esc(INIMIGOS[il.chefe].nome)}">${iconeInimigo(il.chefe, 46)}</span>`}</div>
     ${mapaUnico(i) ? `<p>${esc(MAPAS_AUTORAIS[i].nome)}: mapa inteiro livre para caçar, monstros de nível ${textoNivel(i, 0)} em qualquer parte.</p>` : `<p>Chefe: <b>${esc(INIMIGOS[il.chefe].nome)}</b></p>`}<p class="ds">Vida dos inimigos a partir de ${fmt(st.hp)}. Poder da tripulação: ${fmt(poderTime(S))}.</p>` : `<p class="ds">${mapaUnico(i - 1) ? `Cace ${EQ.mapaMeta} inimigos na ilha anterior` : 'Vença o chefe da ilha anterior'} para descobrir a rota.</p>`}
     ${S.viagem ? `<p><b>Navegando…</b> chegada em ${Math.max(0, Math.ceil((S.viagem.fim - Date.now()) / 1000))} s.</p>` : ok && !aqui ? `<button class="bt" data-a="zarpar" data-v="${i}">Zarpar para cá</button>` : aqui ? `<a class="bt" href="#ilha">Explorar a ilha</a>` : ''}
     <p class="ds">Velocidade do barco: ${velocidade(S).toFixed(1).replace('.', ',')} nós.</p>`;
@@ -409,7 +412,7 @@ function desenharMapa() {
       const cacando = aqui && S.zonaCaca === z;
       return `<div class="card area${z === 3 ? ' boss' : ''}${cacando ? ' at' : ''}">
         <div class="linha"><b>${esc(textoArea(S, i, z))}</b><span class="nv">nv ${textoNivel(i, z)}</span></div>
-        <div class="inims">${tipos.map(t => `<span title="${esc(INIMIGOS[t].nome)}">${Arte.inimigo(t, 44)}</span>`).join('')}</div>
+        <div class="inims">${tipos.map(t => `<span title="${esc(INIMIGOS[t].nome)}">${iconeInimigo(t, 44)}</span>`).join('')}</div>
         <p class="ds">${tipos.map(t => esc(INIMIGOS[t].nome)).join(', ')} · ${mapaUnico(i) ? (() => { const F = faixaMapa(i), b = inimigoStats(F.max - 1); return `vida ${fmt(st.hp)}–${fmt(b.hp)} · ${fmt(st.dob)}–${fmt(b.dob)} dobrões · ${fmt(xpMob(F.min))}–${fmt(xpMob(F.max))} XP cada`; })() : `vida ${fmt(st.hp)} · ${fmt(st.dob)} dobrões cada`}</p>
         ${mapaUnico(i) ? `<p class="ds">Mapa inteiro livre para caçar: cada monstro tem o próprio nível (${textoNivel(i, 0)}), em qualquer parte do mapa, e não há chefe.</p><span class="bar ouro"><i style="width:${Math.min(Z[0], EQ.mapaMeta) / EQ.mapaMeta * 100}%"></i></span><small class="ds">${S.conc[i] ? 'Mapa vencido: a rota para a próxima ilha está aberta.' : `${Math.min(Z[0], EQ.mapaMeta)}/${EQ.mapaMeta} abates para abrir a rota da próxima ilha`}</small>`
         : z < 3 ? `<span class="bar ouro"><i style="width:${Math.min(Z[z], EQ.zonaMeta) / EQ.zonaMeta * 100}%"></i></span><small class="ds">${Math.min(Z[z], EQ.zonaMeta)}/${EQ.zonaMeta} para abrir a próxima</small>` : `<small class="ds">${S.conc[i] ? 'Já derrotado. Volta a cada ' + EQ.chefeRenasce + ' s.' : 'Vencer abre a rota para a próxima ilha.'}</small>`}

@@ -77,7 +77,7 @@ button{font:inherit;color:inherit}
 .ilha.fechada{cursor:default;opacity:.55}.ilha.aqui .alvo{fill:#ffc53d22;stroke:var(--ouro);stroke-width:2}
 .ilha .nome{fill:#fff;font:700 15px Cinzel,serif;text-anchor:middle;paint-order:stroke;stroke:#06111b;stroke-width:4}
 .ilha .band{fill:#ff5d5d;font-size:22px;text-anchor:middle}.rosa text{fill:#e8d7a8;font:700 14px Cinzel}
-.inims{display:flex;gap:6px;flex-wrap:wrap}.inims span{background:#0006;border-radius:10px;padding:2px}.inims .boss{outline:2px solid #8a2a2a}
+.inims{display:flex;gap:6px;flex-wrap:wrap}.inims .ico-inim{display:block;object-fit:contain}.inims span{background:#0006;border-radius:10px;padding:2px}.inims .boss{outline:2px solid #8a2a2a}
 
 /* tripulação */
 .trip-lay{display:grid;grid-template-columns:1fr 440px;gap:16px;align-items:start}

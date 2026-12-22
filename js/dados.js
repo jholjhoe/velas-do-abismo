@@ -225,7 +225,7 @@ const PERSONAGENS = [
 
 // Inimigos. corpo: pirata | caranguejo | enguia | polvo | tubarao | esqueleto. poder: animação do ataque.
 const INIMIGOS = {
-  grumete:   {nome:'Grumete rival',      corpo:'pirata',     poder:'punho',  cor:'#7a5a3a', imagem:''},
+  grumete:   {nome:'Grumete rival',      corpo:'pirata',     poder:'porretada', cor:'#7a5a3a', imagem:'', folha:'img/inimigos/grumete-folha.png', altura:100},
   pistoleiro:{nome:'Pistoleiro do cais', corpo:'pirata',     poder:'tiro',   cor:'#4a5a6a', imagem:''},
   caranguejo:{nome:'Caranguejo-pedra',   corpo:'caranguejo', poder:'impactoInim', cor:'#c4553a', imagem:''},
   enguia:    {nome:'Enguia-faísca',      corpo:'enguia',     poder:'trovao', cor:'#3aa88a', imagem:''},
@@ -246,6 +246,17 @@ const INIMIGOS = {
 // Poderes que só inimigos usam (reaproveitam as animações).
 PODERES.impactoInim = {nome:'Pinça',  anim:'impacto', cor:'#ffb38a', cor2:'#c4553a', area:false, efeito:''};
 PODERES.corteInim   = {nome:'Mordida',anim:'garra',   cor:'#ffffff', cor2:'#8ab0c0', area:false, efeito:''};
+PODERES.porretada   = {nome:'Porretada', anim:'impacto', cor:'#ffe08a', cor2:'#a8743a', area:false, efeito:''};
+
+// Folhas de sprites dos inimigos (padrão oficial; referência: Grumete rival, docs/PADRAO-INIMIGOS.md).
+// Arquivo img/inimigos/<id>-folha.png: 4 colunas × 5 linhas, células de 256 px (1024 × 1280), fundo verde chapado,
+// virado para a DIREITA. Linhas: parado, andando, ataque, dor, queda. No cadastro do inimigo:
+//   folha: caminho do arquivo · altura: altura do CORPO na tela, em px, medida no 1º quadro parado (o vazio da célula não conta).
+const FOLHA_INIM = {cel:256, cols:4, linhas:5,
+  quadros:{parado:[0,1,2,3], anda:[4,5,6,7], ataque:[8,9,10,11], dor:[12,13,14,15], derrota:[16,17,18,19]},
+  fps:{parado:5, anda:10, ataque:12, dor:12, derrota:8},
+  morte:.8,   // segundos que o corpo fica na tela depois de cair (a queda toca e o último quadro some aos poucos)
+  chefe:1.8}; // chefe com folha: altura × este valor
 
 // Mares e ilhas. x,y: posição no mapa de navegação (0-1000 × 0-600).
 // inimigos: quem aparece nas etapas; chefe: quem guarda a etapa 10.

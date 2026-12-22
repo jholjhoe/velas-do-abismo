@@ -111,7 +111,28 @@ function desenharMembro(g, t, sx, sy, tm, lider, alvoSel) {
   if (!t.down) { g.fillStyle = '#ffd166'; g.fillRect(sx - w / 2, hy - 24, w * (1 - Math.max(0, t.sk) / t.skMax), 2); }
   g.restore();
 }
+// Inimigo com folha de sprites (FOLHA_INIM): animado, virado pela direção, corpo com a altura cadastrada.
+function desenharInimigoFolha(g, e, fo, sx, sy, sel) {
+  const F = FOLHA_INIM, C = F.cel, agora = Date.now(), alt = (INIMIGOS[e.tipo].altura || 90) * (e.chefe ? F.chefe : 1), k = alt / fo.corpo, [i, alfa] = Folhas.quadroInimigo(e, agora);
+  if (alfa <= 0) return;
+  const rx = Math.max(16, alt * .2);
+  g.save(); g.globalAlpha = alfa;
+  g.fillStyle = '#0005'; g.beginPath(); g.ellipse(sx, sy + 4, rx, rx * .32, 0, 0, 7); g.fill();
+  if (sel && e.vivo) { g.strokeStyle = '#ff5d5d'; g.lineWidth = 2.5; g.setLineDash([6, 4]); g.beginPath(); g.ellipse(sx, sy + 4, rx * 1.25, rx * .42, 0, 0, 7); g.stroke(); g.setLineDash([]); }
+  if (e._dor > 0) g.filter = 'brightness(1.8)';
+  // a folha olha para a direita: espelha quando o inimigo anda/ataca para a esquerda
+  g.translate(sx, sy + 5); if (e.dir < 0) g.scale(-1, 1);
+  g.drawImage(fo.cv, (i % F.cols) * C, Math.floor(i / F.cols) * C, C, C, -C * k / 2, -(C - 4) * k, C * k, C * k);
+  g.restore();
+  if (!e.vivo) return;
+  const w = e.chefe ? 90 : 48, y = sy - alt - 6;
+  g.save(); g.fillStyle = '#000a'; g.fillRect(sx - w / 2, y, w, 5); g.fillStyle = '#ff5d5d'; g.fillRect(sx - w / 2, y, w * Math.max(0, e.hp / e.max), 5);
+  if (e.chefe || sel || e.aggro) { g.font = `700 ${e.chefe ? 13 : 11}px "Alegreya Sans", sans-serif`; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#06111b'; const tx = `${INIMIGOS[e.tipo].nome} · nv ${e.nivel}`; g.strokeText(tx, sx, y - 4); g.fillStyle = e.chefe ? '#ffd166' : '#fff'; g.fillText(tx, sx, y - 4); }
+  g.restore();
+}
 function desenharInimigo(g, e, sx, sy, tm, sel) {
+  const fo = Folhas.inimigo(e.tipo); if (fo) return desenharInimigoFolha(g, e, fo, sx, sy, sel);
+  if (!e.vivo) return;
   const im = imgInimigo(e.tipo), s = e.chefe ? 110 : 60, bob = Math.sin(e.anda * 3 + tm) * 2;
   g.save();
   g.fillStyle = '#0005'; g.beginPath(); g.ellipse(sx, sy + 4, s * .32, s * .1, 0, 0, 7); g.fill();
@@ -159,7 +180,7 @@ function desenharIlha(cv, g, dt) {
   const x0 = Math.floor(ox / TL) - 1, y0 = Math.floor(oy / TL) - 1, x1 = x0 + Math.ceil(vw / TL) + 2, y1 = y0 + Math.ceil(vh / TL) + 3, lista = [];
   if (m.autoral && m._fundo) for (const p of pecasVisiveis(m, ox, oy, vw, vh, L)) lista.push({y:p.y, d:() => desenharPeca(g, p.o, ox, oy, p.alfa)});
   for (let y = Math.max(0, y0); y <= Math.min(IH - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(IW - 1, x1); x++) { const t = m.g[y * IW + x]; if (m.autoral && m._fundo && (t === B.ARVORE || t === B.OBJ || t === B.PEDRA)) continue; if (t === B.ARVORE || t === B.PEDRA) { const im = objIlha(t, m.th, Math.floor(hashI(x, y, 5) * 3)); lista.push({y:y + .9, d:() => g.drawImage(im, x * TL - ox - 12, y * TL - oy - 44)}); } }
-  for (const e of Ilha.ents) if (e.vivo && e.x > x0 - 2 && e.x < x1 + 2 && e.y > y0 - 2 && e.y < y1 + 3) { if (e._dor > 0) e._dor -= dt; lista.push({y:e.y, d:() => desenharInimigo(g, e, e.x * TL - ox, e.y * TL - oy, tm, e === Ilha.alvo)}); }
+  for (const e of Ilha.ents) if ((e.vivo || (e.morteT && Date.now() - e.morteT < FOLHA_INIM.morte * 1000 && Folhas.inimigo(e.tipo))) && e.x > x0 - 2 && e.x < x1 + 2 && e.y > y0 - 2 && e.y < y1 + 3) { if (e._dor > 0) e._dor -= dt; lista.push({y:e.y, d:() => desenharInimigo(g, e, e.x * TL - ox, e.y * TL - oy, tm, e === Ilha.alvo)}); }
   if (L && (!L.down || (Ilha.nocaute > 0 && Folhas.de(L.id)))) lista.push({y:L.y, d:() => desenharMembro(g, L, L.x * TL - ox, L.y * TL - oy, tm, true)});
   lista.sort((a, b) => a.y - b.y).forEach(o => o.d());
   // nomes das áreas no chão (mapa único não tem)
