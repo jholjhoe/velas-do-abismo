@@ -179,6 +179,8 @@ function escolherAlvo(S) {
     const d = Math.hypot(e.x - L.x, e.y - L.y); if (!e.aggro && !longe && d > A.raio) continue;
     const sc = e.aggro ? d - 100 : A.alvo === 'fraco' ? e.hp + d * .01 : A.alvo === 'forte' ? -e.max + d * .01 : d;
     if (sc < bs) { bs = sc; best = e; } }
+  // mapa único: ninguém no raio de busca → vai até o inimigo vivo mais perto (o mapa é grande; sem isso o automático fica parado)
+  if (!best && Ilha.m && Ilha.m.unico) for (const e of Ilha.ents) { if (!e.vivo || e.z !== z) continue; const d = Math.hypot(e.x - L.x, e.y - L.y); if (d < bs) { bs = d; best = e; } }
   return best;
 }
 // Regras de vida do automático: trocar de personagem e descansar no cais.
