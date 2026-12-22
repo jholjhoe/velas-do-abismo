@@ -149,9 +149,17 @@ const Motor = {S:null, eventos:[], janela:[], onSalvar:null, sess:{t0:Date.now()
 function ev(e) { Motor.eventos.push(e); if (Motor.eventos.length > 300) Motor.eventos.shift(); }
 function ganhar(S, dob) { S.dob += dob; Motor.janela.push([Date.now(), dob]); }
 const zonasDe = (S, i) => S.zonas[i] || (S.zonas[i] = [0, 0, 0]);
+// Mapa único (mapas autorais com unico:true): a ilha inteira é uma só área de caça livre,
+// todos os inimigos no mesmo nível e sem chefe. A dificuldade sobe de mapa para mapa.
+const mapaUnico = i => !!(MAPAS_AUTORAIS[i] && MAPAS_AUTORAIS[i].unico);
 // área z (0, 1, 2 = caça; 3 = covil do chefe) está aberta?
-const zonaAberta = (S, i, z) => z <= 0 || !!S.conc[i] || zonasDe(S, i)[z - 1] >= EQ.zonaMeta;
-const nivelZona = (i, z) => i * 10 + (z >= 3 ? 9 : z * 3); // dificuldade de 0 a 149
+const zonaAberta = (S, i, z) => mapaUnico(i) ? z === 0 : z <= 0 || !!S.conc[i] || zonasDe(S, i)[z - 1] >= EQ.zonaMeta;
+// nome da área de caça para o HUD e as janelas (mapa único: o nome do mapa)
+function textoArea(S, i, z) {
+  if (mapaUnico(i)) return `${MAPAS_AUTORAIS[i].nome} · caça livre`;
+  return z === 3 ? 'Covil do chefe' : `Área ${z + 1} · ${TEMAS_ILHA[ILHAS[i].mar].zonas[z] || ''}`;
+}
+const nivelZona = (i, z) => i * 10 + (mapaUnico(i) ? 0 : z >= 3 ? 9 : z * 3); // dificuldade de 0 a 149
 function recompensa(S, tipo, z, chefe, quem) {
   const i = S.ilha, st = inimigoStats(nivelZona(i, z), chefe), mar = ILHAS[i].mar + 1, mats = {};
   const dob = Math.ceil(st.dob * saque(S)); ganhar(S, dob); S.abates++;
@@ -161,6 +169,13 @@ function recompensa(S, tipo, z, chefe, quem) {
     per += S.conc[i] ? 2 : 25;
     if (!S.conc[i]) {
       S.conc[i] = 1;
+      if (i + 1 < ILHAS.length) { S.liberada = Math.max(S.liberada, i + 1); ev({t:'liberou', ilha:i + 1}); } else ev({t:'fim'});
+    }
+  } else if (mapaUnico(i)) {
+    // mapa único: depois de EQ.mapaMeta abates o mapa está vencido e abre a rota para a próxima ilha
+    const Z = zonasDe(S, i); Z[0]++;
+    if (!S.conc[i] && Z[0] >= EQ.mapaMeta) {
+      S.conc[i] = 1; per += 25;
       if (i + 1 < ILHAS.length) { S.liberada = Math.max(S.liberada, i + 1); ev({t:'liberou', ilha:i + 1}); } else ev({t:'fim'});
     }
   } else if (z < 3) {
@@ -178,7 +193,7 @@ function recompensa(S, tipo, z, chefe, quem) {
   for (const id of S.time) { const q = id === mata ? xp : Math.ceil(xp * XP_CFG.equipe); ganharXp(S, id, q); Motor.sess.xp += q; }
   const se = Motor.sess; se.abates++; se.dob += dob; se.per += per; for (const k in mats) se.mats[k] += mats[k];
   ev({t:'abate', tipo, dob, per, mats, chefe});
-  if (chefe && Motor.onSalvar) Motor.onSalvar();
+  if ((chefe || per >= 25) && Motor.onSalvar) Motor.onSalvar();
 }
 
 // ---------------- ações do jogador ----------------
@@ -188,11 +203,11 @@ const Acoes = {
   autoPerfil(id) { const P = AUTO_PERFIS[id]; if (P) Object.assign(Motor.S.autoCfg, P.cfg); },
   luta(id, v) { const S = Motor.S; S.luta = S.luta || {}; if (v === 'perto' || v === 'longe') S.luta[id] = v; else delete S.luta[id]; Ilha.atualizarTripulacao(); },
   zerarSessao() { Motor.sess = {t0:Date.now(), abates:0, dob:0, per:0, quedas:0, xp:0, itens:0, autoSeg:0, mats:{madeira:0, ferro:0, lona:0}}; },
-  zonaCaca(z) { const S = Motor.S; if (!zonaAberta(S, S.ilha, z)) return 'Esta área ainda está fechada.'; S.zonaCaca = z; S.auto = true; return null; },
+  zonaCaca(z) { const S = Motor.S; if (mapaUnico(S.ilha)) z = 0; if (!zonaAberta(S, S.ilha, z)) return 'Esta área ainda está fechada.'; S.zonaCaca = z; S.auto = true; return null; },
   viajar(destino) {
     const S = Motor.S;
     if (destino === S.ilha && !S.viagem) return 'Você já está aqui.';
-    if (destino > S.liberada) return 'Vença o chefe da ilha anterior primeiro.';
+    if (destino > S.liberada) return mapaUnico(destino - 1) ? `Cace ${EQ.mapaMeta} inimigos na ilha anterior primeiro.` : 'Vença o chefe da ilha anterior primeiro.';
     if (S.viagem) return 'O barco já está navegando.';
     const a = posIlha(S.ilha), b = posIlha(destino);
     const dist = Math.hypot(b.x - a.x, b.y - a.y) + (ILHAS[destino].mar !== ILHAS[S.ilha].mar ? 600 * Math.abs(ILHAS[destino].mar - ILHAS[S.ilha].mar) : 0);

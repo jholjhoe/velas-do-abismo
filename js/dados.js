@@ -300,6 +300,7 @@ const TAVERNA = {recrutar1:10, recrutar10:90, pesos:[55,28,12,4,1], repetidoPero
 
 // Equilíbrio geral.
 const EQUILIBRIO = {
+  mapaMeta:60,               // mapa único: abates para vencer o mapa e abrir a rota da próxima ilha
   zonaMeta:20,               // inimigos derrotados numa área para abrir a paliçada da próxima
   porZona:6,                 // inimigos ao mesmo tempo em cada área
   renasce:8,                 // segundos para um inimigo voltar

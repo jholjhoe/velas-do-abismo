@@ -78,7 +78,7 @@ function miniIlha(m) {
 function desenharMini(cv) {
   const S = Motor.S, m = Ilha.m, g = cv.getContext('2d'); if (!m) { g.clearRect(0, 0, cv.width, cv.height); return; }
   g.drawImage(miniIlha(m), 0, 0);
-  PALICADA_X.forEach((px, k) => { if (!zonaAberta(S, S.ilha, k + 1)) { g.fillStyle = '#ff5d5d'; g.fillRect(px * 3, (m.gy[k] - 1) * 3, 3, 9); } });
+  if (!m.unico) PALICADA_X.forEach((px, k) => { if (!zonaAberta(S, S.ilha, k + 1)) { g.fillStyle = '#ff5d5d'; g.fillRect(px * 3, (m.gy[k] - 1) * 3, 3, 9); } });
   for (const e of Ilha.ents) if (e.vivo) { g.fillStyle = e.chefe ? '#ffc53d' : '#ff5d5d'; g.fillRect(e.x * 3 - 1.5, e.y * 3 - 1.5, e.chefe ? 5 : 3, e.chefe ? 5 : 3); }
   const L = Ilha.lider; if (L) { g.fillStyle = '#fff'; g.fillRect(L.x * 3 - 2.5, L.y * 3 - 2.5, 5, 5); g.strokeStyle = '#000'; g.strokeRect(L.x * 3 - 2.5, L.y * 3 - 2.5, 5, 5); }
 }
@@ -147,8 +147,8 @@ function desenharIlha(cv, g, dt) {
   // brilho da água (ilhas autorais: água animada com as peças do atlas)
   if (m.autoral && m._fundo) aguaAnimada(g, m, ox, oy, vw, vh, tm);
   else { g.fillStyle = '#ffffff10'; for (let k = 0; k < 14; k++) { const wx = ((k * 173 + tm * 20) % (IW * TL)) - ox, wy = ((k * 97) % (IH * TL)) - oy; if (tipoI(m, Math.floor((wx + ox) / TL), Math.floor((wy + oy) / TL)) === B.AGUA) g.fillRect(wx, wy, 18, 2); } }
-  // paliçadas fechadas / abertas
-  PALICADA_X.forEach((px, k) => { const aberto = zonaAberta(S, S.ilha, k + 1);
+  // paliçadas fechadas / abertas (mapa único não tem)
+  if (!m.unico) PALICADA_X.forEach((px, k) => { const aberto = zonaAberta(S, S.ilha, k + 1);
     for (let d = -1; d <= 1; d++) { const sx = px * TL - ox, sy = (m.gy[k] + d) * TL - oy;
       if (!aberto) { g.fillStyle = '#6a4220'; for (let j = 0; j < 4; j++) { g.fillRect(sx + j * 10 + 1, sy - 8, 8, TL + 6); g.beginPath(); g.moveTo(sx + j * 10 + 1, sy - 8); g.lineTo(sx + j * 10 + 5, sy - 15); g.lineTo(sx + j * 10 + 9, sy - 8); g.fill(); } g.fillStyle = '#3a2410'; g.fillRect(sx, sy + 8, TL, 4); }
       else { g.fillStyle = '#6a422088'; g.fillRect(sx, sy + TL - 6, TL, 4); } }
@@ -162,9 +162,9 @@ function desenharIlha(cv, g, dt) {
   for (const e of Ilha.ents) if (e.vivo && e.x > x0 - 2 && e.x < x1 + 2 && e.y > y0 - 2 && e.y < y1 + 3) { if (e._dor > 0) e._dor -= dt; lista.push({y:e.y, d:() => desenharInimigo(g, e, e.x * TL - ox, e.y * TL - oy, tm, e === Ilha.alvo)}); }
   if (L && (!L.down || (Ilha.nocaute > 0 && Folhas.de(L.id)))) lista.push({y:L.y, d:() => desenharMembro(g, L, L.x * TL - ox, L.y * TL - oy, tm, true)});
   lista.sort((a, b) => a.y - b.y).forEach(o => o.d());
-  // nomes das áreas no chão
+  // nomes das áreas no chão (mapa único não tem)
   g.font = '700 14px Cinzel, serif'; g.textAlign = 'center';
-  m.th.zonas.forEach((n, z) => { const cx = (z < 3 ? (ZX[z] + (z < 2 ? ZX[z + 1] : ZX[3])) / 2 : ARENA_POS.x) * TL - ox, cy = 3.2 * TL - oy; if (z === 3) return; g.lineWidth = 4; g.strokeStyle = '#06111bcc'; g.strokeText(`Área ${z + 1} · ${n}`, cx, cy); g.fillStyle = '#f3e7cf'; g.fillText(`Área ${z + 1} · ${n}`, cx, cy); });
+  if (!m.unico) m.th.zonas.forEach((n, z) => { const cx = (z < 3 ? (ZX[z] + (z < 2 ? ZX[z + 1] : ZX[3])) / 2 : ARENA_POS.x) * TL - ox, cy = 3.2 * TL - oy; if (z === 3) return; g.lineWidth = 4; g.strokeStyle = '#06111bcc'; g.strokeText(`Área ${z + 1} · ${n}`, cx, cy); g.fillStyle = '#f3e7cf'; g.fillText(`Área ${z + 1} · ${n}`, cx, cy); });
   Efeitos.desenhar(g, dt, vw, vh, ox, oy);
   // destino do toque
   if (Ilha.cam.length) { const [tx, ty] = Ilha.cam[Ilha.cam.length - 1]; g.strokeStyle = '#ffd166aa'; g.lineWidth = 2; g.strokeRect(Math.floor(tx) * TL - ox + 6, Math.floor(ty) * TL - oy + 6, TL - 12, TL - 12); }
@@ -178,9 +178,10 @@ function visaoIlha(i, S) {
   if (!(m.autoral && m._fundo)) for (let y = 0; y < IH; y++) for (let X = 0; X < IW; X++) { const t = m.g[y * IW + X]; if (t === B.ARVORE) { x.fillStyle = sombraCor(m.th.copa, .9); x.beginPath(); x.arc(X * Z + 6, y * Z + 6, 5.5, 0, 7); x.fill(); } else if (t === B.PEDRA) { x.fillStyle = m.th.rocha; x.fillRect(X * Z + 2, y * Z + 3, 8, 7); } }
   // áreas fechadas ficam na neblina
   const atual = i === S.ilha;
-  [0, 1, 2, 3].forEach(z => { if (zonaAberta(S, i, z) && i <= S.liberada) return; const x0 = (z ? PALICADA_X[z - 1] + 1 : ZX[0]) * Z, x1 = (z < 3 ? PALICADA_X[z] : IW) * Z; x.fillStyle = '#06111b99'; x.fillRect(x0, 0, x1 - x0, IH * Z); });
-  PALICADA_X.forEach((px, k) => { const ab = zonaAberta(S, i, k + 1); x.fillStyle = ab ? '#c9952a' : '#ff5d5d'; x.fillRect(px * Z, (m.gy[k] - 1) * Z, Z, 3 * Z); });
-  x.font = '700 22px serif'; x.textAlign = 'center'; x.fillStyle = '#ffd166'; x.fillText('☠', ARENA_POS.x * Z, ARENA_POS.y * Z + 8);
+  if (m.unico) { if (i > S.liberada) { x.fillStyle = '#06111b99'; x.fillRect(0, 0, IW * Z, IH * Z); } }
+  else [0, 1, 2, 3].forEach(z => { if (zonaAberta(S, i, z) && i <= S.liberada) return; const x0 = (z ? PALICADA_X[z - 1] + 1 : ZX[0]) * Z, x1 = (z < 3 ? PALICADA_X[z] : IW) * Z; x.fillStyle = '#06111b99'; x.fillRect(x0, 0, x1 - x0, IH * Z); });
+  if (!m.unico) PALICADA_X.forEach((px, k) => { const ab = zonaAberta(S, i, k + 1); x.fillStyle = ab ? '#c9952a' : '#ff5d5d'; x.fillRect(px * Z, (m.gy[k] - 1) * Z, Z, 3 * Z); });
+  if (!m.unico) x.font = '700 22px serif', x.textAlign = 'center', x.fillStyle = '#ffd166', x.fillText('☠', ARENA_POS.x * Z, ARENA_POS.y * Z + 8);
   const nav = imagemDe('navio:' + JSON.stringify(S.barco), Arte.navio(S.barco, 300)); if (nav.complete && nav.naturalWidth) x.drawImage(nav, 0, 17 * Z, 75, 55);
   if (atual && Ilha.lider && !S.viagem) { const L = Ilha.lider; x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.arc(L.x * Z, L.y * Z, 6, 0, 7); x.fill(); x.stroke(); }
   return c;

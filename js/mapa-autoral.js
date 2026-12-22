@@ -167,7 +167,7 @@ function gerarAutoral(i) {
   const livre = (x, y) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const t = tipoAut(g, x + b, y + a); if (t === B.OBJ || t === B.ROCHA || t === B.PENHASCO) return false; } return true; };
   const spawns = [[], [], [], []];
   (cfg.combate || []).forEach((rets, z) => { for (const [x0, y0, x1, y1] of rets) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = id(x, y);
-    if (x >= 0 && y >= 0 && x < IW && y < IH && alc[k] && [B.GRAMA, B.AREIA, B.TRILHA].includes(g[k]) && zonaX(x) === z && x > ZX[z] + 1 && livre(x, y)) spawns[z].push([x + .5, y + .5]); } });
+    if (x >= 0 && y >= 0 && x < IW && y < IH && alc[k] && [B.GRAMA, B.AREIA, B.TRILHA].includes(g[k]) && (cfg.unico ? x > ZX[0] + 1 : zonaX(x) === z && x > ZX[z] + 1) && livre(x, y)) spawns[z].push([x + .5, y + .5]); } });
   // distância (em blocos) até a água para a terra, e até a terra para a água: decide areia molhada, água rasa e ondas
   const dist = alvo => { const d = new Float32Array(IW * IH).fill(99), f = []; for (let k = 0; k < IW * IH; k++) if (alvo(chao[k])) { d[k] = 0; f.push(k); }
     for (let q = 0; q < f.length; q++) { const k = f[q], x = k % IW, y = (k / IW) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, n = ny * IW + nx; if (nx >= 0 && ny >= 0 && nx < IW && ny < IH && d[n] > d[k] + 1) { d[n] = d[k] + 1; f.push(n); } } } return d; };
@@ -175,7 +175,7 @@ function gerarAutoral(i) {
   const ondas = []; for (let k = 0; k < IW * IH; k++) if (dTerra[k] >= 1 && dTerra[k] <= 4 && hashI(k % IW, (k / IW) | 0, 41) > .86) ondas.push({x:k % IW + .5, y:((k / IW) | 0) + .5, f:hashI(k, 3, 42), im:imgMapa(cfg, MAPA_ONDAS[(k * 7) % MAPA_ONDAS.length])});
   for (const v of Object.values(MAPA_PENHASCO).flat()) imgMapa(cfg, v);
   for (const n of new Set(objs.map(o => o.S.sombra).filter(Boolean))) imgMapa(cfg, 'sombras/' + n);
-  return {i, g, th, gy:cfg.gy, spawns, autoral:cfg, chao, objs, dAgua, dTerra, ondas};
+  return {i, g, th, gy:cfg.gy || [], unico:!!cfg.unico, spawns, autoral:cfg, chao, objs, dAgua, dTerra, ondas};
 }
 const tipoAut = (g, x, y) => x < 0 || y < 0 || x >= IW || y >= IH ? B.AGUA : g[y * IW + x];
 

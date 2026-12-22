@@ -135,14 +135,14 @@ function atualizarPainelIlha() {
   const il = ILHAS[S.ilha], th = TEMAS_ILHA[il.mar];
   $('bIlha').textContent = S.viagem ? 'Em alto-mar' : il.nome;
   $('bMar').textContent = MARES[il.mar].nome;
-  $('bZona').innerHTML = S.viagem ? '' : S.conc[S.ilha] ? 'Chefe vencido' : `Chefe: <b class="chefe">${esc(INIMIGOS[il.chefe].nome)}</b>`;
+  $('bZona').innerHTML = S.viagem ? '' : mapaUnico(S.ilha) ? (S.conc[S.ilha] ? 'Mapa vencido · caça livre' : `Caça livre · ${Math.min(zonasDe(S, S.ilha)[0], EQ.mapaMeta)}/${EQ.mapaMeta} para abrir a rota`) : S.conc[S.ilha] ? 'Chefe vencido' : `Chefe: <b class="chefe">${esc(INIMIGOS[il.chefe].nome)}</b>`;
   $('btAuto').textContent = S.auto ? 'Automático: ligado' : 'Automático: desligado';
   $('btAuto').classList.toggle('on', S.auto);
   const Z = zonasDe(S, S.ilha);
-  $('zonas').innerHTML = S.viagem ? '<p class="ds">O barco está no mar. A caça volta quando chegar.</p>' : th.zonas.map((n, z) => { const ab = zonaAberta(S, S.ilha, z), st = inimigoStats(nivelZona(S.ilha, z), z === 3);
+  $('zonas').innerHTML = S.viagem ? '<p class="ds">O barco está no mar. A caça volta quando chegar.</p>' : (mapaUnico(S.ilha) ? th.zonas.slice(0, 1) : th.zonas).map((n, z) => { const ab = zonaAberta(S, S.ilha, z), st = inimigoStats(nivelZona(S.ilha, z), z === 3);
     const prog = z < 3 ? Math.min(Z[z], EQ.zonaMeta) : 0;
     return `<button class="zona${S.zonaCaca === z && S.auto ? ' at' : ''}${z === 3 ? ' boss' : ''}" data-a="zona" data-v="${z}" ${ab ? '' : 'disabled'}>
-      <b>${z === 3 ? 'Covil do chefe' : `Área ${z + 1} · ${esc(n)}`}</b><small>nv ${nivelZona(S.ilha, z) + 1}${ab ? '' : ' · fechada'}</small>
+      <b>${esc(textoArea(S, S.ilha, z))}</b><small>nv ${nivelZona(S.ilha, z) + 1}${ab ? '' : ' · fechada'}</small>
       ${z < 3 ? `<span class="bar ouro"><i style="width:${prog / EQ.zonaMeta * 100}%"></i></span>` : ''}</button>`; }).join('');
 }
 let sigZonas = ''; function atualizarZonas() { const S = Motor.S, Z = zonasDe(S, S.ilha); const sig = [S.ilha, !!S.viagem, S.auto, S.zonaCaca, !!S.conc[S.ilha], ...[1, 2, 3].map(z => zonaAberta(S, S.ilha, z))].join(); if (sig !== sigZonas) { sigZonas = sig; atualizarPainelIlha(); return; } document.querySelectorAll('#zonas .zona').forEach((b, z) => { const i = b.querySelector('.bar i'); if (i) i.style.width = Math.min(Z[z], EQ.zonaMeta) / EQ.zonaMeta * 100 + '%'; b.classList.toggle('at', S.zonaCaca === z && S.auto); }); $('btAuto').textContent = S.auto ? 'Automático: ligado' : 'Automático: desligado'; $('btAuto').classList.toggle('on', S.auto); }
@@ -204,9 +204,9 @@ function desenharInfoIlha(i) {
   const S = Motor.S, il = ILHAS[i], ok = i <= S.liberada, aqui = i === S.ilha && !S.viagem;
   const st = inimigoStats(nivelZona(i, 0), false);
   $('ilhaInfo').innerHTML = `<h2>${ok ? esc(il.nome) : 'Ilha desconhecida'}</h2>
-    <p class="ds">${esc(MARES[il.mar].nome)} · ${S.conc[i] ? 'Chefe vencido' : ok ? 'Chefe ainda de pé' : 'Rota fechada'}</p>
-    ${ok ? `<div class="inims">${[...new Set(il.inimigos)].map(t => `<span title="${esc(INIMIGOS[t].nome)}">${Arte.inimigo(t, 46)}</span>`).join('')}<span class="boss" title="Chefe: ${esc(INIMIGOS[il.chefe].nome)}">${Arte.inimigo(il.chefe, 46)}</span></div>
-    <p>Chefe: <b>${esc(INIMIGOS[il.chefe].nome)}</b></p><p class="ds">Vida dos inimigos a partir de ${fmt(st.hp)}. Poder da tripulação: ${fmt(poderTime(S))}.</p>` : '<p class="ds">Vença o chefe da ilha anterior para descobrir a rota.</p>'}
+    <p class="ds">${esc(MARES[il.mar].nome)} · ${mapaUnico(i) ? (S.conc[i] ? 'Mapa vencido' : ok ? 'Caça livre, sem chefe' : 'Rota fechada') : S.conc[i] ? 'Chefe vencido' : ok ? 'Chefe ainda de pé' : 'Rota fechada'}</p>
+    ${ok ? `<div class="inims">${[...new Set(il.inimigos)].map(t => `<span title="${esc(INIMIGOS[t].nome)}">${Arte.inimigo(t, 46)}</span>`).join('')}${mapaUnico(i) ? '' : `<span class="boss" title="Chefe: ${esc(INIMIGOS[il.chefe].nome)}">${Arte.inimigo(il.chefe, 46)}</span>`}</div>
+    ${mapaUnico(i) ? `<p>${esc(MAPAS_AUTORAIS[i].nome)}: mapa inteiro livre para caçar, todos os inimigos no mesmo nível.</p>` : `<p>Chefe: <b>${esc(INIMIGOS[il.chefe].nome)}</b></p>`}<p class="ds">Vida dos inimigos a partir de ${fmt(st.hp)}. Poder da tripulação: ${fmt(poderTime(S))}.</p>` : `<p class="ds">${mapaUnico(i - 1) ? `Cace ${EQ.mapaMeta} inimigos na ilha anterior` : 'Vença o chefe da ilha anterior'} para descobrir a rota.</p>`}
     ${S.viagem ? `<p><b>Navegando…</b> chegada em ${Math.max(0, Math.ceil((S.viagem.fim - Date.now()) / 1000))} s.</p>` : ok && !aqui ? `<button class="bt" data-a="zarpar" data-v="${i}">Zarpar para cá</button>` : aqui ? `<a class="bt" href="#ilha">Explorar a ilha</a>` : ''}
     <p class="ds">Velocidade do barco: ${velocidade(S).toFixed(1).replace('.', ',')} nós.</p>`;
 }
@@ -358,7 +358,7 @@ function estadoAuto() {
 }
 function desenharAuto() {
   const S = Motor.S, A = S.autoCfg, se = Motor.sess, h = Math.max(1 / 60, (Date.now() - se.t0) / 3600000), il = ILHAS[S.ilha], th = TEMAS_ILHA[il.mar];
-  const area = S.zonaCaca === 3 ? 'Covil do chefe' : `Área ${S.zonaCaca + 1} · ${th.zonas[S.zonaCaca]}`;
+  const area = textoArea(S, S.ilha, S.zonaCaca);
   ($('t-auto').querySelector('.jan-corpo') || $('t-auto')).innerHTML = `<div class="cab"><div><h1>Caça automática</h1><p>Monte as regras uma vez e o seu pirata caça sozinho, inclusive com o jogo fechado.</p></div></div>
   <div class="auto-topo ${S.auto ? 'on' : ''}">
     <button class="auto-liga" data-a="auto" aria-pressed="${S.auto}"><span class="auto-anel">${ICO.alvo}</span><b>${S.auto ? 'Caçando' : 'Desligada'}</b><small>${S.auto ? 'toque para parar' : 'toque para ligar'} · Espaço</small></button>
@@ -384,7 +384,7 @@ function desenharAuto() {
     </div>
     <div class="card acard"><h2>${ICO.mapa}Onde caçar</h2>
       <p>Agora: <b>${esc(il.nome)}</b><br><span class="ds">${esc(area)} · nível ${nivelZona(S.ilha, S.zonaCaca) + 1}</span></p>
-      <div class="acts"><a class="bt" href="#mapa">Escolher área no mapa</a><a class="bt sec" href="#ilha">Ver a ilha</a></div>
+      <div class="acts"><a class="bt" href="#mapa">${mapaUnico(S.ilha) ? 'Ver no mapa' : 'Escolher área no mapa'}</a><a class="bt sec" href="#ilha">Ver a ilha</a></div>
     </div>
     <div class="card acard"><h2>${ICO.relogio}Com o jogo fechado</h2>
       <p class="ds">A equipe continua caçando em <b>${esc(il.nome)}</b> por até ${offlineMax(S) / 3600} horas (melhore o Porão para mais), rendendo cerca de ${fmt(S.taxa * 3600 * EQ.offlineFator)} dobrões por hora no ritmo atual.</p>
@@ -400,18 +400,19 @@ function desenharMapa() {
   $('mapaMares').innerHTML = MARES.map((M, i) => { const ok = M.ilhas[0].idx <= S.liberada; return `<button class="${i === mapaMar ? 'on' : ''}" data-a="mapaMar" data-v="${i}" ${ok ? '' : 'disabled'}>${ok ? esc(M.nome) : '???'}</button>`; }).join('');
   $('mapaIlhas').innerHTML = MARES[mapaMar].ilhas.map(il => { const ok = il.idx <= S.liberada, aqui = il.idx === S.ilha && !S.viagem;
     return `<button class="ilha-it${il.idx === mapaIlha ? ' on' : ''}" data-a="mapaIlha" data-v="${il.idx}" ${ok ? '' : 'disabled'}>
-      <b>${ok ? esc(il.nome) : '???'}</b><small>nv ${nivelZona(il.idx, 0) + 1}–${nivelZona(il.idx, 3) + 1}${aqui ? ' · você está aqui' : ''}${S.conc[il.idx] ? ' · ⚑' : ''}</small></button>`; }).join('');
+      <b>${ok ? esc(il.nome) : '???'}</b><small>nv ${nivelZona(il.idx, 0) + 1}${mapaUnico(il.idx) ? '' : '–' + (nivelZona(il.idx, 3) + 1)}${aqui ? ' · você está aqui' : ''}${S.conc[il.idx] ? ' · ⚑' : ''}</small></button>`; }).join('');
   const i = mapaIlha, il = ILHAS[i], th = TEMAS_ILHA[il.mar], aqui = i === S.ilha && !S.viagem, Z = zonasDe(S, i);
   const cv = visaoIlha(i, S); cv.className = 'visao'; cv.setAttribute('aria-label', 'Mapa de ' + il.nome);
   $('mapaVisao').replaceChildren(cv);
   $('mapaAreas').innerHTML = `<div class="linha"><h2>${esc(il.nome)}</h2>${aqui ? '<a class="bt pq" href="#ilha">Ver na ilha</a>' : S.viagem ? '' : `<button class="bt pq" data-a="zarpar" data-v="${i}">Zarpar para cá</button>`}</div>` +
-    th.zonas.map((n, z) => { const ab = zonaAberta(S, i, z), st = inimigoStats(nivelZona(i, z), z === 3), tipos = z === 3 ? [il.chefe] : il.inimigos;
+    (mapaUnico(i) ? th.zonas.slice(0, 1) : th.zonas).map((n, z) => { const ab = zonaAberta(S, i, z), st = inimigoStats(nivelZona(i, z), z === 3), tipos = z === 3 ? [il.chefe] : il.inimigos;
       const cacando = aqui && S.zonaCaca === z;
       return `<div class="card area${z === 3 ? ' boss' : ''}${cacando ? ' at' : ''}">
-        <div class="linha"><b>${z === 3 ? 'Covil do chefe' : `Área ${z + 1} · ${esc(n)}`}</b><span class="nv">nv ${nivelZona(i, z) + 1}</span></div>
+        <div class="linha"><b>${esc(textoArea(S, i, z))}</b><span class="nv">nv ${nivelZona(i, z) + 1}</span></div>
         <div class="inims">${tipos.map(t => `<span title="${esc(INIMIGOS[t].nome)}">${Arte.inimigo(t, 44)}</span>`).join('')}</div>
         <p class="ds">${tipos.map(t => esc(INIMIGOS[t].nome)).join(', ')} · vida ${fmt(st.hp)} · ${fmt(st.dob)} dobrões cada</p>
-        ${z < 3 ? `<span class="bar ouro"><i style="width:${Math.min(Z[z], EQ.zonaMeta) / EQ.zonaMeta * 100}%"></i></span><small class="ds">${Math.min(Z[z], EQ.zonaMeta)}/${EQ.zonaMeta} para abrir a próxima</small>` : `<small class="ds">${S.conc[i] ? 'Já derrotado. Volta a cada ' + EQ.chefeRenasce + ' s.' : 'Vencer abre a rota para a próxima ilha.'}</small>`}
+        ${mapaUnico(i) ? `<p class="ds">Mapa inteiro livre para caçar: todos os inimigos têm o mesmo nível e não há chefe.</p><span class="bar ouro"><i style="width:${Math.min(Z[0], EQ.mapaMeta) / EQ.mapaMeta * 100}%"></i></span><small class="ds">${S.conc[i] ? 'Mapa vencido: a rota para a próxima ilha está aberta.' : `${Math.min(Z[0], EQ.mapaMeta)}/${EQ.mapaMeta} abates para abrir a rota da próxima ilha`}</small>`
+        : z < 3 ? `<span class="bar ouro"><i style="width:${Math.min(Z[z], EQ.zonaMeta) / EQ.zonaMeta * 100}%"></i></span><small class="ds">${Math.min(Z[z], EQ.zonaMeta)}/${EQ.zonaMeta} para abrir a próxima</small>` : `<small class="ds">${S.conc[i] ? 'Já derrotado. Volta a cada ' + EQ.chefeRenasce + ' s.' : 'Vencer abre a rota para a próxima ilha.'}</small>`}
         <div>${!ab ? '<span class="tag">fechada</span>' : aqui ? (cacando && S.auto ? '<span class="tag on">caçando aqui</span>' : `<button class="bt pq" data-a="cacarZona" data-v="${z}">Caçar aqui</button>`) : ''}</div></div>`; }).join('');
 }
 

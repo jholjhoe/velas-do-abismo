@@ -33,6 +33,8 @@ const porta = process.argv[2] || 8765, ilha = +(process.argv[3] || 0);
     while (f.length) { const k = f.pop(), x = k % IW, y = (k / IW) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= IW || ny >= IH) continue; const n = id(nx, ny); if (!alc[n] && ANDA.has(g[n])) { alc[n] = 1; f.push(n); } } }
     o.bolsoes = []; for (let k = 0; k < IW * IH; k++) if (ANDA.has(g[k]) && g[k] !== B.CAIS && !alc[k]) o.bolsoes.push((k % IW) + ',' + ((k / IW) | 0));
     o.penhascoAndavel = [...Array(IW * IH).keys()].filter(k => ch[k] === '^' && ANDA.has(g[k])).length;
+    o.unico = !!m.unico; o.muroOuPortao = m.unico ? m.g.filter(t => t === B.ROCHA || t === B.PORTAO).length : 0;
+    o.niveis = [...new Set(Ilha.ents.map(e => e.nivel))]; o.chefes = Ilha.ents.filter(e => e.chefe).length;
     o.spawnsPorArea = m.spawns.map(s => s.length); o.spawnInvalido = m.spawns.flat().filter(([x, y]) => !ANDA.has(g[id(Math.floor(x), Math.floor(y))]) || !alc[id(Math.floor(x), Math.floor(y))]).length;
     o.imagensFalhas = Object.entries(MAPA_IMG).filter(([k, v]) => v instanceof HTMLImageElement && !(v.complete && v.naturalWidth > 0)).map(([k]) => k);
     o.pecasDesconhecidas = m.autoral.objetos.filter(ob => !MAPA_SPRITES[ob.s]).map(ob => ob.s);
@@ -47,9 +49,10 @@ const porta = process.argv[2] || 8765, ilha = +(process.argv[3] || 0);
   }
   // caça automática em cada área: nenhum passo em bloco proibido
   r.caca = [];
-  for (const z of [0, 1, 2]) {
-    await p.evaluate(z => { const S = Motor.S; S.zonas[S.ilha] = [99, 99, 0]; Motor.sess.abates = 0; Acoes.zonaCaca(z); }, z);
-    let ruim = 0; for (let i = 0; i < 30; i++) { await p.waitForTimeout(500); ruim += await p.evaluate(() => { const L = Ilha.lider; return ANDA.has(tipoI(Ilha.m, Math.floor(L.x), Math.floor(L.y))) ? 0 : 1; }); }
+  // mapa único: uma só área, caçada por mais tempo
+  for (const z of r.unico ? [0] : [0, 1, 2]) {
+    await p.evaluate(z => { const S = Motor.S; if (!Ilha.m.unico) S.zonas[S.ilha] = [99, 99, 0]; Motor.sess.abates = 0; Acoes.zonaCaca(z); }, z);
+    let ruim = 0; for (let i = 0; i < (r.unico ? 60 : 30); i++) { await p.waitForTimeout(500); ruim += await p.evaluate(() => { const L = Ilha.lider; return ANDA.has(tipoI(Ilha.m, Math.floor(L.x), Math.floor(L.y))) ? 0 : 1; }); }
     r.caca.push({area: z + 1, passosProibidos: ruim, abates: await p.evaluate(() => Motor.sess.abates)});
   }
   r.errosNoConsole = erros;
@@ -61,9 +64,10 @@ const porta = process.argv[2] || 8765, ilha = +(process.argv[3] || 0);
   if (r.enfeiteNaTrilha.length) falhas.push('enfeite no caminho');
   if (r.colisaoInvisivel.length) falhas.push('colisão invisível');
   if (r.penhascoAndavel) falhas.push('penhasco andável');
-  if (r.spawnInvalido || r.spawnsPorArea.slice(0, 3).some(n => n < 30)) falhas.push('pontos de nascimento');
+  if (r.spawnInvalido || (r.unico ? r.spawnsPorArea[0] < 90 : r.spawnsPorArea.slice(0, 3).some(n => n < 30))) falhas.push('pontos de nascimento');
   if (r.imagensFalhas.length || r.pecasDesconhecidas.length) falhas.push('imagens/peças');
   if (r.caca.some(c => c.passosProibidos || !c.abates)) falhas.push('caça automática');
+  if (r.unico && (r.muroOuPortao || r.chefes || r.niveis.length !== 1)) falhas.push('mapa único com muro, chefe ou níveis diferentes');
   if (r.errosNoConsole.length) falhas.push('erros no console');
   console.log(falhas.length ? 'REPROVADO: ' + falhas.join(', ') : 'APROVADO');
   await b.close(); process.exit(falhas.length ? 1 : 0);

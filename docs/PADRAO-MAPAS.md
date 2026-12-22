@@ -13,14 +13,17 @@ referência: em caso de dúvida, faça como ela.
 |---|---|---|
 | Grade | 80 × 48 blocos (`IW`, `IH`) | `js/ilha.js` |
 | Tamanho do bloco | 40 px (`TL`) | `js/ilha.js` |
-| Paliçadas (limites entre as áreas) | colunas x = 28, 46, 64 (`PALICADA_X`) | `js/ilha.js` |
-| Portões | 3 blocos de altura, linha `gy` de cada paliçada | arquivo do mapa (`gy`) |
-| Cais | `CAIS_POS` (7.5, 24.5) | `js/ilha.js` |
-| Covil do chefe | `ARENA_POS` (72.5, 24.5) | `js/ilha.js` |
+| Cais (entrada, descanso) | `CAIS_POS` (7.5, 24.5); a área de caça começa em x = 11 (`ZX[0]`) | `js/ilha.js` |
+| Mapa único | `unico: true` no arquivo do mapa | arquivo do mapa |
 | Movimento | grade de 4 direções (o caminho pode cortar canto só se os dois lados estiverem livres) | `js/ilha.js` |
 
-Uma ilha nova muda só a arte e o desenho do terreno. Cais, 3 áreas, portões e covil continuam nos mesmos lugares,
-porque a caça automática, o contador de abates e o minimapa dependem deles.
+**Regra de jogo (decisão do usuário): cada mapa é uma só área de caça.** O mapa inteiro é livre para caçar, sem
+paliçadas, portões, contadores de área, nomes de área no chão nem névoa de área fechada. Todos os inimigos do mapa têm
+o mesmo nível (`nivelZona(i, 0)` = `i * 10`) e não há chefe. A dificuldade sobe de um mapa para o outro.
+Depois de `EQ.mapaMeta` abates (60) o mapa fica vencido (`S.conc[i]`) e a rota para a próxima ilha abre.
+Não usar as letras `W`, `G` nem `A` num mapa único (o validador reprova muro ou portão).
+
+As ilhas ainda sorteadas (sem mapa autoral) continuam com o formato antigo de 3 áreas, paliçadas e chefe.
 
 ## 2. Arquivos de cada ilha
 
@@ -37,7 +40,7 @@ Nomes de arquivo em português, minúsculos e com hífen (`arvore-laranja.png`).
 terceiros nos arquivos, no código ou nos prompts. O nome de uma ilha no código é sempre genérico.
 
 Letras do terreno: `~` água, `.` areia, `,` grama, `:` terra, `=` calçamento, `^` penhasco, `F` mata fechada,
-`D` doca, `W` limite das paliçadas, `G` portão, `A` arena, `o` pedra solta.
+`D` doca, `o` pedra solta. (`W` muro, `G` portão e `A` arena só existem nas ilhas antigas, não em mapa único.)
 
 ## 3. Assets: recorte e organização
 
@@ -123,16 +126,18 @@ quadrado de bloco. Trilhas e calçamento usam `blur` na máscara para não sair 
 - Palmeiras e rochas não podem fechar pedaços da praia (cria bolsão sem saída).
 
 **Limites**
-- Nada de muro reto artificial. Os limites das paliçadas (`W`) viram sebe natural: rochas, arbustos e tocos
-  alternados, com deslocamento aleatório e plantas baixas dos lados. A colisão continua a do terreno.
+- Nada de muro reto artificial nem divisão interna: o mapa é um espaço contínuo. O limite do mapa é natural
+  (mar, mata fechada, penhascos).
 - Mata fechada (`F`) nas bordas do mapa, sempre com árvores desenhadas (nenhuma colisão sem peça visível).
 - Penhascos (`^`) sempre com pelo menos 2 linhas, com escada onde uma trilha cruza.
 
 **Áreas de caça**
-- Retângulos `combate` por área. Peças sólidas grandes ficam fora deles; só peças planas e capim entram, de leve.
+- Uma só lista de retângulos `combate` (`combate: [[...]]`) cobrindo os campos do mapa inteiro. Peças sólidas grandes
+  ficam fora deles; só peças planas e capim entram, de leve.
 - Os inimigos só nascem em grama, areia ou terra alcançáveis do cais, com vizinhança livre de obstáculo
   (filtro em `gerarAutoral`).
-- Cada área precisa de pelo menos 30 pontos de nascimento (a Vila do Moinho tem 105, 305 e 424).
+- O mapa precisa de pelo menos 90 pontos de nascimento (a Vila do Moinho tem 1362), espalhados por todo o mapa.
+- Os inimigos andam e perseguem em qualquer lugar fora do cais (`zonaI` em `js/ilha.js`).
 
 ## 8. Desempenho
 
@@ -163,9 +168,10 @@ O script reprova se encontrar qualquer um destes problemas:
 - enfeite no caminho;
 - colisão sem peça visível;
 - penhasco andável;
-- ponto de nascimento inválido, ou menos de 30 por área;
+- ponto de nascimento inválido, ou menos de 90 no mapa;
+- mapa único com muro, portão, chefe ou inimigos de níveis diferentes;
 - imagem que não carrega, ou peça desconhecida no mapa;
-- passo da caça automática em bloco proibido, ou área sem abate;
+- passo da caça automática em bloco proibido, ou nenhum abate;
 - erro no console.
 
 O script também informa, sem reprovar:

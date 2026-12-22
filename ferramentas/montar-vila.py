@@ -11,7 +11,7 @@ Legenda do terreno:  ~ água   . areia   , grama   : terra   = pedra (calçament
 """
 import math, random, json, sys
 W, H = 80, 48
-PAL = [28, 46, 64]; GY = [22, 25, 23]           # paliçadas (iguais às outras ilhas) e linha do portão de cada uma
+# mapa único: sem paliçadas nem portões (cada mapa é uma só área de caça; a dificuldade sobe de mapa para mapa)
 CAIS = (7.5, 24.5); ARENA = (72.5, 24.5)
 rnd = random.Random(7)
 g = [[',' for _ in range(W)] for _ in range(H)]
@@ -65,10 +65,10 @@ trilha([(24, 22), (26, 28), (27, 34), (26, 35)], ':', 0)
 trilha([(37, 24), (36, 30), (40, 31), (41, 38), (39, 41)], ':', 0)
 trilha([(37, 24), (35, 15), (38, 8)], ':', 0)
 trilha([(55, 21), (54, 12), (54, 5)], ':', 0); trilha([(55, 21), (57, 33), (53, 40)], ':', 0)
-# ---- arena do chefe ----
+# ---- clareira no leste (mapa único: não há covil de chefe nem arena) ----
 for y in range(H):
     for x in range(W):
-        if math.hypot(x + .5 - ARENA[0], (y + .5 - ARENA[1]) * 1.2) < 5.5: g[y][x] = 'A'
+        if math.hypot(x + .5 - ARENA[0], (y + .5 - ARENA[1]) * 1.2) < 5.5 and get(x, y) in 'F^o': g[y][x] = ','
 # penhascos em volta do covil e nos campos (cristas que limitam o terreno)
 def crista(x0, x1, y):
     for x in range(x0, x1):
@@ -82,14 +82,7 @@ for y in range(23, 26):
 for x in range(5, 8):
     for y in range(21, 28):
         if get(x, y) == '~': g[y][x] = '.'
-# ---- paliçadas ----
-for k, px in enumerate(PAL):
-    for y in range(H):
-        if get(px, y) == '~': continue
-        g[y][px] = 'G' if abs(y - GY[k]) <= 1 else 'W'
-        if abs(y - GY[k]) <= 1:
-            for d in (-1, 1):
-                if get(px + d, y) in 'F^o': setc(px + d, y, ':')
+# Mapa único: a Vila inteira é uma só área de caça livre (sem paliçadas, portões nem covil).
 # pedras soltas pelos campos
 for x, y in [(33, 30), (41, 18), (43, 36), (51, 28), (60, 30), (59, 16), (69, 31), (75, 30), (12, 41), (26, 34), (10, 13)]:
     if get(x, y) in ',.': g[y][x] = 'o'
@@ -124,7 +117,9 @@ for s, x, y in [('barril-1', 16, 16), ('barril-2', 26, 18), ('caixas-pilha', 26,
 obj('barco-1', 1, 28); obj('barco-vertical', 2, 33); obj('barco-2', 3, 41); obj('doca-rampa', 1, 37)
 
 # ---- vegetação, pedras e limites naturais ----
-COMBATE = [[[20, 33, 27, 44], [21, 3, 27, 12], [13, 39, 19, 45]], [[30, 15, 45, 32], [30, 34, 45, 43], [40, 4, 45, 12]], [[48, 4, 63, 20], [48, 23, 63, 34], [48, 38, 63, 44]]]
+# uma só área de caça: todos os campos da vila valem igual (mesmo nível de inimigo)
+COMBATE = [[[20, 33, 27, 44], [21, 3, 27, 12], [13, 39, 19, 45], [30, 15, 45, 32], [30, 34, 45, 43], [40, 4, 45, 12],
+            [48, 4, 63, 20], [48, 23, 63, 34], [48, 38, 63, 44], [66, 4, 77, 13], [66, 17, 77, 33], [66, 36, 77, 44]]]
 PE = {'moinho': (7, 4), 'casa-telha': (6, 3), 'casa-palha': (6, 3), 'casa-palha-varanda': (6, 3), 'casa-palha-pequena': (4, 2), 'taverna': (7, 3),
       'galpao': (4, 2), 'telheiro': (4, 2), 'poco': (2, 1), 'doca-grande': (7, 3), 'palmeira-dupla': (2, 1), 'varal-2': (3, 1), 'caixas-pilha': (2, 1),
       'mesa-banco-1': (2, 1), 'carroca': (2, 1), 'carrinho': (2, 1), 'lenha': (2, 1), 'cerca-1': (2, 1), 'cerca-2': (2, 1), 'cerca-estacas': (2, 1),
@@ -158,15 +153,6 @@ def por(s, x, y, **extra):
     o = {'s': s, 'x': x, 'y': y, **extra}; O.append(o); ocupar(o); return o
 def jit(): return {'ox': rnd.randint(-8, 8), 'oy': rnd.randint(-4, 4)}
 
-# limites naturais: o muro reto das paliçadas vira uma sebe de rochas, arbustos e tocos (a colisão do muro continua a mesma)
-LIMITE = ['rocha-limite', 'arbusto-3', 'rocha-musgo', 'arbusto-seco', 'rochas-limite', 'arbusto-4', 'rocha-media', 'arbusto-flor-branca', 'tronco-morto', 'arbusto-5']
-for px in PAL:
-    for y in range(H):
-        if get(px, y) == 'W' and (not perto_de(px, y, 1, 'F') or rnd.random() < .5):
-            O.append({'s': LIMITE[(y * 7 + px) % len(LIMITE)] if rnd.random() < .8 else rnd.choice(LIMITE), 'x': px, 'y': y, 'ox': rnd.randint(-12, 12), 'oy': rnd.randint(-6, 6)})
-            # dos lados, plantas baixas que não bloqueiam quebram a linha reta
-            for d in (-1, 1):
-                if get(px + d, y) == ',' and rnd.random() < .3: O.append({'s': rnd.choice(['samambaia-1', 'samambaia-2', 'capim-alto', 'folhagem', 'tufo-1', 'trevos-1']), 'x': px + d, 'y': y, 'ox': -d * rnd.randint(4, 14), 'oy': rnd.randint(-4, 4)})
 # pedras soltas ('o') ganham rochas de verdade
 for y in range(H):
     for x in range(W):
@@ -295,11 +281,11 @@ out = ['// =====================================================================
        '// Terreno: uma letra por bloco (80 x 48).  ~ água  . areia  , grama  : terra  = pedra (calçamento)',
        '//   ^ penhasco  F mata fechada  D doca  W muro  G portão  A arena  o pedra solta',
        '// Objetos: {s: nome em MAPA_SPRITES (js/mapa-autoral.js), x, y: bloco do canto superior esquerdo da base}',
-       '// combate: retângulos [x0, y0, x1, y1] onde nascem os inimigos das áreas 1, 2 e 3.',
+       '// combate: [[retângulos [x0, y0, x1, y1]]] onde nascem os inimigos (uma só área de caça).',
        '// =====================================================================',
        'MAPAS_AUTORAIS[0] = {',
        "  nome: 'Vila do Moinho', pasta: 'img/mapas/vila-do-moinho/',",
-       '  gy: ' + json.dumps(GY) + ',',
+       '  unico: true,                // mapa único: uma só área de caça, todos os inimigos no mesmo nível, sem chefe',
        '  combate: ' + json.dumps(COMBATE) + ',',
        '  terreno: [',
        *["    '" + l + "'," for l in linhas],

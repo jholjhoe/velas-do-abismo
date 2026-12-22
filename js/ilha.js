@@ -16,6 +16,8 @@ function ruidoI(x, y, e, s) { const fx = x / e, fy = y / e, ix = Math.floor(fx),
   const a = hashI(ix, iy, s), b = hashI(ix + 1, iy, s), c = hashI(ix, iy + 1, s), d = hashI(ix + 1, iy + 1, s);
   return a + (b - a) * sm(tx) + (c - a) * sm(ty) + (a - b - c + d) * sm(tx) * sm(ty); }
 const zonaX = x => x < ZX[0] ? -1 : x < ZX[1] ? 0 : x < ZX[2] ? 1 : x < ZX[3] ? 2 : 3;
+// zona de x no mapa atual: num mapa único tudo fora do cais é a área 0
+const zonaI = x => Ilha.m && Ilha.m.unico ? (x < ZX[0] ? -1 : 0) : zonaX(x);
 
 // ---------------- geração ----------------
 const _mapas = {};
@@ -119,8 +121,9 @@ function membro(S, id, x, y) { const a = atributos(S, id); return {id, x, y, hp:
 
 Ilha.entrar = function (S) {
   Ilha.m = gerarIlha(S.ilha); Ilha.ents = []; Ilha.alvo = null; Ilha.cam = []; Ilha.nocaute = 0;
-  for (let z = 0; z < 3; z++) for (let k = 0; k < EQ.porZona; k++) { const e = novoInimigo(S, z); if (e) Ilha.ents.push(e); }
-  Ilha.ents.push(novoInimigo(S, 3, true));
+  if (Ilha.m.unico) { S.zonaCaca = 0; for (let k = 0; k < EQ.porZona * 3; k++) { const e = novoInimigo(S, 0); if (e) Ilha.ents.push(e); } } // mapa único: sem chefe
+  else { for (let z = 0; z < 3; z++) for (let k = 0; k < EQ.porZona; k++) { const e = novoInimigo(S, z); if (e) Ilha.ents.push(e); }
+    Ilha.ents.push(novoInimigo(S, 3, true)); }
   Ilha.posicionar(S, CAIS_POS.x, CAIS_POS.y);
   ev({t:'entrou', ilha:S.ilha});
 };
@@ -171,7 +174,7 @@ Ilha.irZona = function (S, z) { const m = Ilha.m; if (!m) return; const L = m.sp
 
 function escolherAlvo(S) {
   const L = Ilha.lider, z = S.zonaCaca, A = S.autoCfg; let best = null, bs = 1e9;
-  const longe = zonaX(L.x) !== z; // ainda a caminho da área: aceita qualquer um dela
+  const longe = zonaI(L.x) !== z; // ainda a caminho da área: aceita qualquer um dela
   for (const e of Ilha.ents) { if (!e.vivo) continue; if (e.z !== z && !e.aggro) continue;
     const d = Math.hypot(e.x - L.x, e.y - L.y); if (!e.aggro && !longe && d > A.raio) continue;
     const sc = e.aggro ? d - 100 : A.alvo === 'fraco' ? e.hp + d * .01 : A.alvo === 'forte' ? -e.max + d * .01 : d;
@@ -250,7 +253,7 @@ Ilha.passo = function (S, dt) {
   cuidarVida(S); L = Ilha.lider;
   if (Ilha.descansando && naoNoCais(L.x) && !Ilha.cam.length) Ilha.ir(S, CAIS_POS.x, CAIS_POS.y);
   if (!Ilha.alvo && !Ilha.descansando) { let best = null, bs = 4; for (const e of Ilha.ents) if (e.vivo && e.aggro) { const d = Math.hypot(e.x - L.x, e.y - L.y); if (d < bs) { bs = d; best = e; } } Ilha.alvo = best; }
-  if (S.auto && !Ilha.alvo && !Ilha.descansando) { Ilha.alvo = escolherAlvo(S); if (!Ilha.alvo && !Ilha.cam.length && zonaX(L.x) !== S.zonaCaca) Ilha.irZona(S, S.zonaCaca); }
+  if (S.auto && !Ilha.alvo && !Ilha.descansando) { Ilha.alvo = escolherAlvo(S); if (!Ilha.alvo && !Ilha.cam.length && zonaI(L.x) !== S.zonaCaca) Ilha.irZona(S, S.zonaCaca); }
   const a = Ilha.alvo, d = a ? Math.hypot(a.x - L.x, a.y - L.y) : 99;
   if (a) { if (d > L.alc - .2) { Ilha.recalc -= dt; if (!Ilha.cam.length || Ilha.recalc <= 0) { Ilha.recalc = .5; if (!Ilha.ir(S, a.x, a.y)) Ilha.alvo = null; } } else Ilha.cam = []; }
   L.travado = Math.max(0, (L.travado || 0) - dt);
@@ -276,7 +279,7 @@ Ilha.passo = function (S, dt) {
     if (e.quebraT > 0) e.quebraT -= dt;
     if (e.sangra) { const g = e.sangra; g.t -= dt; g.tick -= dt; if (g.tick <= 0) { g.tick += 1; ferir(S, e, g.q, null, false, false); } if (g.t <= 0) e.sangra = null; if (!e.vivo) continue; }
     L = Ilha.lider; const dp = Math.hypot(L.x - e.x, L.y - e.y), pode = !L.down && naoNoCais(L.x);
-    if (!e.aggro && pode && dp < AGGRO && zonaX(L.x) === e.z) e.aggro = L;
+    if (!e.aggro && pode && dp < AGGRO && zonaI(L.x) === e.z) e.aggro = L;
     if (e.aggro && (e.aggro !== L || !pode)) e.aggro = pode && dp < AGGRO ? L : null;
     if (e.aggro && Math.hypot(e.x - e.hx, e.y - e.hy) > COLA) { e.aggro = null; e.dest = [e.hx, e.hy]; }
     if (e.aggro) {
@@ -298,7 +301,7 @@ Ilha.passo = function (S, dt) {
       e.espera -= dt;
       if (e.dest) { if (moverI(S, e, e.dest[0], e.dest[1], 1.1, dt)) e.dest = null; }
       else if (e.espera <= 0) { e.espera = 2 + Math.random() * 3; const an = Math.random() * 7, r = 1 + Math.random() * 2.5, x = e.hx + Math.cos(an) * r, y = e.hy + Math.sin(an) * r;
-        if (andavelI(S, Math.floor(x), Math.floor(y)) && zonaX(x) === e.z && tipoI(m, Math.floor(x), Math.floor(y)) !== B.PORTAO) e.dest = [x, y]; }
+        if (andavelI(S, Math.floor(x), Math.floor(y)) && zonaI(x) === e.z && tipoI(m, Math.floor(x), Math.floor(y)) !== B.PORTAO) e.dest = [x, y]; }
       if (e.hp < e.max) e.hp = Math.min(e.max, e.hp + e.max * .1 * dt);
     }
   }

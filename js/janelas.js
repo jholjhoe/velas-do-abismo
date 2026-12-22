@@ -189,7 +189,7 @@ function desenharHud(forca) {
   $('stXp').style.width = Math.min(100, dx / xpMax * 100).toFixed(1) + '%'; $('stXpT').textContent = `XP ${fmt(dx)} / ${fmt(xpMax)} (${(dx / xpMax * 100).toFixed(1).replace('.', ',')}%)`;
   // local
   const il = ILHAS[S.ilha], th = TEMAS_ILHA[il.mar];
-  const area = S.viagem ? 'Em alto-mar' : S.zonaCaca === 3 ? 'Covil do chefe' : `Área ${S.zonaCaca + 1} · ${th.zonas[S.zonaCaca] || ''}`;
+  const area = S.viagem ? 'Em alto-mar' : textoArea(S, S.ilha, S.zonaCaca);
   const dest = S.viagem ? `Rumo a ${ILHAS[S.viagem.para].nome}` : '';
   $('hudLocal').innerHTML = `<span title="Coordenadas de quem está em campo">${svgJ(ICJ.pino)} ${L ? `${Math.round(L.x)}, ${Math.round(L.y)}` : '–'}</span><span title="${S.auto ? 'Caçando em' : 'Área escolhida'}">${svgJ(ICJ.alvo)} ${esc(S.viagem ? dest : area)}</span>`;
   // monitor de farm (dados reais da sessão: Motor.sess)
