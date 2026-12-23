@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30"><defs><linearGradient id="o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBEAB4"/><stop offset=".35" stop-color="#E0BC6E"/><stop offset=".7" stop-color="#A8782F"/><stop offset="1" stop-color="#6E4A1C"/></linearGradient>
+<radialGradient id="r" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#FFF4CF"/><stop offset=".5" stop-color="#D9B266"/><stop offset="1" stop-color="#7A5321"/></radialGradient></defs><g transform="translate(30 30) scale(-1 -1)"><g stroke="#3A2410" stroke-width=".8" stroke-linejoin="round">
+<path d="M2 2H21Q25.5 2 25.5 5.6Q25.5 8.6 22.4 8.6H12.2Q8.6 8.6 8.6 12.2V22.4Q8.6 25.5 5.6 25.5Q2 25.5 2 21Z" fill="url(#o)"/>
+<circle cx="25.2" cy="5.4" r="3.4" fill="url(#o)"/><circle cx="5.4" cy="25.2" r="3.4" fill="url(#o)"/>
+<path d="M25.2 5.4m-1.5 0a1.5 1.5 0 1 0 1.5-1.5" fill="none" stroke="#5A3A16" stroke-width=".9"/>
+<path d="M5.4 25.2m0 -1.5a1.5 1.5 0 1 0 1.5 1.5" fill="none" stroke="#5A3A16" stroke-width=".9"/>
+<path d="M11.5 11.5Q16 11 18.5 13.8Q15 14.6 13.6 17.8Q11 15.6 11.5 11.5Z" fill="url(#o)"/>
+<circle cx="5.6" cy="5.6" r="2.4" fill="url(#r)"/></g>
+<path d="M4 3.2H20.5" stroke="#FFF6D8" stroke-opacity=".7" stroke-width=".7" fill="none"/></g></svg>
