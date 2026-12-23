@@ -23,10 +23,19 @@ Referência visual: canvas "Velas do Abismo: nova direção artística da HUD", 
 
 ## Tipografia
 
-- Títulos, cabeçalhos e nomes: `--f-tit` = Saira Semi Condensed (500/600/700). Cabeçalhos em caixa alta espaçada.
-- Textos e números: `--f-txt` = Barlow (400–700 e 700 itálico), números com `tabular-nums`.
-- Arquivos locais em `fontes/` (SIL Open Font License 1.1), declarados em `css/fontes.css`.
-- Cinzel e Alegreya Sans ainda são carregadas só para os textos desenhados no canvas; saem na etapa 4.
+Padrão oficial desde 22/12/2026: **Cinzel + Inter** (todas locais, SIL Open Font License 1.1, licenças em `fontes/licencas/`, declaradas em `css/fontes.css`; nada é carregado da internet).
+
+| Papel | Fonte | Uso |
+|---|---|---|
+| `--f-tit` | Cinzel 600/700, caixa alta | títulos de painel (12 px, 0,06em; 11,5 px abaixo de 1400 px), títulos de janela (15 px), seções (13 px), nome e poder do personagem, placas e avisos do canvas, falas de habilidade |
+| `--f-txt` | Inter 400/500/600/700 (+ 400 itálico) | todo o resto: textos, botões, números, atributos, recursos, dano no canvas, nomes e níveis dos inimigos |
+| logotipo | Pirata One | só no `.logo` |
+
+Regras:
+- Peso máximo 700. Números que precisam alinhar usam `tabular-nums`.
+- A Inter usa `font-size-adjust: ex-height .5` (mesma altura de minúsculas da fonte anterior) e `line-height` 1,5 no corpo, para nenhuma peça mudar de tamanho.
+- Mínimo de 11 px. Exceções, até as peças serem redesenhadas: letras das teclas, números de recarga e o XP dentro da barra.
+- Canvas: `desenho-ilha.js` espera as fontes carregarem e refaz os chãos já desenhados.
 
 ## Componentes-base
 

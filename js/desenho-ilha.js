@@ -3,6 +3,9 @@
 // =====================================================================
 const TL = 40; // tamanho do bloco na tela
 const DI = {fundo:{}, objs:{}, mini:{}};
+// Textos do canvas: Cinzel (placas, nomes de área, avisos, falas) e Inter (números, nomes e níveis), ambas locais.
+// O chão é desenhado uma vez e guardado: quando as fontes terminam de carregar, os chãos já guardados são refeitos.
+if (document.fonts) Promise.all(['600 15px Cinzel', '700 15px Cinzel', '600 12px Inter', '700 20px Inter', '500 16px Inter'].map(f => document.fonts.load(f))).then(() => { for (const k in DI.fundo) delete DI.fundo[k]; }).catch(() => {});
 function sombraCor(hex, f) { return escurecer(hex, f); }
 
 // Desenha o chão inteiro da ilha uma vez (água, areia, grama, trilha, cais, muros).
@@ -127,7 +130,7 @@ function desenharInimigoFolha(g, e, fo, sx, sy, sel) {
   if (!e.vivo) return;
   const w = e.chefe ? 90 : 48, y = sy - alt - 6;
   g.save(); g.fillStyle = '#000a'; g.fillRect(sx - w / 2, y, w, 5); g.fillStyle = '#ff5d5d'; g.fillRect(sx - w / 2, y, w * Math.max(0, e.hp / e.max), 5);
-  if (e.chefe || sel || e.aggro) { g.font = `700 ${e.chefe ? 13 : 11}px "Alegreya Sans", sans-serif`; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#06111b'; const tx = `${INIMIGOS[e.tipo].nome} · nv ${e.nivel}`; g.strokeText(tx, sx, y - 4); g.fillStyle = e.chefe ? '#ffd166' : '#fff'; g.fillText(tx, sx, y - 4); }
+  if (e.chefe || sel || e.aggro) { g.font = `600 ${e.chefe ? 13 : 12}px Inter, sans-serif`; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#06111b'; const tx = `${INIMIGOS[e.tipo].nome} · nv ${e.nivel}`; g.strokeText(tx, sx, y - 4); g.fillStyle = e.chefe ? '#ffd166' : '#fff'; g.fillText(tx, sx, y - 4); }
   g.restore();
 }
 function desenharInimigo(g, e, sx, sy, tm, sel) {
@@ -143,7 +146,7 @@ function desenharInimigo(g, e, sx, sy, tm, sel) {
   // nome, nível e vida
   const w = e.chefe ? 90 : 48, y = sy - s - 4;
   g.save(); g.fillStyle = '#000a'; g.fillRect(sx - w / 2, y, w, 5); g.fillStyle = '#ff5d5d'; g.fillRect(sx - w / 2, y, w * Math.max(0, e.hp / e.max), 5);
-  if (e.chefe || sel || e.aggro) { g.font = `700 ${e.chefe ? 13 : 11}px "Alegreya Sans", sans-serif`; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#06111b'; const tx = `${INIMIGOS[e.tipo].nome} · nv ${e.nivel}`; g.strokeText(tx, sx, y - 4); g.fillStyle = e.chefe ? '#ffd166' : '#fff'; g.fillText(tx, sx, y - 4); }
+  if (e.chefe || sel || e.aggro) { g.font = `600 ${e.chefe ? 13 : 12}px Inter, sans-serif`; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#06111b'; const tx = `${INIMIGOS[e.tipo].nome} · nv ${e.nivel}`; g.strokeText(tx, sx, y - 4); g.fillStyle = e.chefe ? '#ffd166' : '#fff'; g.fillText(tx, sx, y - 4); }
   g.restore();
 }
 function desenharBarcoAtracado(g, ox, oy, S) {
@@ -173,7 +176,7 @@ function desenharIlha(cv, g, dt) {
     for (let d = -1; d <= 1; d++) { const sx = px * TL - ox, sy = (m.gy[k] + d) * TL - oy;
       if (!aberto) { g.fillStyle = '#6a4220'; for (let j = 0; j < 4; j++) { g.fillRect(sx + j * 10 + 1, sy - 8, 8, TL + 6); g.beginPath(); g.moveTo(sx + j * 10 + 1, sy - 8); g.lineTo(sx + j * 10 + 5, sy - 15); g.lineTo(sx + j * 10 + 9, sy - 8); g.fill(); } g.fillStyle = '#3a2410'; g.fillRect(sx, sy + 8, TL, 4); }
       else { g.fillStyle = '#6a422088'; g.fillRect(sx, sy + TL - 6, TL, 4); } }
-    if (!aberto) { const sx = px * TL - ox + TL / 2, sy = (m.gy[k] - 2) * TL - oy; g.font = '700 12px "Alegreya Sans", sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#06111b';
+    if (!aberto) { const sx = px * TL - ox + TL / 2, sy = (m.gy[k] - 2) * TL - oy; g.font = '600 12px Inter, sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#06111b';
       const txt = `${zonasDe(S, S.ilha)[k]}/${EQ.zonaMeta}`; g.strokeText(txt, sx, sy); g.fillStyle = '#ffd166'; g.fillText(txt, sx, sy); } });
   desenharBarcoAtracado(g, ox, oy, S);
   // objetos e personagens em ordem de altura

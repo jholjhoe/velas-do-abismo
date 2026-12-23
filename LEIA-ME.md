@@ -25,7 +25,7 @@ Jogo idle de piratas, de navegador, separado do Grimório Errante. Abra `index.h
 | `js/efeitos.js` | as animações de cada tipo de poder |
 | `js/arte.js` | desenhos SVG (retratos, inimigos, barco, ilhas) usados quando não há imagem |
 | `img/inimigos/` | folhas de sprites dos inimigos (4×5, padrão em `docs/PADRAO-INIMIGOS.md`; referências: Grumete rival, Caranguejo-pedra e Javali selvagem) |
-| `fontes/`, `css/fontes.css` | fontes da interface (Saira Semi Condensed e Barlow); identidade visual oficial em `docs/IDENTIDADE-VISUAL.md` |
+| `fontes/`, `css/fontes.css` | fontes locais da interface (Cinzel, Inter e Pirata One no logotipo); identidade visual oficial em `docs/IDENTIDADE-VISUAL.md` |
 | `js/telas.js` | as telas e o laço do jogo |
 | `js/salvar.js` | onde o progresso fica (hoje no navegador) |
 

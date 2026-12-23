@@ -118,7 +118,7 @@ function desenharViagem(vw, vh, dt) {
   g.fillStyle = '#fff'; g.font = '700 22px Cinzel, serif'; g.textAlign = 'center';
   g.fillText(`Navegando para ${nomeIlha(S.viagem.para)}`, vw / 2, 50);
   const falta = Math.max(0, Math.ceil((S.viagem.fim - Date.now()) / 1000));
-  g.font = '500 16px "Alegreya Sans", sans-serif'; g.fillText(`Chegada em ${falta} s`, vw / 2, 76);
+  g.font = '500 16px Inter, sans-serif'; g.fillText(`Chegada em ${falta} s`, vw / 2, 76);
   g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(vw / 2 - 200, 90, 400, 8); g.fillStyle = '#ffd166'; g.fillRect(vw / 2 - 200, 90, 400 * u, 8);
 }
 function quadroIlha(dt) {
