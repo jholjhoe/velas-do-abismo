@@ -1,7 +1,9 @@
-# Identidade visual oficial — Proposta 3
+# Identidade visual oficial
 
-Aprovada em 22/12/2026: anime sofisticado + MMORPG clássico + identidade pirata.
-Referência visual: canvas "Velas do Abismo: nova direção artística da HUD", página "Proposta 3".
+Direção atual (aprovada em 22/12/2026): **madeira escura, metal dourado, interior azul profundo e tipografia Cinzel + Inter**,
+a partir da referência visual feita pelo autor no Gemini (`piratas-imagens/referencia-nova/`, só como guia estético:
+nenhum personagem ou nome dela entra no jogo). Os tokens da Proposta 3 (abaixo) continuam valendo para os interiores,
+textos e estados; a nova referência acrescenta o material das molduras.
 
 ## Tokens (css/jogo.css, bloco "PROPOSTA 3 — base visual oficial")
 
@@ -37,6 +39,19 @@ Regras:
 - Mínimo de 11 px. Exceções, até as peças serem redesenhadas: letras das teclas, números de recarga e o XP dentro da barra.
 - Canvas: `desenho-ilha.js` espera as fontes carregarem e refaz os chãos já desenhados.
 
+## Molduras de madeira e metal (`img/ui/moldura/`)
+
+| Peça | Arquivo | Uso |
+|---|---|---|
+| Textura de madeira | `madeira.svg` (240×48, ladrilhável) | faixa entre o aro dourado e o interior |
+| Cantos entalhados | `canto-se/sd/ie/id.svg` (30×30) | quatro cantos das molduras (24 px nos painéis laterais) |
+| Placa de título | `placa.svg` (196×20) | "Velas do Abismo" sob o leme |
+| Aro do retrato | `aro-retrato.svg` (80×80) | retrato redondo do painel do personagem |
+
+Tokens: `--m-ouro` (aro dourado), `--m-madeira`, `--m-azul` (interior), `--m-escuro` (filete escuro).
+Receita da moldura: `border:2px solid transparent` + fundo em camadas (azul em `content-box`, madeira em `padding-box`,
+ouro em `border-box`), filete dourado interno em `::before` e cantos em `::after`. Ícones do menu continuam em `img/ui/icones/`.
+
 ## Componentes-base
 
 `.mmo` (painel), `.mmo-cab` (cabeçalho com losango vinho), `.mmo-x`/`.jan-bt` (botões pequenos),
@@ -45,5 +60,18 @@ Regras:
 
 ## Etapas
 
-1. Base (feito). 2. Menu superior e recursos (feito: ícones em `img/ui/icones/`, nomes nos botões a partir de 1600 px). 3. Painéis laterais. 4. Barra inferior e combate. 5. Janelas.
-Cada janela pode ter personalidade própria, respeitando estes tokens.
+Proposta 3 (concluída): base de tokens e componentes (119ea29); primeiro menu superior (30b0899).
+
+Nova referência (madeira e metal):
+
+| Etapa | Situação | Commit |
+|---|---|---|
+| 1. Tipografia Cinzel + Inter em toda a interface, inclusive canvas | concluída, 23/12/2026 | fede3fd |
+| 2. Menu superior e recursos: moldura dourada sobre madeira, placa sob o leme, divisórias, cápsulas com aro | concluída, 23/12/2026 | 3481e44 |
+| 3. Painel do personagem (retrato redondo com aro, selo de nível, barras com moldura) e painel da equipe (moeda da tecla, retrato redondo, estados em campo, disponível e caído) | concluída, 24/12/2026 | 0819d34 |
+| 4. Minimapa circular e monitor de farm | a definir | |
+| 5. Diário, barra de habilidades e indicadores de combate | a definir | |
+| 6. Janelas | a definir | |
+
+Cada etapa é validada no jogo (1920, 1600, 1366 e 1280 px) e pelos testes `ferramentas/testar-hud.js`, `testar-inimigos.js`,
+`testar-niveis.js` e `validar-mapa.js` antes da próxima. Cada janela pode ter personalidade própria, respeitando estes tokens.

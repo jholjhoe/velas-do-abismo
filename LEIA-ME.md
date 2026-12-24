@@ -25,7 +25,7 @@ Jogo idle de piratas, de navegador, separado do Grimório Errante. Abra `index.h
 | `js/efeitos.js` | as animações de cada tipo de poder |
 | `js/arte.js` | desenhos SVG (retratos, inimigos, barco, ilhas) usados quando não há imagem |
 | `img/inimigos/` | folhas de sprites dos inimigos (4×5, padrão em `docs/PADRAO-INIMIGOS.md`; referências: Grumete rival, Caranguejo-pedra e Javali selvagem) |
-| `fontes/`, `css/fontes.css` | fontes locais da interface (Cinzel, Inter e Pirata One no logotipo); identidade visual oficial em `docs/IDENTIDADE-VISUAL.md` |
+| `fontes/`, `css/fontes.css` | fontes locais da interface (Cinzel, Inter e Pirata One no logotipo); identidade visual oficial e histórico das etapas em `docs/IDENTIDADE-VISUAL.md` |
 | `js/telas.js` | as telas e o laço do jogo |
 | `js/salvar.js` | onde o progresso fica (hoje no navegador) |
 
@@ -135,6 +135,7 @@ melhorar e vender (EQUIP_CFG.venda). Embaixo: materiais e fragmentos de cada per
 - O mundo (a ilha) fica sempre na tela, em tela cheia. Tudo o resto abre como **janela flutuante** por cima: Tripulação/Personagem, Mochila, Mapa, Navegação, Caça automática, Taverna, Estaleiro e Configurações.
 - Janelas: arraste pelo cabeçalho (a posição fica salva em `velas-do-abismo-v1-janelas`), minimize (botão – ou duplo clique no cabeçalho), feche no X ou com **Esc** (fecha a de cima). Várias podem ficar abertas; clicar numa traz para a frente. Em telas estreitas (< 760 px) a janela ocupa a tela toda.
 - O endereço (`#mochila`, `#tripulacao`...) segue a janela da frente, então recarregar reabre a mesma janela. `#ilha` fecha todas.
+- **Visual do HUD**: molduras de madeira escura e metal dourado com interior azul profundo (`img/ui/moldura/`). Concluídos: tipografia, menu superior e recursos, painéis do personagem e da equipe (retrato redondo com aro dourado, selo de nível, cartões com estados em campo, disponível e caído). Próximas peças em `docs/IDENTIDADE-VISUAL.md`.
 - **HUD fixo**: status de quem está em campo (retrato, nome, tier, nível, vida, XP, poder, ATQ/DEF/velocidade) e equipe à esquerda; barra de atalhos e recursos no topo; local, minimapa, coordenadas, área e chefe à direita; **monitor de farm** abaixo (tempo, XP, XP/h, abates, abates/min, dobrões, dobrões/h, itens, quedas, tempo no automático, materiais; ↺ zera a sessão); diário embaixo à esquerda; barra de habilidades R F E Q, equipe e botões rápidos embaixo no centro. Diário e monitor podem ser recolhidos (fica salvo em `velas-do-abismo-v1-hud`).
 - Teclas: C personagem, H tripulação, B mochila, M mapa, N navegação, U caça automática, T taverna, Y estaleiro, O configurações; Q E F R habilidades; 1 2 3 troca de personagem; Esc fecha.
 - A tela do personagem dentro da janela usa 3 colunas (boneco com equipamentos e palco | identidade e atributos | habilidades e evolução) e se reorganiza sozinha quando a janela fica estreita (container queries).
