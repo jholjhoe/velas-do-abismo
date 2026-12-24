@@ -800,3 +800,59 @@ kbd{font-weight:700}
   #hud .atalhos.mmo{--pv:3px;--ph:3px;padding:3px}
   #hud .atalhos.mmo::after{display:none}
 }
+
+/* =====================================================================
+   PAINÉIS DO PERSONAGEM E DA EQUIPE — madeira, metal dourado e azul profundo
+   (nova referência, etapa 3). Mesma moldura do menu superior. Retrato redondo
+   com aro img/ui/moldura/aro-retrato.svg e anel interno na cor da raridade.
+   Mesmos dados, cliques (retrato abre Personagem; cartões trocam quem está em campo) e teclas 1, 2, 3.
+   ===================================================================== */
+/* moldura comum aos dois painéis: aro dourado, faixa de madeira, interior azul com filete */
+#hud .hp-status.mmo,#hud .hp-equipe.mmo{border:2px solid transparent;border-radius:10px;
+  background:var(--m-azul) content-box,linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.35)) padding-box,var(--m-madeira) padding-box,var(--m-ouro) border-box;background-size:auto,auto,240px 48px,auto;
+  box-shadow:inset 0 0 0 1px var(--m-escuro),0 6px 16px rgba(0,0,0,.55),0 1px 0 rgba(255,232,170,.25)}
+#hud .hp-status.mmo::after,#hud .hp-equipe.mmo::after{content:"";position:absolute;inset:-5px;pointer-events:none;z-index:2;
+  background:url(../img/ui/moldura/canto-se.svg) left top/24px 24px no-repeat,url(../img/ui/moldura/canto-sd.svg) right top/24px 24px no-repeat,url(../img/ui/moldura/canto-ie.svg) left bottom/24px 24px no-repeat,url(../img/ui/moldura/canto-id.svg) right bottom/24px 24px no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+/* ---------- painel do personagem ---------- */
+#hud .hp-status{padding:6px 10px 6px 6px;gap:10px;align-items:center}
+#hud .hp-status::before{content:"";position:absolute;inset:5px;border:1px solid rgba(227,196,127,.55);border-radius:6px;pointer-events:none}
+.st-av{width:74px;height:74px;border:0;border-radius:50%;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--rc) 45%,#123056),#0A1A33 72%);box-shadow:0 3px 8px rgba(0,0,0,.6);overflow:visible}
+.st-av img,.st-av svg{position:absolute;inset:7px;width:60px;height:60px;border-radius:50%;object-fit:cover;object-position:50% 22%}
+.st-av::before{content:"";position:absolute;inset:5px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--rc),inset 0 0 10px rgba(0,0,0,.6);z-index:1;pointer-events:none}
+.st-av::after{content:"";position:absolute;inset:-3px;background:url(../img/ui/moldura/aro-retrato.svg) center/100% 100% no-repeat;z-index:2;pointer-events:none}
+.st-av:hover::after{filter:brightness(1.15) drop-shadow(0 0 6px rgba(227,201,140,.6))}
+/* nível: selo de metal sob o retrato */
+.st-lv{left:50%;bottom:-7px;transform:translateX(-50%);z-index:3;min-width:34px;height:17px;padding:0 6px;border-radius:4px;border:1px solid #3A2410;background:linear-gradient(180deg,#F8E4A8,#C99D52 55%,#8A6129);color:#2A190D;font:700 11px/15px var(--f-txt);box-shadow:0 2px 4px rgba(0,0,0,.6);white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:2px}
+.st-lv::before{content:"NV";font-size:9px;letter-spacing:.04em}
+.st-info{gap:4px}
+.st-nome b{font:600 15px/1.1 var(--f-txt);color:#F6F0E2;letter-spacing:.005em}
+.st-nome small{font:600 11.5px/1 var(--f-txt)}
+/* barras com rótulo à esquerda e valor à direita, moldura dourada fina */
+.st-bar{height:16px;border-radius:4px;border:1px solid rgba(227,196,127,.6);background:#06101F;box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 0 0 1px rgba(20,12,5,.6)}
+.st-bar.hp i{background:linear-gradient(180deg,#8BE6B3,#2F9A64 60%,#237A4E)}
+.st-bar span{text-align:right;padding:0 6px;font:600 11px/14px var(--f-txt)!important;color:#F6F0E2}
+.st-bar::before{position:absolute;left:6px;top:0;z-index:1;font:700 10.5px/14px var(--f-txt);color:#F1E2B8;text-shadow:0 1px 1px #000}
+.st-bar.hp::before{content:"Vida"}
+.st-bar.xp{height:13px;border-color:rgba(227,196,127,.45)}
+.st-bar.xp i{background:linear-gradient(90deg,#9C7A3C,#E9CB82)}
+.st-bar.xp span{line-height:11px!important;font-size:10px!important}
+.st-nums{gap:10px;font:500 12px/1 var(--f-txt);color:#D7DFEA}
+.st-nums b{font-weight:700;color:#F1D58F}
+/* ---------- painel da equipe ---------- */
+#hud .hp-equipe{padding:0 6px 6px;top:110px}
+#hud .hp-equipe .mmo-cab{position:relative;margin:0 -6px 6px;padding:5px 10px 4px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.1));border-bottom:1px solid rgba(227,196,127,.55)}
+#hud .hp-equipe .mmo-cab>b:first-child{color:#F1E2B8}
+#hud .hp-equipe .mmo-cab>b:first-child::before{background:#C99D52;box-shadow:0 0 0 1px #3A2410}
+.hp-equipe button.mini-p{display:flex;align-items:center;gap:7px;padding:4px 6px;margin:0 0 4px;border-radius:6px;border:1px solid rgba(227,196,127,.28);background:linear-gradient(180deg,#183A68,#0E2446);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.hp-equipe button.mini-p:last-child{margin-bottom:0}
+.hp-equipe button.mini-p:not(.em-campo):not(:disabled):hover{border-color:rgba(227,196,127,.7);background:linear-gradient(180deg,#21497F,#123059)}
+.hp-equipe button.mini-p.em-campo{border-color:#E3C98C;box-shadow:inset 0 0 10px rgba(59,181,196,.22),0 0 0 1px rgba(20,12,5,.6),0 0 10px rgba(227,201,140,.28)}
+.hp-equipe button.mini-p.caido{filter:grayscale(.7);opacity:.6}
+.hp-equipe .tecla{flex:none;width:18px;height:18px;padding:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#F8E4A8,#B8893E);color:#2A190D;border:1px solid #3A2410;font:700 11px/1 var(--f-txt)}
+.hp-equipe .mini-p .av{position:relative;flex:none;width:34px;height:34px;border-radius:50%;box-shadow:0 0 0 2px #C99D52,0 0 0 3px #3A2410,0 2px 4px rgba(0,0,0,.6);overflow:hidden}
+.hp-equipe .mini-p .av svg,.hp-equipe .mini-p .av img{width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:50% 22%}
+.hp-equipe .mini-p b{font:600 12.5px/1.15 var(--f-txt);color:#F6F0E2}
+.hp-equipe .mini-p small{display:block;margin-top:1px;font:500 11px/1.15 var(--f-txt)!important;color:#AFC0D6}
+.hp-equipe .mini-p.em-campo small{color:#8FDCE4}
+.hp-equipe .mini-p .bar{height:5px;margin-top:3px;border-radius:3px;background:#06101F;border:1px solid rgba(227,196,127,.35)}
+.hp-equipe .mini-p .bar i{background:linear-gradient(180deg,#8BE6B3,#2F9A64)}
