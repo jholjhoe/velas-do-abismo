@@ -44,10 +44,15 @@
       <!-- inferior central: habilidades e atalhos rápidos -->
       <div class="hp-barra mmo">
         <div class="barra-hab">
-          <button class="bt-hab hab3" id="btHab3" data-a="hab" data-v="3" aria-label="Ativar forma (tecla R)"><span class="hab-ic" id="habIc3"></span><span class="hab-cd"></span><b id="habTxt3"></b><kbd>R</kbd></button>
-          <button class="bt-hab hab4" id="btHab4" data-a="hab" data-v="4" aria-label="Usar terceira habilidade (tecla F)"><span class="hab-ic" id="habIc4"></span><span class="hab-cd"></span><b id="habTxt4"></b><kbd>F</kbd></button>
-          <button class="bt-hab hab2" id="btHab2" data-a="hab" data-v="2" aria-label="Usar segunda habilidade (tecla E)"><span class="hab-ic" id="habIc2"></span><span class="hab-cd"></span><b id="habTxt2"></b><kbd>E</kbd></button>
-          <button class="bt-hab" id="btHab" data-a="hab" data-v="1" aria-label="Usar habilidade especial (tecla Q)"><span class="hab-ic" id="habIc"></span><span class="hab-cd"></span><b id="habTxt"></b><kbd>Q</kbd></button>
+          <div class="hab-grupo hab-ativas">
+            <button class="bt-hab" id="btHab" data-a="hab" data-v="1" aria-label="Usar habilidade especial (tecla Q)"><span class="hab-ic" id="habIc"></span><span class="hab-cd"></span><b id="habTxt"></b><kbd>Q</kbd></button>
+            <button class="bt-hab hab2" id="btHab2" data-a="hab" data-v="2" aria-label="Usar segunda habilidade (tecla E)"><span class="hab-ic" id="habIc2"></span><span class="hab-cd"></span><b id="habTxt2"></b><kbd>E</kbd></button>
+            <button class="bt-hab hab4" id="btHab4" data-a="hab" data-v="4" aria-label="Usar terceira habilidade (tecla F)"><span class="hab-ic" id="habIc4"></span><span class="hab-cd"></span><b id="habTxt4"></b><kbd>F</kbd></button>
+          </div>
+          <span class="hab-div" aria-hidden="true"></span>
+          <div class="hab-grupo hab-forma">
+            <button class="bt-hab hab3" id="btHab3" data-a="hab" data-v="3" aria-label="Ativar forma (tecla R)"><span class="hab-ic" id="habIc3"></span><span class="hab-cd"></span><b id="habTxt3"></b><kbd>R</kbd></button>
+          </div>
         </div>
         <div class="barra-rapida" id="barraRapida"></div>
       </div>

@@ -165,28 +165,8 @@ h2.sub{margin-top:18px}
 .folha-prev{width:160px;height:160px;background:repeating-conic-gradient(#14324b 0 25%,#0d2233 0 50%) 0 0/20px 20px;border-radius:10px;display:block}
 img.retrato-img{border-radius:14px;object-fit:cover}
 .palco-cv{position:relative}
-.bt-hab{position:absolute;right:14px;bottom:14px;width:92px;height:92px;border-radius:50%;border:3px solid #06111b;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#fff;
-  background:radial-gradient(circle,#0d2233 58%,transparent 60%),conic-gradient(var(--hc,#ffd166) var(--p,0%),#ffffff22 0);box-shadow:0 4px 14px #0008}
-.bt-hab b{font-size:.78rem}.bt-hab kbd{font:800 .65rem var(--f-txt);background:#0008;border-radius:4px;padding:0 4px;color:var(--ouro)}
-.bt-hab.pronto{box-shadow:0 0 0 3px var(--hc,#ffd166),0 0 22px var(--hc,#ffd166);animation:pulsa 1.4s ease-in-out infinite}
-.bt-hab.pedido{filter:brightness(1.3)}.bt-hab:active{transform:scale(.95)}
 .luta{margin:10px 0}.luta .seg{margin:4px 0}
-@media (prefers-reduced-motion:reduce){.bt-hab.pronto{animation:none}}
 
-/* botões de habilidade quadrados, com ícone tirado da folha da habilidade */
-.bt-hab{width:76px;height:76px;border-radius:10px;padding:0;overflow:hidden;background:#07121c;border:2px solid var(--hc,#ffd166);box-shadow:0 4px 14px #000a,inset 0 0 0 2px #06111b}
-.bt-hab.hab2{right:100px;bottom:14px;width:76px;height:76px}
-.bt-hab .hab-ic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-.bt-hab .hab-ic img{width:100%;height:100%;object-fit:cover;display:block}
-.bt-hab .hab-cd{position:absolute;inset:0;background:conic-gradient(transparent var(--p,0%),#000b 0);pointer-events:none}
-.bt-hab.pronto .hab-cd{background:none}
-.bt-hab b{position:relative;font:800 1.5rem var(--f-txt);text-shadow:0 2px 4px #000,0 0 2px #000}
-.bt-hab kbd{position:absolute;right:3px;bottom:3px}
-.bt-hab.pronto{box-shadow:0 0 0 2px var(--hc,#ffd166),0 0 18px var(--hc,#ffd166)}
-.bt-hab.pedido .hab-ic{filter:brightness(1.4)}
-.bt-hab.hab3{right:272px}
-.bt-hab.hab4{right:186px;bottom:14px}
-.bt-hab.ativa{border-color:#7dffb0;box-shadow:0 0 0 2px #7dffb0,0 0 22px #7dffb0}.bt-hab.ativa b{color:#7dffb0}
 /* ilha em tela cheia: mapa ocupa a largura toda, painéis por cima */
 body.na-ilha main.wrap{max-width:none;padding:0 10px}
 .palco-box.cheia{border-radius:10px}
@@ -420,9 +400,6 @@ body.na-ilha #t-ilha.on{display:block;position:fixed;inset:0;padding:0}
 .hp-log #log p{margin:2px 0;padding-left:6px;border-left:2px solid #2a3f5c}.hp-log #log p.bom{border-color:var(--mtb)}.hp-log #log p.ruim{border-color:var(--verm)}
 .hp-barra{left:50%;bottom:8px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:10px;padding:6px 10px;background:linear-gradient(180deg,#14233acc,#08111ee8);border:1px solid var(--mtb2);border-radius:6px;box-shadow:inset 0 0 0 1px #000a,0 6px 18px #0009}
 .barra-hab{display:flex;gap:6px;align-items:flex-end}
-#hud .bt-hab{position:relative;right:auto;bottom:auto;width:64px;height:64px;border-radius:6px;border:1px solid var(--mtb2);box-shadow:inset 0 0 0 1px #000}
-#hud .bt-hab b{font-size:.6rem;max-width:60px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#hud .bt-hab.pronto{box-shadow:0 0 0 1px var(--hc,#ffd166),0 0 12px var(--hc,#ffd166)}
 .barra-rapida{display:flex;gap:10px;align-items:flex-end}
 .br-equipe,.br-bts{display:flex;gap:4px}
 .br-p{position:relative;width:44px;height:44px;padding:0;border:1px solid var(--mtb2);border-radius:5px;background:#0a1626;cursor:pointer;overflow:hidden}
@@ -479,7 +456,7 @@ body.na-ilha #t-ilha.on{display:block;position:fixed;inset:0;padding:0}
   .hp-status{width:calc(100vw - 16px - 150px)}.hp-equipe,.hp-farm,.hp-log{display:none}
   .hp-local{width:140px}.hp-local #mm{width:124px;height:76px}.local-info,.local-chefe{display:none}.hp-local #btAuto{font-size:.62rem;padding:4px}
   .hp-atalhos{top:auto;bottom:4px;left:4px;right:4px;transform:none}.atalhos{overflow-x:auto;max-width:100%;padding:2px}.atalho{flex:none;width:40px;height:40px}.hp-atalhos .recursos{display:none}
-  .hp-barra{bottom:56px;padding:4px 6px;gap:6px}#hud .bt-hab{width:52px;height:52px}.br-bts{display:none}.br-p{width:36px;height:36px}
+  .hp-barra{bottom:56px;padding:4px 6px;gap:6px}.br-bts{display:none}.br-p{width:36px;height:36px}
   .janela.on{left:0!important;top:0!important;width:100vw;max-height:none;height:100vh;border-radius:0}
   .jan-cab{cursor:default}
 }
@@ -856,3 +833,70 @@ kbd{font-weight:700}
 .hp-equipe .mini-p.em-campo small{color:#8FDCE4}
 .hp-equipe .mini-p .bar{height:5px;margin-top:3px;border-radius:3px;background:#06101F;border:1px solid rgba(227,196,127,.35)}
 .hp-equipe .mini-p .bar i{background:linear-gradient(180deg,#8BE6B3,#2F9A64)}
+
+/* =====================================================================
+   BARRA DE HABILIDADES — madeira, metal dourado e azul profundo (nova referência, etapa 4a).
+   Mesma moldura do menu e dos painéis laterais. Ordem Q, E, F | R | barra rápida.
+   Slots com aro img/ui/moldura/aro-slot.svg (forma R: aro-forma.svg), moeda dourada na tecla,
+   faixa na cor do tipo (TIPO_HAB) e ícone do tipo (o mesmo da ficha) ou o quadro da folha enviada.
+   Estados: .pronto (aro claro, sem pulso), .pedido (selecionada, turquesa), .ativa (forma, verde),
+   .indisp (ninguém em campo ou em viagem). Mesmos cliques (data-a="hab"), teclas e regras.
+   ===================================================================== */
+#hud .hp-barra.mmo{align-items:center;gap:12px;padding:9px 14px 8px;border:2px solid transparent;border-radius:10px;
+  background:var(--m-azul) content-box,linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.35)) padding-box,var(--m-madeira) padding-box,var(--m-ouro) border-box;background-size:auto,auto,240px 48px,auto;
+  box-shadow:inset 0 0 0 1px var(--m-escuro),0 6px 16px rgba(0,0,0,.55),0 1px 0 rgba(255,232,170,.25)}
+#hud .hp-barra.mmo::before{content:"";position:absolute;inset:5px;border:1px solid rgba(227,196,127,.55);border-radius:6px;pointer-events:none}
+#hud .hp-barra.mmo::after{content:"";position:absolute;inset:-5px;pointer-events:none;z-index:2;
+  background:url(../img/ui/moldura/canto-se.svg) left top/24px 24px no-repeat,url(../img/ui/moldura/canto-sd.svg) right top/24px 24px no-repeat,url(../img/ui/moldura/canto-ie.svg) left bottom/24px 24px no-repeat,url(../img/ui/moldura/canto-id.svg) right bottom/24px 24px no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+#hud .barra-hab{position:relative;z-index:1;display:flex;align-items:center;gap:10px}
+.hab-grupo{display:flex;align-items:center;gap:9px}
+.hab-div{width:2px;align-self:stretch;margin:6px 0;background:linear-gradient(180deg,transparent,#D7B166 30%,#E3C47F 70%,transparent);opacity:.75}
+#hud .barra-rapida{position:relative;z-index:1;align-items:center;padding-left:12px;border-left:2px solid;border-image:linear-gradient(180deg,transparent,#D7B166 30%,#E3C47F 70%,transparent) 1}
+/* slot */
+#hud .bt-hab{--t:60px;--tc:#ffb35a;position:relative;flex:none;width:var(--t);height:var(--t);padding:0;margin:0;border:0;border-radius:9px;cursor:pointer;overflow:visible;color:#fff;
+  display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,#1F416F,#0A1A33 74%);box-shadow:0 3px 8px rgba(0,0,0,.6)}
+#hud .bt-hab::after{content:"";position:absolute;inset:-3px;background:url(../img/ui/moldura/aro-slot.svg) center/100% 100% no-repeat;pointer-events:none;z-index:3;filter:brightness(.82) saturate(.85);transition:filter .2s}
+#hud .bt-hab::before{content:"";position:absolute;left:9px;right:9px;top:4px;height:3px;border-radius:2px;background:var(--tc);box-shadow:0 0 5px var(--tc);opacity:.9;z-index:2;pointer-events:none}
+#hud .bt-hab .hab-ic{position:absolute;inset:5px;border-radius:5px;overflow:hidden;display:flex;align-items:center;justify-content:center;transition:filter .2s}
+#hud .bt-hab .hab-ic svg{width:60%;height:60%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
+#hud .bt-hab .hab-ic img{width:100%;height:100%;object-fit:cover;display:block}
+#hud .bt-hab .hab-cd{position:absolute;inset:5px;border-radius:5px;background:conic-gradient(transparent var(--p,0%),rgba(6,14,28,.58) 0);pointer-events:none;z-index:1}
+/* contador: plaquinha embaixo, para o ícone continuar à vista durante a recarga */
+#hud .bt-hab b{position:absolute;z-index:4;left:50%;bottom:6px;transform:translateX(-50%);max-width:none;overflow:visible;padding:2px 6px 1px;border-radius:7px;
+  font:700 15px/1.1 var(--f-txt);font-variant-numeric:tabular-nums;color:#fff;background:rgba(6,14,28,.82);box-shadow:inset 0 0 0 1px rgba(227,196,127,.45);text-shadow:0 1px 2px #000}
+#hud .bt-hab b:empty{display:none}
+#hud .bt-hab:not(.com-img) .hab-ic svg{margin-bottom:2px}
+#hud .bt-hab:not(.pronto):not(.indisp) .hab-ic svg{margin-bottom:14px;width:52%;height:52%}
+#hud .bt-hab kbd{position:absolute;left:-6px;top:-7px;right:auto;bottom:auto;z-index:5;width:19px;height:19px;padding:0;border-radius:50%;display:grid;place-items:center;
+  font:700 11px/1 var(--f-txt);color:#2a1a06;background:radial-gradient(circle at 35% 30%,#FFF0B8,#E2B54F 55%,#8A6420);box-shadow:0 1px 2px #000,inset 0 0 0 1px #6B4A14;text-shadow:none}
+/* em recarga: o ícone continua visível, um pouco apagado */
+#hud .bt-hab:not(.pronto):not(.ativa) .hab-ic{filter:saturate(.65) brightness(.85)}
+/* pronta: aro claro e brilho interno, sem pulso */
+#hud .bt-hab.pronto{box-shadow:0 3px 8px rgba(0,0,0,.6),0 0 12px rgba(255,214,120,.45)}
+#hud .bt-hab.pronto::after{filter:brightness(1.12) saturate(1.05)}
+#hud .bt-hab.pronto .hab-cd{background:radial-gradient(circle,transparent 55%,rgba(255,214,120,.18))}
+#hud .bt-hab:hover::after{filter:brightness(1.22)}
+#hud .bt-hab:active{transform:translateY(1px)}
+#hud .bt-hab:focus-visible{outline:2px solid #8FDCE4;outline-offset:4px}
+/* selecionada (pedido à espera do alvo): turquesa e seta */
+#hud .bt-hab.pedido{box-shadow:0 0 0 2px #3BB5C4,0 0 14px rgba(59,181,196,.7)}
+#hud .bt-hab.pedido .hab-ic{filter:brightness(1.25)}
+#hud .bt-hab.pedido b{color:#8FDCE4}
+#hud .bt-hab.pedido .hab-cd::after{content:"";position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);border:5px solid transparent;border-bottom-color:#8FDCE4}
+/* forma R: slot maior, aro duplo; ativa = verde com barra de duração */
+#hud .bt-hab.hab3{--t:68px;--tc:#6dffb0}
+#hud .bt-hab.hab3::after{inset:-4px;background-image:url(../img/ui/moldura/aro-forma.svg)}
+#hud .bt-hab.hab3,#hud .bt-hab.hab3 .hab-ic,#hud .bt-hab.hab3 .hab-cd{border-radius:12px}
+#hud .bt-hab.ativa{box-shadow:0 0 0 2px #7dffb0,0 0 16px rgba(125,255,176,.6)}
+#hud .bt-hab.ativa b{color:#B8FFD4}
+#hud .bt-hab.ativa .hab-cd{background:linear-gradient(90deg,#86E3B0 var(--p,0%),rgba(0,0,0,.55) 0) 6px calc(100% - 4px)/calc(100% - 12px) 4px no-repeat}
+#hud .bt-hab.ativa b{bottom:12px}
+/* indisponível: ninguém em campo ou em viagem */
+#hud .bt-hab.indisp{cursor:not-allowed;box-shadow:0 3px 8px rgba(0,0,0,.6)}
+#hud .bt-hab.indisp .hab-ic{filter:grayscale(1) brightness(.55)}
+#hud .bt-hab.indisp::before{opacity:.25}
+#hud .bt-hab.indisp::after{filter:grayscale(.8) brightness(.6)}
+#hud .bt-hab.indisp kbd{filter:grayscale(.7) brightness(.8)}
+@media (max-width:1400px){#hud .bt-hab{--t:54px}#hud .bt-hab.hab3{--t:60px}#hud .bt-hab b{font-size:13.5px;bottom:5px}#hud .hp-barra.mmo{gap:10px;padding:8px 12px 7px}.hab-grupo{gap:8px}}
+@media (max-width:760px){#hud .bt-hab{--t:46px}#hud .bt-hab.hab3{--t:50px}#hud .bt-hab b{font-size:12px}#hud .bt-hab kbd{width:16px;height:16px;font-size:10px}#hud .hp-barra.mmo{gap:6px;padding:6px 8px}.hab-grupo,#hud .barra-hab{gap:6px}#hud .barra-rapida{padding-left:6px}}
+@media (prefers-reduced-motion:reduce){#hud .bt-hab::after,#hud .bt-hab .hab-ic{transition:none}}

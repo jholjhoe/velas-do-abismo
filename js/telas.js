@@ -163,18 +163,26 @@ function desenharTime() {
 function usarHab(n = 1) { const S = Motor.S; if (!S) return; const e = Ilha.usarHabilidade(S, n); if (e) aviso(e, true); }
 const habSig = {};
 function botaoHab() { botaoHabN(1); botaoHabN(2); botaoHabN(3); botaoHabN(4); }
+// Slot da barra: estado (pronta, recarga, selecionada = pedido, ativa = forma, indisponível), ícone e cor.
+// Ícone: o quadro da folha enviada da habilidade; sem folha, o ícone do tipo (o mesmo da ficha, personagem.js).
 function botaoHabN(n) {
   const L = Ilha.lider, sx = n > 1 ? '' + n : '', b = $('btHab' + sx); if (!b) return; const S = Motor.S;
-  if (!L || S.viagem) { b.hidden = true; return; } b.hidden = false;
+  if (!L) { b.hidden = true; return; } b.hidden = false;
+  // os ícones e cores por tipo vêm de personagem.js, que carrega depois deste arquivo: com jogo salvo,
+  // o primeiro quadro pode chegar antes dele; nesse caso o slot é desenhado no quadro seguinte
+  let T; try { T = TIPO_HAB[n === 3 ? 'buff' : kitHab(L.id, n).tipo] || TIPO_HAB.alvo; if (!ICP || !svgI) return; } catch (e) { return; }
+  const indisp = !!(S.viagem || L.down), k = kitHab(L.id, n), tipo = n === 3 ? 'buff' : k.tipo;
   const sk = n === 4 ? L.sk4 : n === 3 ? L.sk3 : n === 2 ? L.sk2 : L.sk, max = n === 4 ? L.sk4Max : n === 3 ? L.sk3Max : n === 2 ? L.sk2Max : L.skMax, ped = n === 4 ? Ilha.pedido4 : n === 3 ? 0 : n === 2 ? Ilha.pedido2 : Ilha.pedido, ativa = n === 3 && L.buff > 0;
-  const p = PID[L.id], pronto = sk <= 0, pct = ativa ? Math.round(L.buff / BUFF.dura * 100) : pronto ? 100 : Math.round((1 - sk / max) * 100), sig = L.id + ':' + pct + ':' + (ped > 0) + ativa;
-  const ic = Folhas.icone(L.id, n === 4 ? 'esp3' : n === 3 ? 'forma' : n === 2 ? 'esp2' : 'esp'), icK = L.id + ':' + (ic ? ic.length : 0);
-  if (b.dataset.ic !== icK) { b.dataset.ic = icK; $('habIc' + sx).innerHTML = ic ? `<img src="${ic}" alt="">` : Arte.iconePoder(poderChave(p), 40); b.classList.toggle('com-img', !!ic); habSig[n] = ''; }
+  // forma ativa: o preenchimento segue a duração real do kit (não a padrão), nunca acima de 100%
+  const p = PID[L.id], pronto = sk <= 0, pct = ativa ? Math.min(100, Math.round(L.buff / (k.dura || BUFF.dura) * 100)) : pronto ? 100 : Math.max(0, Math.round((1 - sk / max) * 100)), sig = L.id + ':' + pct + ':' + (ped > 0) + ativa + indisp + tipo;
+  const ic = Folhas.icone(L.id, n === 4 ? 'esp3' : n === 3 ? 'forma' : n === 2 ? 'esp2' : 'esp'), icK = L.id + ':' + tipo + ':' + (ic ? ic.length : 0);
+  if (b.dataset.ic !== icK) { b.dataset.ic = icK; $('habIc' + sx).innerHTML = ic ? `<img src="${ic}" alt="">` : svgI(ICP[tipo], T.cor); b.classList.toggle('com-img', !!ic); b.style.setProperty('--tc', T.cor); habSig[n] = ''; }
   if (sig === habSig[n]) return; habSig[n] = sig;
   if (b.dataset.id !== L.id) { b.dataset.id = L.id; b.style.setProperty('--hc', n === 2 ? (poderDe(p).cor2 || poderDe(p).cor) : poderDe(p).cor);
     const nome = n === 4 ? (p.hab3 || 'Terceira habilidade') : n === 3 ? (p.buff || 'Forma') : n === 2 ? (p.hab2 || 'Segunda habilidade') : (p.hab1 || 'Habilidade especial'); b.title = nome + ' (tecla ' + 'QERF'[n - 1] + ')'; b.setAttribute('aria-label', 'Usar ' + b.title); }
-  b.style.setProperty('--p', pct + '%'); b.classList.toggle('ativa', ativa); b.classList.toggle('pronto', pronto && !ativa); b.classList.toggle('pedido', ped > 0);
-  $('habTxt' + sx).textContent = ativa ? Math.ceil(L.buff) + '' : ped > 0 ? '…' : pronto ? '' : Math.ceil(sk) + '';
+  b.style.setProperty('--p', pct + '%'); b.classList.toggle('ativa', ativa && !indisp); b.classList.toggle('pronto', pronto && !ativa && !indisp); b.classList.toggle('pedido', ped > 0 && !indisp);
+  b.classList.toggle('indisp', indisp); b.setAttribute('aria-disabled', String(indisp));
+  $('habTxt' + sx).textContent = indisp ? '' : ativa ? Math.ceil(L.buff) + '' : ped > 0 ? '…' : pronto ? '' : Math.ceil(sk) + '';
 }
 function desenharLog() { $('log').innerHTML = LOG.slice(0, 12).map(l => `<p class="${l.cls}">${esc(l.txt)}</p>`).join('') || '<p class="ds">A tripulação está pronta.</p>'; }
 
